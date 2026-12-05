@@ -114,10 +114,20 @@ export function styleSimilarity(a: Profile, b: Profile): number {
   return 1 - sum / SCALE_KEYS.length;
 }
 
-/** Share of common choices across meetup styles and group size (Jaccard). */
+/** Picking every meetup style means "anything works, surprise me". */
+export function anyStyle(p: Pick<Profile, "styles">) {
+  return MEETUP_STYLES.every((s) => p.styles.includes(s));
+}
+
+/**
+ * Share of common choices across meetup styles and group size (Jaccard).
+ * Someone who is fine with anything takes on the other person's styles, so being flexible never lowers the match.
+ */
 export function formatSimilarity(a: Profile, b: Profile): number {
-  const sa = new Set<string>([...a.styles, `group:${a.group}`]);
-  const sb = new Set<string>([...b.styles, `group:${b.group}`]);
+  const stylesA = anyStyle(a) && !anyStyle(b) ? b.styles : a.styles;
+  const stylesB = anyStyle(b) && !anyStyle(a) ? a.styles : b.styles;
+  const sa = new Set<string>([...stylesA, `group:${a.group}`]);
+  const sb = new Set<string>([...stylesB, `group:${b.group}`]);
   const inter = [...sa].filter((x) => sb.has(x)).length;
   const union = new Set([...sa, ...sb]).size;
   return union === 0 ? 0 : inter / union;

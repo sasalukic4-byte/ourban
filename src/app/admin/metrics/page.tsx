@@ -83,7 +83,7 @@ export default async function MetricsPage() {
   return (
     <div className="space-y-8">
       <Link href="/admin" className="text-sm text-muted underline">{t("admin.queuesLink")}</Link>
-      <h1 className="h1">📈 {t("admin.metrics.title")}</h1>
+      <h1 className="h1">{t("admin.metrics.title")}</h1>
 
       <div className="card space-y-3 border-brand bg-brand-soft">
         <div className="text-xs font-semibold uppercase tracking-wide text-brand-dark">{t("admin.metrics.main")}</div>
@@ -95,7 +95,6 @@ export default async function MetricsPage() {
           </div>
         </div>
         <p className="text-xs text-muted">{t("admin.metrics.formulaHint")}</p>
-        <p className="text-sm">{t("admin.metrics.why")}</p>
       </div>
 
       <section className="space-y-3">

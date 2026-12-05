@@ -45,7 +45,6 @@ export default async function ProDashboard() {
           <h1 className="h1">
             {agency.logo} {agency.name}
           </h1>
-          <p className="text-muted">{t("pro.subtitle")}</p>
         </div>
         <div className="flex gap-2">
           <Link href="/pro/bookings" className="btn-ghost">{t("pro.bookings.title")}</Link>
@@ -57,7 +56,7 @@ export default async function ProDashboard() {
       <div className="grid gap-4 md:grid-cols-2">
         <div className={`card space-y-2 ${paused ? "border-red-200" : daysLeft !== null && daysLeft <= 30 ? "border-amber-200" : ""}`}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-semibold">🪪 {t("pro.license.title")}</h2>
+            <h2 className="font-semibold">{t("pro.license.title")}</h2>
             {paused && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">{t("pro.license.pausedBadge")}</span>}
           </div>
           <dl className="grid grid-cols-2 gap-1 text-sm">
@@ -69,16 +68,16 @@ export default async function ProDashboard() {
             <dd>{agency.licenseExpiresAt ? formatDate(agency.licenseExpiresAt, lang) : t("pro.license.noExpiry")}</dd>
           </dl>
           {paused && agency.licenseExpiresAt && (
-            <p className="rounded-xl bg-red-50 p-2 text-sm text-red-900">⏸ {t("pro.license.paused", { date: formatDate(agency.licenseExpiresAt, lang) })}</p>
+            <p className="rounded-xl bg-red-50 p-2 text-sm text-red-900">{t("pro.license.paused", { date: formatDate(agency.licenseExpiresAt, lang) })}</p>
           )}
           {!paused && daysLeft !== null && daysLeft <= 30 && (
-            <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-900">⚠️ {t("pro.license.soon", { n: daysLeft })}</p>
+            <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-900">{t("pro.license.soon", { n: daysLeft })}</p>
           )}
           <p className="text-xs text-muted">{t("pro.license.ok")}</p>
         </div>
 
         <div className="card space-y-2">
-          <h2 className="font-semibold">💶 {t("pro.commission.title")}</h2>
+          <h2 className="font-semibold">{t("pro.commission.title")}</h2>
           {commissionFree ? (
             <>
               <p className="text-lg font-bold text-ok">{t("pro.commission.free", { date: formatDate(commissionFree, lang) })}</p>
@@ -93,7 +92,7 @@ export default async function ProDashboard() {
 
       <div className="card space-y-3">
         <div>
-          <h2 className="font-semibold">📊 {t("pro.insights.title")}</h2>
+          <h2 className="font-semibold">{t("pro.insights.title")}</h2>
           <p className="text-xs text-muted">{t("pro.insights.subtitle", { city: agency.city, min: insights.min })}</p>
         </div>
         {!insights.enough ? (
@@ -128,7 +127,7 @@ export default async function ProDashboard() {
             </div>
           </div>
         )}
-        <p className="text-xs text-muted">🔒 {t("pro.insights.anon")} {t("pro.insights.full")}</p>
+        <p className="text-xs text-muted">{t("pro.insights.full")}</p>
       </div>
 
       <ContactsForm phone={agency.phone ?? ""} website={agency.website ?? ""} instagram={agency.instagram ?? ""} />

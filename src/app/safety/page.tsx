@@ -2,8 +2,8 @@ import { getT } from "@/i18n/server";
 
 const RULES = ["levels", "contact", "place", "safeMeet", "reviews", "report", "reliability"] as const;
 const VERIFY = ["a", "b", "doc", "keep", "label", "again", "age"] as const;
-const TRUST = ["founding", "video", "vouch", "safeSpots", "filter", "guided", "groups"] as const;
-const WANDERER = ["id", "message", "sees", "conduct", "newOnes"] as const;
+const TRUST = ["founding", "vouch", "safeSpots", "filter"] as const;
+const WANDERER = ["id", "message", "sees", "newOnes"] as const;
 const CONDUCT = ["respect", "public", "noPressure", "noMoney", "noGuiding", "honest"] as const;
 const INCIDENT = ["s1", "s2", "s3", "s4", "s5"] as const;
 const PRIVACY = ["min", "kyc", "partners", "ai", "law"] as const;
@@ -14,7 +14,7 @@ export default async function SafetyPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
-        <h1 className="h1">🛡️ {t("safety.title")}</h1>
+        <h1 className="h1">{t("safety.title")}</h1>
         <p className="text-muted">{t("safety.subtitle")}</p>
       </div>
 
@@ -64,9 +64,9 @@ export default async function SafetyPage() {
 
       <section id="conduct" className="card space-y-2">
         <h2 className="h2">{t("safety.conductTitle")}</h2>
-        <ul className="space-y-1 text-sm">
+        <ul className="list-disc space-y-1 pl-5 text-sm">
           {CONDUCT.map((k) => (
-            <li key={k}>✔ {t(`safety.conduct.${k}`)}</li>
+            <li key={k}>{t(`safety.conduct.${k}`)}</li>
           ))}
         </ul>
         <p className="text-sm font-semibold text-red-800">{t("safety.conductBreach")}</p>

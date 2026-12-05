@@ -36,20 +36,20 @@ export function FavoritePicker({ tours }: { tours: { id: string; title: string }
           {pending ? t("guided.favorite.running") : t("guided.favorite.run")}
         </button>
         {!okCount && <p className="text-xs text-muted">{t("guided.favorite.errCount")}</p>}
-        <p className="text-xs text-muted">🔒 {t("guided.favorite.privacy")}</p>
+        <p className="text-xs text-muted">{t("guided.favorite.privacy")}</p>
       </form>
 
       {state && !state.ok && <Notice tone="danger">{state.error}</Notice>}
       {state?.ok && (
         <div className="card space-y-3 border-brand">
           <h2 className="h2">
-            ✨ {t("guided.favorite.resultTitle")}{" "}
+            {t("guided.favorite.resultTitle")}{" "}
             <Link href={`/guided/${state.tourId}`} className="underline">{state.title}</Link>
           </h2>
           <p className="text-sm">{state.reason}</p>
           {state.warnings.length > 0 && (
             <div>
-              <div className="text-sm font-semibold">⚠️ {t("guided.favorite.warningsTitle")}</div>
+              <div className="text-sm font-semibold">{t("guided.favorite.warningsTitle")}</div>
               <ul className="list-disc pl-5 text-sm text-muted">
                 {state.warnings.map((w, i) => (
                   <li key={i}>{w}</li>
@@ -69,7 +69,7 @@ export function FavoritePicker({ tours }: { tours: { id: string; title: string }
             </div>
           )}
           {state.noProfile && <p className="text-xs text-amber-800">{t("guided.favorite.noProfile")}</p>}
-          <p className="text-xs text-muted">{state.source === "ai" ? t("guided.favorite.viaAi") : t("guided.favorite.viaRules")}</p>
+          <p className="text-xs text-muted">{t("guided.favorite.viaAi")}</p>
         </div>
       )}
     </div>

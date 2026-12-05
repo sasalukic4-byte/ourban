@@ -55,8 +55,8 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
           <span className="ml-auto text-sm font-semibold text-brand">{t("meetups.open")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          <span>📅 {m.startsAt ? formatDateTime(m.startsAt, lang) : formatDate(m.requestedDate, lang)}</span>
-          {m.place && <span>📍 {m.place.name}</span>}
+          <span>{m.startsAt ? formatDateTime(m.startsAt, lang) : formatDate(m.requestedDate, lang)}</span>
+          {m.place && <span>{m.place.name}</span>}
           <CategoryChip category={m.topic} />
           <span>{t(`common.style.${m.style}` as TKey)}</span>
           {!isInsider && <span>{t("meetups.group", { n: m.groupSize })}</span>}
@@ -65,7 +65,7 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
         {isInsider && s && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             {other.country && <span>{t("meetups.inbox.country", { country: other.country })}</span>}
-            {other.linkedProfile && <span>🔗 {t("meetups.inbox.linked")}</span>}
+            {other.linkedProfile && <span>{t("meetups.inbox.linked")}</span>}
             <span>{s.held > 0 ? t("meetups.inbox.earlier", { n: s.held }) : t("meetups.inbox.newGuest")}</span>
             {s.reviewCount > 0 && <span>★ {t("meetups.inbox.rating", { avg: s.avgRating.toFixed(1) })}</span>}
             <Languages value={other.languages} />
@@ -74,7 +74,7 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
         {isInsider && m.status === "PENDING" && (
           <>
             <p className="line-clamp-2 text-sm">“{m.message}”</p>
-            <p className="text-xs text-muted">💬 {t("meetups.inbox.askFirst")}</p>
+            <p className="text-xs text-muted">{t("meetups.inbox.askFirst")}</p>
           </>
         )}
       </Link>

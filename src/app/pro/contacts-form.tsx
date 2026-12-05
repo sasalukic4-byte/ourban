@@ -10,7 +10,7 @@ export function ContactsForm({ phone, website, instagram }: { phone: string; web
   const [state, action, pending] = useActionState(saveContacts, undefined);
   return (
     <form action={action} className="card space-y-3">
-      <h2 className="font-semibold">📇 {t("pro.contacts.title")}</h2>
+      <h2 className="font-semibold">{t("pro.contacts.title")}</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label className="label" htmlFor="phone">{t("pro.contacts.phone")}</label>
@@ -25,7 +25,7 @@ export function ContactsForm({ phone, website, instagram }: { phone: string; web
           <input id="instagram" name="instagram" defaultValue={instagram} className="input" placeholder="@agencija" />
         </div>
       </div>
-      <p className="text-xs text-muted">🔒 {t("pro.contacts.note")}</p>
+      <p className="text-xs text-muted">{t("pro.contacts.note")}</p>
       {state?.error && <Notice tone="danger">{state.error}</Notice>}
       {state?.ok && <Notice tone="ok">{t("pro.contacts.saved")}</Notice>}
       <button className="btn-ghost" disabled={pending}>{t("pro.contacts.save")}</button>

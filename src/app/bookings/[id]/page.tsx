@@ -126,7 +126,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
             {b.discount > 0 && <span className="ml-2 text-xs text-ok">{t("guided.bookings.discountApplied", { amount: formatEur(b.discount) })}</span>}
           </dd>
         </dl>
-        {paid && <p className="text-xs text-muted">🔒 {t("guided.bookings.escrow")}</p>}
+        {paid && <p className="text-xs text-muted">{t("guided.bookings.escrow")}</p>}
       </div>
 
       {paid && (
@@ -164,7 +164,7 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
 
           {!freeCancel && (
             <div className="space-y-2 border-t border-line pt-4">
-              <h2 className="font-semibold">🌧️ {t("guided.bookings.badDayTitle")}</h2>
+              <h2 className="font-semibold">{t("guided.bookings.badDayTitle")}</h2>
               <p className="text-sm text-muted">{t("guided.bookings.badDayHint")}</p>
               {badDay.ok ? (
                 <>
@@ -226,7 +226,6 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
       {reviewable && (
         <form action={reviewTour} className="card space-y-2">
           <h2 className="font-semibold">{t("guided.bookings.reviewTitle")}</h2>
-          <p className="text-xs text-muted">{t("guided.bookings.reviewHint")}</p>
           <input type="hidden" name="bookingId" value={b.id} />
           <label className="block text-sm">
             <span className="mb-1 block">{t("guided.bookings.reviewRating")}</span>

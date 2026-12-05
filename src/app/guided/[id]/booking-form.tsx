@@ -72,7 +72,7 @@ export function BookingForm({
         </div>
         {q.discount > 0 && (
           <div className="flex justify-between text-ok">
-            <span>⭐ {t("guided.booking.discount")}</span>
+            <span>{t("guided.booking.discount")}</span>
             <span>−{formatEur(q.discount)}</span>
           </div>
         )}
@@ -88,7 +88,7 @@ export function BookingForm({
       )}
       {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
       <button className="btn-primary w-full" disabled={pending}>
-        💳 {t("guided.booking.pay")} · {formatEur(q.total)}
+        {t("guided.booking.pay")} · {formatEur(q.total)}
       </button>
       <p className="text-xs text-muted">{t("guided.booking.stripeNote")}</p>
     </form>

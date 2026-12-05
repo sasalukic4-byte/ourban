@@ -15,7 +15,7 @@ export default async function QuestionnairePage({ params }: PageProps<"/insider/
     <div className="mx-auto max-w-xl space-y-4">
       <Link href="/insider/questionnaires" className="text-sm text-muted underline">{t("insider.q.back")}</Link>
       <div>
-        <h1 className="h1">{q.emoji} {q.title[lang]}</h1>
+        <h1 className="h1">{q.title[lang]}</h1>
         <p className="text-muted">{q.description[lang]}</p>
       </div>
       <QuestionnaireForm questionnaire={q} />

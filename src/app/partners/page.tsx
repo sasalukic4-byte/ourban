@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { CITIES, isCity } from "@/lib/cities";
-import { DIMENSIONS, DIMENSION_EMOJI, parseProfile, type Dimension } from "@/lib/matching";
+import { DIMENSIONS, parseProfile } from "@/lib/matching";
 import { MIN_GROUP_SIZE, aggregateQuestionnaire, safeAverage, safeCounts } from "@/lib/insights";
 import { QUESTIONNAIRES } from "@/lib/questionnaires";
 import { getT } from "@/i18n/server";
@@ -72,19 +72,19 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
     return { q, n: rows.length, stats: aggregateQuestionnaire(q, rows, lang) };
   }).filter((x) => x.n > 0);
 
-  const hidden = <p className="text-sm text-muted">🔒 {t("partners.hidden", { n: MIN_GROUP_SIZE })}</p>;
-  const catLabel = (d: string) => `${DIMENSION_EMOJI[d as Dimension] ?? ""} ${t(`common.cat.${d}` as TKey)}`;
+  const hidden = <p className="text-sm text-muted">{t("partners.hidden", { n: MIN_GROUP_SIZE })}</p>;
+  const catLabel = (d: string) => t(`common.cat.${d}` as TKey);
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="h1">📊 {t("partners.title")}</h1>
+        <h1 className="h1">{t("partners.title")}</h1>
         <p className="text-muted">{t("partners.subtitle")}</p>
-        <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm">⏳ {t("partners.launchNote")}</p>
+        <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm">{t("partners.launchNote")}</p>
       </div>
 
       <div className="card space-y-2 border-sky-200 bg-sky-50">
-        <h2 className="h2">🔒 {t("partners.rulesTitle")}</h2>
+        <h2 className="h2">{t("partners.rulesTitle")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           <li>{t("partners.rules.r1")}</li>
           <li>{t("partners.rules.r2", { n: MIN_GROUP_SIZE })}</li>
@@ -213,7 +213,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
           <div key={q.id} className="space-y-2 border-b border-line pb-3 last:border-0">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-semibold">
-                {q.emoji} {q.title[lang]}
+                {q.title[lang]}
               </h3>
               <span className="text-xs text-muted">{n >= MIN_GROUP_SIZE ? t("partners.responses", { n }) : t("partners.hidden", { n: MIN_GROUP_SIZE })}</span>
             </div>
@@ -221,7 +221,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
               stats.map((s) => (
                 <div key={s.question} className="text-sm">
                   <div className="text-muted">{s.question}</div>
-                  {s.kind === "hidden" && <div className="text-xs text-muted">🔒 {t("partners.hidden", { n: MIN_GROUP_SIZE })}</div>}
+                  {s.kind === "hidden" && <div className="text-xs text-muted">{t("partners.hidden", { n: MIN_GROUP_SIZE })}</div>}
                   {s.kind === "scale" && <b>{t("partners.avgScale", { avg: s.avg.toFixed(1) })}</b>}
                   {s.kind === "choice" && (
                     <div className="flex flex-wrap gap-1.5">

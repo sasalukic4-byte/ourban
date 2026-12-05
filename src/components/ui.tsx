@@ -2,8 +2,8 @@
 
 /** Small shared UI pieces. Client components so they can translate with useT() anywhere. */
 import { useT } from "@/i18n/client";
-import { DIMENSION_EMOJI, parseLanguages, type Dimension } from "@/lib/matching";
-import { BADGE_EMOJI, type Badge } from "@/lib/rules";
+import { parseLanguages, type Dimension } from "@/lib/matching";
+import type { Badge } from "@/lib/rules";
 import type { TKey } from "@/i18n/dictionaries";
 
 export function MatchBadge({ score, size = "md" }: { score: number; size?: "md" | "lg" }) {
@@ -44,14 +44,14 @@ export function VerifiedBadge({ level, path, at }: { level: number; path?: strin
   const cls = doc ? "border-sky-200 bg-sky-50 text-sky-900" : "border-green-200 bg-green-50 text-ok";
   return (
     <span title={t("golocal.verified.tooltip")} className={`inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${cls}`}>
-      {doc ? "📄" : "✔"} {t(doc ? "golocal.verified.document" : "golocal.verified.identity", { date })} <span aria-hidden className="opacity-60">ⓘ</span>
+      ✔ {t(doc ? "golocal.verified.document" : "golocal.verified.identity", { date })} <span aria-hidden className="opacity-60">ⓘ</span>
     </span>
   );
 }
 
 export function FoundingBadge({ short = false }: { short?: boolean }) {
   const { t } = useT();
-  return <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">⭐ {t(short ? "common.badge.foundingShort" : "common.badge.founding")}</span>;
+  return <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{t(short ? "common.badge.foundingShort" : "common.badge.founding")}</span>;
 }
 
 export function Stars({ avg, count }: { avg: number; count: number }) {
@@ -66,7 +66,7 @@ export function Stars({ avg, count }: { avg: number; count: number }) {
 
 export function Languages({ value }: { value: string }) {
   const { t } = useT();
-  return <span className="text-xs text-muted">🗣 {parseLanguages(value).map((l) => t(`common.lang.${l}` as TKey)).join(", ")}</span>;
+  return <span className="text-xs text-muted">{parseLanguages(value).map((l) => t(`common.lang.${l}` as TKey)).join(", ")}</span>;
 }
 
 export function CategoryChip({ category }: { category: string }) {
@@ -74,7 +74,7 @@ export function CategoryChip({ category }: { category: string }) {
   const d = category as Dimension;
   return (
     <span className="chip">
-      {DIMENSION_EMOJI[d] ?? "📍"} {t(`common.cat.${d}` as TKey)}
+      {t(`common.cat.${d}` as TKey)}
     </span>
   );
 }
@@ -86,7 +86,7 @@ export function BadgeChips({ badges }: { badges: Badge[] }) {
     <span className="flex flex-wrap gap-1">
       {badges.map((b) => (
         <span key={b} className="rounded-full border border-line bg-white px-2 py-0.5 text-xs">
-          {BADGE_EMOJI[b]} {t(`common.badge.${b}`)}
+          {t(`common.badge.${b}`)}
         </span>
       ))}
     </span>

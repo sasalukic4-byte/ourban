@@ -9,11 +9,7 @@ import { useT } from "@/i18n/client";
 type Role = "EXPLORER" | "INSIDER" | "PRO_GUIDE";
 const LICENSE_KINDS = ["ORGANIZER", "INTERMEDIARY", "GUIDE"] as const;
 type LicenseKind = (typeof LICENSE_KINDS)[number];
-const ROLES: { v: Role; e: string }[] = [
-  { v: "EXPLORER", e: "🎒" },
-  { v: "INSIDER", e: "🧭" },
-  { v: "PRO_GUIDE", e: "🏢" },
-];
+const ROLES: { v: Role }[] = [{ v: "EXPLORER" }, { v: "INSIDER" }, { v: "PRO_GUIDE" }];
 
 export function RegisterForm({ initialRole }: { initialRole: Role }) {
   const [state, action, pending] = useActionState(register, undefined);
@@ -23,8 +19,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
 
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="h1">{t("auth.registerTitle")}</h1>
-      <p className="mb-6 text-muted">{t("auth.registerSubtitle")}</p>
+      <h1 className="h1 mb-6">{t("auth.registerTitle")}</h1>
       <form action={action} className="card space-y-4">
         <input type="hidden" name="role" value={role} />
         <div>
@@ -37,7 +32,6 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
                 onClick={() => setRole(o.v)}
                 className={`cursor-pointer rounded-xl border-2 p-3 text-left transition ${role === o.v ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
               >
-                <div className="text-2xl">{o.e}</div>
                 <div className="font-semibold">{t(`common.roles.${o.v}`)}</div>
                 <div className="text-xs text-muted">{t(`common.roleHint.${o.v}`)}</div>
               </button>
@@ -78,7 +72,6 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
               <label className="label" htmlFor="licenseExpiresAt">{t("auth.licenseExpiresAt")}</label>
               <input id="licenseExpiresAt" name="licenseExpiresAt" type="date" required className="input" />
             </div>
-            <p className="text-xs font-medium sm:col-span-2">🔎 {t("auth.licenseApr")}</p>
             <p className="text-xs text-muted sm:col-span-2">{t("auth.licenseHint")}</p>
           </div>
         )}

@@ -21,7 +21,7 @@ const ROWS: [TKey, TKey, TKey][] = [
   ["pass.rows.badDay", "pass.cells.agencyRule", "pass.cells.oncePerTrip"],
 ];
 
-const RULES = ["noRenew", "refund", "verification", "samePrice", "transport"] as const;
+const RULES = ["noRenew", "refund", "verification", "samePrice"] as const;
 
 export default async function PassPage({ searchParams }: PageProps<"/pass">) {
   const user = await requireUser("EXPLORER");
@@ -38,9 +38,8 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="h1">⭐ {t("pass.title")}</h1>
+        <h1 className="h1">{t("pass.title")}</h1>
         <p className="text-muted">{t("pass.subtitle")}</p>
-        <p className="mt-1 text-lg font-semibold text-ok">🍽️ {t("pass.paysOff")}</p>
       </div>
 
       {ok && active && <Notice tone="ok">{t("pass.okBanner")}</Notice>}
@@ -49,7 +48,7 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
       {active && user.passPlan && (
         <div className="card flex flex-wrap items-center justify-between gap-3 bg-amber-50">
           <span className="font-semibold">
-            ⭐ {t("pass.active", { plan: t(`pass.plans.${user.passPlan as "week"}.name`), date: formatDate(user.passUntil!, lang) })}
+            {t("pass.active", { plan: t(`pass.plans.${user.passPlan as "week"}.name`), date: formatDate(user.passUntil!, lang) })}
           </span>
           {refundable && (
             <form action={refundPass}>
@@ -72,7 +71,7 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
         ))}
       </div>
       <div className="-mt-4 space-y-1 text-xs text-muted">
-        <p>👥 {t("pass.groupNote")}</p>
+        <p>{t("pass.groupNote")}</p>
         <p>{t("pass.simulated")}</p>
       </div>
 
@@ -92,7 +91,7 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left">
-              <th className="py-2 pr-4">{t("pass.feature")}</th>
+              <th className="py-2 pr-4" />
               <th className="py-2 pr-4">{t("pass.free")}</th>
               <th className="py-2 text-brand">{t("pass.title")}</th>
             </tr>
@@ -114,7 +113,6 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
           {PARTNER_PERKS.map((perk) => (
             <div key={perk.id} className="card flex items-center gap-3">
-              <span className="text-3xl">{perk.emoji}</span>
               <div className="flex-1">
                 <div className="font-semibold">{t(`pass.perks.${perk.id}`)}</div>
                 <div className="text-sm text-ok">{perk.discount}</div>
@@ -127,7 +125,8 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
         <p className="text-xs text-muted">{t("pass.partnerNote")}</p>
       </section>
 
-      <Notice tone="ok">🛡️ {t("pass.guarantee")}</Notice>
+      <Notice tone="ok">{t("pass.guarantee")}</Notice>
+
     </div>
   );
 }

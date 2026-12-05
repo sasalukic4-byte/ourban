@@ -42,6 +42,7 @@ export default async function InsiderDashboard() {
         <div className="flex-1">
           <h1 className="h1">{t("insider.dash.title", { name: user.name })}</h1>
           <p className="text-muted">{t("insider.dash.subtitle", { city: user.neighborhood ? `${user.neighborhood}, ${user.city}` : user.city })}</p>
+          <p className="text-xs text-muted">{t("insider.dash.legal")}</p>
           <div className="mt-1 flex flex-wrap gap-2">
             <LevelBadge level={user.verificationLevel} />
             {user.foundingInsider && <FoundingBadge />}
@@ -61,13 +62,6 @@ export default async function InsiderDashboard() {
           <Link href="/quiz" className="font-semibold underline">{t("insider.dash.quizCta")}</Link>
         </Notice>
       )}
-
-      {/* People and language first; reciprocity is the bonus (concept: 70% motivated by meeting people). */}
-      <section className="card space-y-1">
-        <h2 className="h2">🌍 {t("insider.dash.mission")}</h2>
-        <p className="text-sm">{t("insider.dash.missionHint")}</p>
-        <p className="text-xs text-muted">⚖️ {t("insider.dash.legal")}</p>
-      </section>
 
       <div className="grid gap-4 md:grid-cols-3">
         <Link href="/meetups" className={`card transition hover:shadow-md ${pendingCount > 0 ? "border-brand bg-brand-soft" : ""}`}>

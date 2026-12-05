@@ -12,7 +12,7 @@ export function ReportForm({ targetId, meetupId, messageId, compact = false }: {
   const [state, action, pending] = useActionState(reportUser, undefined);
   return (
     <details className={compact ? "text-xs" : "text-sm"}>
-      <summary className="cursor-pointer text-muted hover:text-red-700">⚑ {t("meetups.report.button")}</summary>
+      <summary className="cursor-pointer text-muted hover:text-red-700">{t("meetups.report.button")}</summary>
       {state?.ok ? (
         <p className="mt-2 text-ok">{t("meetups.report.done")}</p>
       ) : (

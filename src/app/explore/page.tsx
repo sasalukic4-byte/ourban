@@ -31,7 +31,6 @@ export default async function ExplorePage() {
         <div>
           <h1 className="h1">{t("explore.hello", { name: user.name })}</h1>
           <p className="text-muted">
-            📍{" "}
             {user.tripStart && user.tripEnd
               ? t("explore.trip", { city: user.city, from: formatDate(user.tripStart, lang), to: formatDate(user.tripEnd, lang) })
               : t("explore.noTrip", { city: user.city })}
@@ -70,7 +69,7 @@ export default async function ExplorePage() {
           <div className="card space-y-3 border-brand/40">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-bold">🧭 {t("explore.goLocalTitle")}</h3>
+                <h3 className="text-xl font-bold">{t("explore.goLocalTitle")}</h3>
                 <p className="text-sm text-muted">{t("explore.goLocalSub")}</p>
               </div>
               <Link href="/go-local" className="text-sm font-semibold text-brand">{t("explore.seeAll")}</Link>
@@ -91,7 +90,7 @@ export default async function ExplorePage() {
           <div className="card space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-bold">🎫 {t("explore.guidedTitle")}</h3>
+                <h3 className="text-xl font-bold">{t("explore.guidedTitle")}</h3>
                 <p className="text-sm text-muted">{t("explore.guidedSub")}</p>
               </div>
               <Link href="/guided" className="text-sm font-semibold text-brand">{t("explore.seeAll")}</Link>
@@ -117,12 +116,11 @@ export default async function ExplorePage() {
         <section className="card space-y-3 md:col-span-2">
           <div className="flex items-baseline justify-between">
             <h2 className="h2">{t("explore.eventsTitle")}</h2>
-            <span className="text-xs text-muted">{pass ? t("explore.eventsPersonal") : t("explore.eventsBasic")}</span>
+            {pass && <span className="text-xs text-muted">{t("explore.eventsPersonal")}</span>}
           </div>
           <ul className="divide-y divide-line">
             {events.map((e) => (
               <li key={e.id} className="flex items-center gap-3 py-2 text-sm">
-                <span className="text-2xl">{e.emoji}</span>
                 <span className="w-12 font-mono text-muted">{e.time}</span>
                 <span className="flex-1">{e.title[lang]}</span>
                 {pass && profile && profile.interests[e.category] >= 2 && <span className="chip">★ {t(`common.cat.${e.category}`)}</span>}
@@ -138,18 +136,15 @@ export default async function ExplorePage() {
           {sponsored && (
             <div className="card space-y-2 border-dashed">
               <span className="text-[10px] font-semibold tracking-wide text-muted uppercase">{t("common.badge.sponsored")}</span>
-              <div className="flex items-center gap-2">
-                <span className="text-3xl">{sponsored.emoji}</span>
-                <b>{sponsored.name}</b>
-              </div>
+              <b className="block">{sponsored.name}</b>
               <p className="text-xs text-muted">{t("explore.sponsoredWhy", { cat: t(`common.cat.${sponsored.category}`) })}</p>
             </div>
           )}
           {pass ? (
-            <div className="card bg-amber-50 text-sm">⭐ {t("explore.passActive", { date: formatDate(user.passUntil!, lang) })}</div>
+            <div className="card bg-amber-50 text-sm">{t("explore.passActive", { date: formatDate(user.passUntil!, lang) })}</div>
           ) : (
             <div className="card space-y-2 bg-brand-soft">
-              <h3 className="font-bold">⭐ {t("explore.passTitle")}</h3>
+              <h3 className="font-bold">{t("explore.passTitle")}</h3>
               <p className="text-sm">{t("explore.passText")}</p>
               <Link href="/pass" className="btn-primary">{t("explore.passCta")}</Link>
             </div>

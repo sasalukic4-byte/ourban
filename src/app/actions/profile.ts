@@ -35,7 +35,7 @@ export async function setDestination(formData: FormData) {
 // ---------------------------------------------------------------------------
 // Verification levels (concept doc, trust rule 1)
 // Level 1: email + phone via SMS code (simulated: the code is shown on screen in the demo)
-// Level 2: identity document + selfie via a KYC provider (simulated) after an explicit consent screen
+// Level 2: identity document + selfie via a KYC provider (simulated); submitting the form is the consent (recorded as identityConsentAt)
 // Level 3: Pro Guide license, approved manually by an admin
 // ---------------------------------------------------------------------------
 
@@ -56,7 +56,6 @@ export async function verifyPhone(_prev: FormState, formData: FormData): Promise
 
 const DOC_COUNTRIES = ["RS", "BA", "ME", "HR", "MK", "SI", "DE", "AT", "FR", "IT", "ES", "NL", "GB", "US", "OTHER"] as const;
 const IdentitySchema = z.object({
-  consent: z.literal("on"),
   adult: z.literal("on"),
   path: z.enum(["A", "B", "DOC"]),
   docCountry: z.enum(DOC_COUNTRIES).optional(),
@@ -77,7 +76,7 @@ export async function verifyIdentity(_prev: FormState, formData: FormData): Prom
   const { t } = await getT();
   if (user.verificationLevel < 1) return { error: t("verify.errLevel1") };
   const parsed = IdentitySchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: t("verify.errConsent") };
+  if (!parsed.success) return { error: t("verify.errAdult") };
   const d = parsed.data;
   const needsDoc = d.path !== "B";
   if (needsDoc && !d.docCountry) return { error: t("verify.errCountry") };

@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { catalog, type CatalogFilters } from "@/lib/guided";
-import { DIMENSIONS, DIMENSION_EMOJI, LANGUAGES, type Dimension } from "@/lib/matching";
+import { DIMENSIONS, LANGUAGES, type Dimension } from "@/lib/matching";
 import type { DurationBucket } from "@/lib/catalog";
 import { bookingQuote, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
@@ -108,7 +108,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
           <select id="category" name="category" defaultValue={filters.category ?? ""} className="input">
             <option value="">{t("guided.filters.any")}</option>
             {DIMENSIONS.map((d) => (
-              <option key={d} value={d}>{DIMENSION_EMOJI[d]} {t(`common.cat.${d}`)}</option>
+              <option key={d} value={d}>{t(`common.cat.${d}`)}</option>
             ))}
           </select>
         </div>
@@ -139,7 +139,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
       <form action="/guided/compare" method="get" className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">{t("guided.count", { n: tours.length })}</span>
-          {tours.length > 1 && <button className="btn-ghost py-1.5!">⚖️ {t("guided.compareButton")}</button>}
+          {tours.length > 1 && <button className="btn-ghost py-1.5!">{t("guided.compareButton")}</button>}
         </div>
         {tours.length === 0 && <p className="card text-muted">{t("guided.empty")}</p>}
         {tours.map((tour) => {
@@ -174,7 +174,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
                   <Languages value={tour.languages} />
                   {next ? (
                     <span className={inDays !== null && inDays > 1 ? "font-medium text-amber-800" : "font-medium text-ink"}>
-                      🗓 {t("guided.nextSlot", { date: formatDateTime(next.startsAt, lang) })} (
+                      {t("guided.nextSlot", { date: formatDateTime(next.startsAt, lang) })} (
                       {inDays === 0 ? t("guided.nextSlotToday") : t("guided.nextSlotIn", { n: inDays ?? 0 })})
                     </span>
                   ) : (
@@ -190,7 +190,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
                     <span className="text-xs font-normal text-muted">{t("common.perPerson")}</span>
                   </div>
                   {pass ? (
-                    <div className="text-xs font-semibold text-ok">⭐ {t("guided.passPrice", { price: formatEur(bookingQuote(tour.price, 1, 0, true).total) })}</div>
+                    <div className="text-xs font-semibold text-ok">{t("guided.passPrice", { price: formatEur(bookingQuote(tour.price, 1, 0, true).total) })}</div>
                   ) : null}
                 </div>
                 {user.role === "EXPLORER" && (

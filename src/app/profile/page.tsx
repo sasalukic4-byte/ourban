@@ -16,7 +16,7 @@ export default async function ProfilePage() {
         <div className="flex-1 space-y-1">
           <h1 className="h2">{user.name}</h1>
           <div className="text-sm text-muted">
-            {t(`common.roles.${user.role as "EXPLORER"}`)} · 📍 {user.city}
+            {t(`common.roles.${user.role as "EXPLORER"}`)} · {user.city}
             {user.neighborhood ? `, ${user.neighborhood}` : ""} · {user.email}
           </div>
           <div className="flex flex-wrap items-center gap-2">

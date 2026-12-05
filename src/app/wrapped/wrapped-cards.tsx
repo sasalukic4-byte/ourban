@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useT } from "@/i18n/client";
-import { CLUB_STYLE, DIMENSION_EMOJI, type TravelProfile } from "@/lib/matching";
+import { CLUB_STYLE, type TravelProfile } from "@/lib/matching";
 
 type Twin = { id: string; name: string; avatar: string; score: number; shared: string[] } | null;
 type TourCard = { id: string; title: string; match: number | null; price: number };
@@ -86,7 +86,7 @@ export function WrappedCards({
         <div key={x.d} className="space-y-1">
           <div className="flex justify-between text-lg font-semibold">
             <span>
-              {DIMENSION_EMOJI[x.d]} {t(`common.cat.${x.d}`)}
+              {t(`common.cat.${x.d}`)}
             </span>
             <span>{x.pct}%</span>
           </div>
@@ -153,7 +153,7 @@ export function WrappedCards({
       </div>
       <p className="text-sm opacity-80">{t("wrapped.shareHint")}</p>
       <button type="button" onClick={downloadShareCard} className="btn bg-white text-ink hover:bg-cream">
-        ⬇ {t("wrapped.download")}
+        {t("wrapped.download")}
       </button>
     </div>,
   );

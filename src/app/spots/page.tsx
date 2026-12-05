@@ -65,7 +65,7 @@ export default async function SpotsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-2xl">{s.photo}</span>
                   <CategoryChip category={s.category} />
-                  <span className="text-xs text-muted">📍 {s.area}</span>
+                  <span className="text-xs text-muted">{s.area}</span>
                   <span className="ml-auto text-xs text-muted">{t("spots.saves", { n: s._count.saves })}</span>
                 </div>
                 <h2 className="font-semibold">{s.title}</h2>

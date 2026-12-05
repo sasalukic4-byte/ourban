@@ -30,7 +30,7 @@ export default async function CertCheckPage({ params }: { params: Promise<{ code
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1 className="h1">{t("insider.cert.publicTitle")}</h1>
-      <div className="card border-ok bg-green-50 font-semibold text-ok">✔ {t("insider.cert.valid", { code: code.toUpperCase() })}</div>
+      <div className="card border-ok bg-green-50 font-semibold text-ok">{t("insider.cert.valid", { code: code.toUpperCase() })}</div>
       <article className="card space-y-4">
         <div className="flex items-center gap-3">
           <span className="text-4xl">{user.avatar}</span>

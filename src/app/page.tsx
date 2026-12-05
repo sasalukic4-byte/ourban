@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, nextStepFor } from "@/lib/auth";
 import { getT } from "@/i18n/server";
@@ -22,7 +22,7 @@ export default async function Home() {
     <div className="space-y-16">
       <section className="grid items-center gap-10 pt-6 md:grid-cols-2">
         <div className="space-y-5">
-          <span className="chip">🌊 {t("landing.tagline")}</span>
+          <span className="chip">{t("landing.tagline")}</span>
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">{t("landing.heroTitle")}</h1>
           <p className="text-lg text-muted">{t("landing.heroText")}</p>
           <div className="flex flex-wrap gap-3">
@@ -32,12 +32,10 @@ export default async function Home() {
         </div>
         <div className="grid gap-4">
           <div className="card space-y-2 border-brand/30">
-            <div className="text-3xl">🧭</div>
             <h2 className="h2">{t("landing.goLocalTitle")}</h2>
             <p className="text-sm text-muted">{t("landing.goLocalText")}</p>
           </div>
           <div className="card space-y-2">
-            <div className="text-3xl">🎫</div>
             <h2 className="h2">{t("landing.guidedTitle")}</h2>
             <p className="text-sm text-muted">{t("landing.guidedText")}</p>
           </div>
@@ -57,10 +55,10 @@ export default async function Home() {
           </ol>
         </div>
         <div className="card space-y-3 bg-green-50">
-          <h2 className="h2">🛡️ {t("landing.trustTitle")}</h2>
-          <ul className="space-y-2 text-sm">
+          <h2 className="h2">{t("landing.trustTitle")}</h2>
+          <ul className="list-disc space-y-2 pl-5 text-sm">
             {(["trust1", "trust2", "trust3", "trust4"] as const).map((k) => (
-              <li key={k}>✔ {t(`landing.${k}`)}</li>
+              <li key={k}>{t(`landing.${k}`)}</li>
             ))}
           </ul>
           <Link href="/safety" className="text-sm underline">{t("common.nav.safety")} →</Link>

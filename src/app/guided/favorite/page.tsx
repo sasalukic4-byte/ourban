@@ -34,7 +34,7 @@ export default async function FavoritePage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
       <div>
-        <h1 className="h1">♥ {t("guided.favorite.title")}</h1>
+        <h1 className="h1">{t("guided.favorite.title")}</h1>
         <p className="text-muted">{t("guided.favorite.subtitle")}</p>
       </div>
 
@@ -78,7 +78,7 @@ export default async function FavoritePage() {
           <FavoritePicker tours={saved.map(({ tour }) => ({ id: tour.id, title: tour.title }))} />
         ) : (
           <div className="card space-y-2 border-amber-200 bg-amber-50/60">
-            <p className="text-sm">⭐ {t("guided.favorite.upsell")}</p>
+            <p className="text-sm">{t("guided.favorite.upsell")}</p>
             <Link href="/pass" className="btn-primary">{t("guided.favorite.upsellButton")}</Link>
           </div>
         ))}

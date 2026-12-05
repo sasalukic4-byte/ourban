@@ -13,7 +13,7 @@ export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questio
   if (state?.ok) {
     return (
       <div className="card space-y-3">
-        <p className="text-ok">✔ {t("insider.q.sent")}</p>
+        <p className="text-ok">{t("insider.q.sent")}</p>
         <Link href="/insider/questionnaires" className="btn-ghost">{t("insider.q.back")}</Link>
       </div>
     );

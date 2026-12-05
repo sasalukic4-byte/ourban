@@ -17,12 +17,12 @@ export function ExchangeCard({ hosted, t, compact = false }: { hosted: number; t
   const left = Math.max(0, RECIPROCITY_MIN_HOSTED - hosted);
   return (
     <section className="card space-y-2 border-brand bg-brand-soft">
-      <h2 className={compact ? "font-semibold" : "h2"}>🔁 {t("insider.exchange.title")}</h2>
+      <h2 className={compact ? "font-semibold" : "h2"}>{t("insider.exchange.title")}</h2>
       <p className="text-sm">{t("insider.exchange.text")}</p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="chip">{t("insider.exchange.hosted", { n: hosted })}</span>
         <span className={`chip ${left === 0 ? "border-ok text-ok" : ""}`}>
-          {left === 0 ? `✔ ${t("insider.exchange.priorityOn")}` : t("insider.exchange.priorityOff", { n: left })}
+          {left === 0 ? t("insider.exchange.priorityOn") : t("insider.exchange.priorityOff", { n: left })}
         </span>
       </div>
       {compact && (
@@ -47,16 +47,13 @@ export function OurRewards({ levelId, held, t }: { levelId: LevelId; held: numbe
   ];
   return (
     <section className="card space-y-2">
-      <div>
-        <h2 className="h2">🎁 {t("insider.ours.title")}</h2>
-        <p className="text-sm text-muted">{t("insider.ours.hint")}</p>
-      </div>
+      <h2 className="h2">{t("insider.ours.title")}</h2>
       <ul className="space-y-1 text-sm">
         {items.map((i) => (
           <li key={i.key} className="flex items-start justify-between gap-3 border-b border-line py-1 last:border-0">
             <span>{t(`insider.ours.${i.key}`)}</span>
             <span className={`whitespace-nowrap text-xs ${i.ok ? "font-semibold text-ok" : "text-muted"}`}>
-              {i.ok ? `✔ ${t("insider.ours.unlocked")}` : t("insider.ours.locked")}
+              {i.ok ? t("insider.ours.unlocked") : t("insider.ours.locked")}
             </span>
           </li>
         ))}

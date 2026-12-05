@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { useT } from "@/i18n/client";
-import { DIMENSIONS, DIMENSION_EMOJI, LANGUAGES, parseLanguages, parseTags } from "@/lib/matching";
+import { DIMENSIONS, LANGUAGES, parseLanguages, parseTags } from "@/lib/matching";
 import { saveTour } from "../actions/pro";
 
 export type TourInitial = {
@@ -48,7 +48,7 @@ export function TourForm({ initial }: { initial: TourInitial }) {
           <label className="label" htmlFor="category">{t("pro.form.category")}</label>
           <select id="category" name="category" defaultValue={initial.category} className="input">
             {DIMENSIONS.map((d) => (
-              <option key={d} value={d}>{DIMENSION_EMOJI[d]} {t(`common.cat.${d}`)}</option>
+              <option key={d} value={d}>{t(`common.cat.${d}`)}</option>
             ))}
           </select>
         </div>
@@ -78,7 +78,7 @@ export function TourForm({ initial }: { initial: TourInitial }) {
         <div className="grid gap-2 sm:grid-cols-2">
           {DIMENSIONS.map((d) => (
             <label key={d} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-1.5 text-sm">
-              <span>{DIMENSION_EMOJI[d]} {t(`common.cat.${d}`)}</span>
+              <span>{t(`common.cat.${d}`)}</span>
               <select name={`tag_${d}`} defaultValue={tags[d]} className="rounded-lg border border-line bg-white px-2 py-1">
                 {[0, 1, 2, 3].map((n) => (
                   <option key={n} value={n}>{n}</option>

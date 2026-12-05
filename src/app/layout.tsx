@@ -1,4 +1,4 @@
-﻿import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { getCurrentUser, homeFor } from "@/lib/auth";
@@ -66,7 +66,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 ))}
                 {user?.role === "EXPLORER" && (
                   <Link href="/pass" className="whitespace-nowrap rounded-full px-3 py-1.5 font-semibold text-brand hover:bg-white">
-                    {hasPass(user) ? "⭐ " : ""}
+                    {hasPass(user) ? "★ " : ""}
                     {t("common.nav.pass")}
                   </Link>
                 )}
@@ -104,7 +104,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               href="/assistant"
               className="fixed right-4 bottom-4 z-20 flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-brand"
             >
-              💬 {t("common.nav.assistant")}
+              {t("common.nav.assistant")}
             </Link>
           )}
           <footer className="border-t border-line py-6 text-center text-xs text-muted">

@@ -15,7 +15,7 @@ const sr = {
     proHome: "Moje ture",
     proBookings: "Rezervacije",
     admin: "Moderacija",
-    assistant: "Pomoć 24/7",
+    assistant: "Pomoć",
     profile: "Profil",
     login: "Prijava",
     register: "Registracija",
@@ -23,7 +23,7 @@ const sr = {
     partners: "Za partnere",
     safety: "Bezbednost",
   },
-  footer: "{app} · BizKod 9.1 prototip · Plaćanje, SMS i provera identiteta su simulirani",
+  footer: "{app} prototip (BizKod 9.1). Plaćanje, SMS i provera identiteta su simulirani.",
   roles: {
     EXPLORER: "{explorer}",
     INSIDER: "{insider}",
@@ -32,7 +32,7 @@ const sr = {
   },
   roleHint: {
     EXPLORER: "Putujem i želim da upoznam grad",
-    INSIDER: "Živim ovde i volim da pokažem grad",
+    INSIDER: "Živim ovde i rado pokazujem grad",
     PRO_GUIDE: "Licencirana agencija ili vodič",
   },
   cat: {
@@ -91,7 +91,7 @@ const sr = {
     perksDetail: "{a} {a:popust|popusta|popusta} / {b} {b:pass|passa|passova} (u demu: popusti na {guided} ture)",
   },
   badge: {
-    founding: "Founding {insider} · proveren od tima",
+    founding: "Founding {insider}, proveren od tima",
     foundingShort: "Founding",
     licensed: "Licencirano",
     topRated: "Najbolje ocenjeno u kategoriji",
@@ -128,8 +128,8 @@ const sr = {
   from: "od",
   city: "Grad",
   changeCity: "Promeni grad",
-  suspended: "Nalog je privremeno suspendovan do provere tima. Možeš da gledaš, ali ne i da šalješ zahteve i poruke.",
-  needLevel2: "Za ovo je potreban nivo 2 (provera identiteta).",
+  suspended: "Nalog je suspendovan dok ga tim ne proveri. Možeš da gledaš, ali ne i da šalješ zahteve.",
+  needLevel2: "Za ovo ti treba provera identiteta.",
   verifyNow: "Verifikuj se",
   errors: {
     generic: "Nešto nije u redu. Pokušaj ponovo.",
@@ -158,7 +158,7 @@ const en: typeof sr = {
     proHome: "My tours",
     proBookings: "Bookings",
     admin: "Moderation",
-    assistant: "Help 24/7",
+    assistant: "Help",
     profile: "Profile",
     login: "Log in",
     register: "Sign up",
@@ -166,7 +166,7 @@ const en: typeof sr = {
     partners: "For partners",
     safety: "Safety",
   },
-  footer: "{app} · BizKod 9.1 prototype · Payments, SMS and identity checks are simulated",
+  footer: "{app} prototype (BizKod 9.1). Payments, SMS and identity checks are simulated.",
   roles: {
     EXPLORER: "{explorer}",
     INSIDER: "{insider}",
@@ -174,8 +174,8 @@ const en: typeof sr = {
     ADMIN: "Admin",
   },
   roleHint: {
-    EXPLORER: "I'm travelling and want to get to know the city",
-    INSIDER: "I live here and love showing my city",
+    EXPLORER: "I'm travelling and want to see the city",
+    INSIDER: "I live here and like showing people around",
     PRO_GUIDE: "Licensed agency or tour guide",
   },
   cat: {
@@ -234,7 +234,7 @@ const en: typeof sr = {
     perksDetail: "{a} {a:discount|discounts} / {b} {b:pass|passes} (demo: {guided} tour discounts)",
   },
   badge: {
-    founding: "Founding {insider} · vetted by the team",
+    founding: "Founding {insider}, vetted by the team",
     foundingShort: "Founding",
     licensed: "Licensed",
     topRated: "Top rated in category",
@@ -271,8 +271,8 @@ const en: typeof sr = {
   from: "from",
   city: "City",
   changeCity: "Change city",
-  suspended: "Your account is temporarily suspended pending a team review. You can browse, but not send requests or messages.",
-  needLevel2: "This requires level 2 (identity check).",
+  suspended: "Your account is suspended until the team reviews it. You can browse but not send requests.",
+  needLevel2: "This needs an identity check.",
   verifyNow: "Verify now",
   errors: {
     generic: "Something went wrong. Please try again.",

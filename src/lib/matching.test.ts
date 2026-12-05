@@ -45,6 +45,13 @@ test("format similarity is the share of common choices", () => {
   assert.ok(Math.abs(formatSimilarity(a, b) - 2 / 3) < 1e-9);
 });
 
+test("\"surprise me\" (all styles) fits any style choice", () => {
+  const flexible = base({ styles: ["walk", "coffee", "bar", "activity", "streetfood"], group: "solo" });
+  const picky = base({ styles: ["bar"], group: "solo" });
+  assert.equal(formatSimilarity(flexible, picky), 1);
+  assert.equal(formatSimilarity(picky, flexible), 1);
+});
+
 test("parseProfile clamps values and drops unknown styles", () => {
   const p = parseProfile(JSON.stringify({ interests: { food: 9, art: -2 }, tempo: 12, styles: ["walk", "hack"], group: "x" }))!;
   assert.equal(p.interests.food, 3);

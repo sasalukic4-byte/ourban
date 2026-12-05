@@ -89,7 +89,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
         height={160}
       />
       <p className="text-sm">
-        📍 <b>{m.place.name}</b> · {m.place.area}
+        <b>{m.place.name}</b>, {m.place.area}
         {m.place.safeSpot && <span className="ml-2 text-xs font-semibold text-ok">● {t("meetups.deal.safeSpot")}</span>}
       </p>
     </div>
@@ -116,7 +116,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <VerifiedBadge level={other.verificationLevel} path={otherTrust?.verificationPath} at={otherTrust?.verifiedAt} />
               {other.country && <span>{t("meetups.inbox.country", { country: other.country })}</span>}
-              {!isExplorer && other.linkedProfile && <span>🔗 {t("meetups.inbox.linked")}</span>}
+              {!isExplorer && other.linkedProfile && <span>{t("meetups.inbox.linked")}</span>}
               {!isExplorer && <Languages value={other.languages} />}
               {!isExplorer && stats && <span>{stats.held > 0 ? t("meetups.inbox.earlier", { n: stats.held }) : t("meetups.inbox.newGuest")}</span>}
               {!isExplorer && stats && stats.reviewCount > 0 && <span>★ {t("meetups.inbox.rating", { avg: stats.avgRating.toFixed(1) })}</span>}
@@ -127,7 +127,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               </span>
               <CategoryChip category={m.topic} />
               <span>{t(`common.style.${m.style}` as TKey)}</span>
-              <span>🗣 {t(`common.lang.${m.language}` as TKey)}</span>
+              <span>{t(`common.lang.${m.language}` as TKey)}</span>
               {isExplorer && <span>{t("meetups.group", { n: m.groupSize })}</span>}
             </div>
           </div>
@@ -151,7 +151,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
         )}
 
         {sp.sos === "1" && (
-          <Notice tone="danger">🚨 {t("meetups.safe.sosDone", { contact: user.trustedContact ?? t("meetups.safe.noContact") })}</Notice>
+          <Notice tone="danger">{t("meetups.safe.sosDone", { contact: user.trustedContact ?? t("meetups.safe.noContact") })}</Notice>
         )}
         {(sp.help === "1" || helpIncident) && <Notice tone="danger">{t("meetups.safe.endHelpDone")}</Notice>}
 
@@ -161,8 +161,8 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
             <div>
               <h2 className="h2">{t("meetups.intro")}</h2>
               <p className="mt-1 rounded-xl bg-cream p-3 text-sm">“{m.message}”</p>
-              <p className="mt-2 text-xs text-muted">⏱ {t("meetups.respondIn")}</p>
-              <p className="mt-1 text-xs text-muted">💬 {t("meetups.inbox.askFirst")}</p>
+              <p className="mt-2 text-xs text-muted">{t("meetups.respondIn")}</p>
+              <p className="mt-1 text-xs text-muted">{t("meetups.inbox.askFirst")}</p>
             </div>
             <h2 className="h2">{t("meetups.propose.title")}</h2>
             <ProposeForm
@@ -185,7 +185,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
           <div className="card space-y-3">
             <h2 className="h2">{t("meetups.proposal.title")}</h2>
             <p>
-              🕐 <b>{formatDateTime(m.startsAt, lang)}</b> – {formatTime(m.endsAt, lang)}
+              <b>{formatDateTime(m.startsAt, lang)}</b> – {formatTime(m.endsAt, lang)}
             </p>
             {placeCard}
             {isExplorer ? (
@@ -225,13 +225,12 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
         {/* CONFIRMED: the deal + Safe Meet */}
         {confirmed && m.startsAt && m.endsAt && (
           <div className="card space-y-3 border-green-200">
-            <h2 className="h2 text-ok">✔ {t("meetups.deal.title")}</h2>
+            <h2 className="h2 text-ok">{t("meetups.deal.title")}</h2>
             <p>
-              🕐 <b>{formatDateTime(m.startsAt, lang)}</b> – {formatTime(m.endsAt, lang)}
+              <b>{formatDateTime(m.startsAt, lang)}</b> – {formatTime(m.endsAt, lang)}
             </p>
             {placeCard}
             <p className="text-sm">
-              📞{" "}
               {showPhone ? (other.phone ? <b>{t("meetups.deal.phone", { phone: other.phone })}</b> : t("meetups.deal.noPhone")) : <span className="text-muted">{t("meetups.deal.phoneHidden")}</span>}
             </p>
           </div>
@@ -240,11 +239,11 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
         {confirmed && m.startsAt && m.endsAt && (checkInWindow || sosVisible || canNoShow || endCheck !== "none") && (
           <div className="card space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="h2">🛡️ {t("meetups.safe.title")}</h2>
+              <h2 className="h2">{t("meetups.safe.title")}</h2>
               {sosVisible && (
                 <form action={triggerSos} title={t("meetups.safe.sosHint")}>
                   <input type="hidden" name="meetupId" value={m.id} />
-                  <button className="btn bg-red-600 px-6 text-white hover:bg-red-700">🚨 {t("meetups.safe.sos")}</button>
+                  <button className="btn bg-red-600 px-6 text-white hover:bg-red-700">{t("meetups.safe.sos")}</button>
                 </form>
               )}
             </div>
@@ -315,7 +314,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
 
         {showUpsell && m.place && (
           <div className="card space-y-2 border-amber-200 bg-amber-50">
-            <h2 className="h2">🎟️ {t("meetups.upsell.title")}</h2>
+            <h2 className="h2">{t("meetups.upsell.title")}</h2>
             <p className="text-sm">{t("meetups.upsell.text", { place: m.place.name })}</p>
             <Link href="/pass" className="btn-primary inline-block">{t("meetups.upsell.cta")}</Link>
           </div>
@@ -389,7 +388,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
           <form action={blockUser}>
             <input type="hidden" name="targetId" value={other.id} />
             <button className="cursor-pointer text-sm text-muted hover:text-red-700" title={t("meetups.block.confirm")}>
-              ⛔ {t("meetups.block.button")}
+              {t("meetups.block.button")}
             </button>
           </form>
         </div>
@@ -398,8 +397,8 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
       {/* Chat */}
       <aside className="lg:col-span-2">
         <div className="card sticky top-20 flex max-h-[80vh] flex-col gap-3">
-          <h2 className="h2">💬 {t("meetups.chat.title")}</h2>
-          {chatFilterActive(m.status) && chatOpen && <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">🔒 {t("meetups.chat.filterOn")}</p>}
+          <h2 className="h2">{t("meetups.chat.title")}</h2>
+          {chatFilterActive(m.status) && chatOpen && <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">{t("meetups.chat.filterOn")}</p>}
           <div className="flex-1 space-y-2 overflow-y-auto">
             {m.messages.length === 0 && <p className="text-sm text-muted">{t("meetups.chat.empty")}</p>}
             {m.messages.map((msg) => {
@@ -417,7 +416,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               );
             })}
           </div>
-          {locksAt && !locked && <p className="text-xs text-muted">🔐 {t("meetups.chat.locksOn", { date: formatDate(locksAt, lang) })}</p>}
+          {locksAt && !locked && <p className="text-xs text-muted">{t("meetups.chat.locksOn", { date: formatDate(locksAt, lang) })}</p>}
           {m.keepChatExplorer && m.keepChatInsider && <p className="text-xs text-ok">{t("meetups.chat.keptOpen")}</p>}
           {["CONFIRMED", "COMPLETED"].includes(m.status) && (
             <form action={toggleKeepChat} className="space-y-1 text-xs">

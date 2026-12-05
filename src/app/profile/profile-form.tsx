@@ -60,7 +60,6 @@ export function ProfileForm({ role, values }: { role: string; values: Values }) 
           <div>
             <label className="label" htmlFor="videoIntroUrl">{t("profile.video")}</label>
             <input id="videoIntroUrl" name="videoIntroUrl" type="url" defaultValue={values.videoIntroUrl} className="input" placeholder="https://" />
-            <p className="mt-1 text-xs text-muted">{t("profile.videoHint")}</p>
           </div>
           <label className="flex cursor-pointer items-start gap-2 text-sm">
             <input type="checkbox" name="acceptsNewExplorers" defaultChecked={values.acceptsNewExplorers} className="mt-1" />

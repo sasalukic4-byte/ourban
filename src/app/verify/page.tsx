@@ -47,7 +47,6 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
           <Notice tone="ok">{t("verify.done")}</Notice>
           {user.verificationPath && user.verifiedAt && (
             <p className="text-xs text-muted">
-              🔒{" "}
               {t("verify.storedNow", {
                 path: t(`verify.pathName_${user.verificationPath}` as TKey),
                 date: formatDate(user.verifiedAt, lang),

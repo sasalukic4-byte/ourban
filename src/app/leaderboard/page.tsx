@@ -5,8 +5,6 @@ import { areasFor } from "@/lib/cities";
 import { getT } from "@/i18n/server";
 import { FoundingBadge } from "@/components/ui";
 
-const MEDAL = ["🥇", "🥈", "🥉"];
-
 export default async function LeaderboardPage({ searchParams }: PageProps<"/leaderboard">) {
   const user = await requireUser();
   const { t } = await getT();
@@ -41,7 +39,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
           const me = r.user.id === user.id;
           return (
             <div key={r.user.id} className={`flex items-center gap-3 px-5 py-3 ${me ? "bg-brand-soft" : ""}`}>
-              <span className="w-8 text-center text-lg font-bold">{MEDAL[r.rank - 1] ?? r.rank}</span>
+              <span className="w-8 text-center text-lg font-bold">{r.rank}</span>
               <span className="text-2xl">{r.user.avatar}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 font-semibold">

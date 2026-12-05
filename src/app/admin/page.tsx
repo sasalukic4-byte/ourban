@@ -42,7 +42,7 @@ function ApproveReject({ action, id, t }: { action: (fd: FormData) => Promise<vo
       <form action={action}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="decision" value="approve" />
-        <button className="btn-ok py-1.5!">✔ {t("admin.approve")}</button>
+        <button className="btn-ok py-1.5!">{t("admin.approve")}</button>
       </form>
       <form action={action} className="flex flex-1 gap-2">
         <input type="hidden" name="id" value={id} />
@@ -61,7 +61,7 @@ function Penalize({ id, kind, t }: { id: string; kind: "spot" | "questionnaire";
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="kind" value={kind} />
       <button className="btn py-1.5! bg-red-700 text-xs text-white hover:bg-red-800" title={t("admin.penaltyHint")}>
-        ⛔ {t("admin.penalty")}
+        {t("admin.penalty")}
       </button>
     </form>
   );
@@ -71,7 +71,7 @@ function Resolve({ action, id, t }: { action: (fd: FormData) => Promise<void>; i
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
-      <button className="btn-ghost py-1.5!">✔ {t("admin.resolve")}</button>
+      <button className="btn-ghost py-1.5!">{t("admin.resolve")}</button>
     </form>
   );
 }
@@ -117,14 +117,13 @@ export default async function AdminPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="h1">🛡️ {t("admin.title")}</h1>
-          <p className="text-muted">{t("admin.subtitle")}</p>
+          <h1 className="h1">{t("admin.title")}</h1>
         </div>
         <Link href="/admin/metrics" className="btn-primary">{t("admin.metricsLink")}</Link>
       </div>
 
       <section className="card space-y-2 border-red-200 bg-red-50">
-        <h2 className="font-semibold text-red-900">📋 {t("admin.procedure.title")}</h2>
+        <h2 className="font-semibold text-red-900">{t("admin.procedure.title")}</h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           {(["contact", "suspend", "police", "note", "spokesperson"] as const).map((k) => (
             <li key={k}>{t(`admin.procedure.${k}`)}</li>
@@ -132,7 +131,7 @@ export default async function AdminPage() {
         </ol>
       </section>
 
-      <Section title={`🆘 ${t("admin.sections.incidents")}`} count={incidents.length + missed.length} t={t}>
+      <Section title={`${t("admin.sections.incidents")}`} count={incidents.length + missed.length} t={t}>
         {incidents.map((i) => (
           <div key={i.id} className="card flex flex-wrap items-center justify-between gap-3 border-red-200">
             <div>
@@ -158,7 +157,7 @@ export default async function AdminPage() {
         ))}
       </Section>
 
-      <Section title={`🚩 ${t("admin.sections.reports")}`} count={reports.length} t={t}>
+      <Section title={`${t("admin.sections.reports")}`} count={reports.length} t={t}>
         {reports.map((r) => (
           <div key={r.id} className="card space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -184,7 +183,7 @@ export default async function AdminPage() {
         ))}
       </Section>
 
-      <Section title={`⚠️ ${t("admin.sections.reviews")}`} count={reviews.length} t={t}>
+      <Section title={`${t("admin.sections.reviews")}`} count={reviews.length} t={t}>
         {reviews.map((r) => (
           <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
@@ -199,7 +198,7 @@ export default async function AdminPage() {
         ))}
       </Section>
 
-      <Section title={`📄 ${t("admin.sections.licenses")}`} count={agencies.length} t={t}>
+      <Section title={`${t("admin.sections.licenses")}`} count={agencies.length} t={t}>
         {agencies.map((a) => (
           <div key={a.id} className="card space-y-2">
             <div className="font-semibold">
@@ -212,14 +211,14 @@ export default async function AdminPage() {
             <div className="text-xs">
               {a.licenseExpiresAt ? t("admin.licenseExpires", { date: formatDate(a.licenseExpiresAt, lang) }) : t("admin.licenseNoExpiry")}
             </div>
-            <p className="rounded-xl bg-cream p-2 text-xs text-muted">🔎 {t("admin.aprHint")}</p>
+            <p className="rounded-xl bg-cream p-2 text-xs text-muted">{t("admin.aprHint")}</p>
             {a.description && <p className="text-sm">{a.description}</p>}
             <ApproveReject action={decideAgency} id={a.id} t={t} />
           </div>
         ))}
       </Section>
 
-      <Section title={`🗝️ ${t("admin.sections.spots")}`} count={spots.length} t={t}>
+      <Section title={`${t("admin.sections.spots")}`} count={spots.length} t={t}>
         {spots.map((s) => (
           <div key={s.id} className="card space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -231,7 +230,7 @@ export default async function AdminPage() {
             <p className="text-sm">{s.description}</p>
             {s.autoFlags && (
               <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
-                🤖 {t("admin.autoFlags")}{" "}
+                {t("admin.autoFlags")}{" "}
                 {s.autoFlags
                   .split(",")
                   .filter(Boolean)
@@ -240,7 +239,7 @@ export default async function AdminPage() {
               </p>
             )}
             <details className="rounded-xl border border-line p-2 text-sm">
-              <summary className="cursor-pointer font-semibold">✏️ {t("admin.edit")}</summary>
+              <summary className="cursor-pointer font-semibold">{t("admin.edit")}</summary>
               <form action={editSpot} className="mt-2 space-y-2">
                 <input type="hidden" name="id" value={s.id} />
                 <input name="title" defaultValue={s.title} required minLength={4} maxLength={80} className="input" aria-label={t("admin.editTitle")} />
@@ -254,7 +253,7 @@ export default async function AdminPage() {
         ))}
       </Section>
 
-      <Section title={`📝 ${t("admin.sections.questionnaires")}`} count={questionnaires.length} t={t}>
+      <Section title={`${t("admin.sections.questionnaires")}`} count={questionnaires.length} t={t}>
         {questionnaires.map((q) => {
           const def = getQuestionnaire(q.questionnaireId);
           let answers: Record<string, unknown> = {};
@@ -267,7 +266,7 @@ export default async function AdminPage() {
             <div key={q.id} className="card space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">
-                  {def?.emoji} {def?.title[lang] ?? q.questionnaireId}
+                  {def?.title[lang] ?? q.questionnaireId}
                 </span>
                 <span className="text-xs text-muted">
                   {q.user.name} · {q.city} · {t("admin.points", { n: q.points })}
@@ -288,7 +287,7 @@ export default async function AdminPage() {
         })}
       </Section>
 
-      <Section title={`💬 ${t("admin.sections.tickets")}`} count={tickets.length} t={t}>
+      <Section title={`${t("admin.sections.tickets")}`} count={tickets.length} t={t}>
         {tickets.map((tk) => (
           <div key={tk.id} className="card flex flex-wrap items-center justify-between gap-3">
             <div>

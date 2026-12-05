@@ -1,12 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { saveQuiz } from "../actions/auth";
 import { useT } from "@/i18n/client";
 import type { TKey } from "@/i18n/dictionaries";
 import {
   DIMENSIONS,
-  DIMENSION_EMOJI,
   GROUP_SIZES,
   LANGUAGES,
   MEETUP_STYLES,
@@ -17,13 +16,29 @@ import {
   type Profile,
 } from "@/lib/matching";
 
-const STYLE_EMOJI: Record<MeetupStyle, string> = { walk: "🚶", coffee: "☕", bar: "🍸", activity: "🚴", streetfood: "🌯" };
-const GROUP_EMOJI: Record<GroupSize, string> = { solo: "🙋", pair: "👫", group: "👨‍👩‍👧" };
-
 type Initial = { profile: Profile | null; languages: string[]; tripStart: string; tripEnd: string; neighborhood: string };
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
+}
+
+/** 1-5 scales are asked as three plain options (1, 3, 5); older answers snap to the nearest one. */
+const snap = (v: number) => (v <= 2 ? 1 : v >= 4 ? 5 : 3);
+
+/** Picked interests count fully. An interest someone rated earlier keeps its rating while it stays picked. */
+const PICKED = 3;
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`cursor-pointer rounded-full border px-4 py-2 text-sm transition ${on ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`}
+    >
+      {children}
+    </button>
+  );
 }
 
 export function QuizGame({ role, areas, initial }: { role: "EXPLORER" | "INSIDER"; areas: string[]; initial: Initial }) {
@@ -36,153 +51,113 @@ export function QuizGame({ role, areas, initial }: { role: "EXPLORER" | "INSIDER
   const [tripEnd, setTripEnd] = useState(initial.tripEnd);
   const [neighborhood, setNeighborhood] = useState(initial.neighborhood);
   const [interests, setInterests] = useState<Interests>(p?.interests ?? emptyInterests());
-  const [tempo, setTempo] = useState(p?.tempo ?? 3);
-  const [timeOfDay, setTimeOfDay] = useState(p?.timeOfDay ?? 3);
+  const [tempo, setTempo] = useState(snap(p?.tempo ?? 3));
+  const [timeOfDay, setTimeOfDay] = useState(snap(p?.timeOfDay ?? 3));
   const [budget, setBudget] = useState(p?.budget ?? 2);
+  const [classicHidden, setClassicHidden] = useState(snap(p?.classicHidden ?? 3));
+  const [spontaneity, setSpontaneity] = useState(snap(p?.spontaneity ?? 3));
   const [styles, setStyles] = useState<MeetupStyle[]>(p?.styles ?? []);
   const [group, setGroup] = useState<GroupSize>(p?.group ?? "solo");
-  const [classicHidden, setClassicHidden] = useState(p?.classicHidden ?? 3);
-  const [spontaneity, setSpontaneity] = useState(p?.spontaneity ?? 3);
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const anyStyle = styles.length === MEETUP_STYLES.length;
 
   const canNext = [
-    languages.length > 0,
-    role === "EXPLORER" ? !!tripStart && !!tripEnd && tripEnd >= tripStart : !!neighborhood,
+    languages.length > 0 && (role === "EXPLORER" ? !!tripStart && !!tripEnd && tripEnd >= tripStart : !!neighborhood),
     DIMENSIONS.some((d) => interests[d] > 0),
     true,
-    true,
-    true,
     styles.length > 0,
-    true,
-    true,
-    true,
   ][step];
 
   const payload = JSON.stringify({ languages, tripStart, tripEnd, neighborhood, interests, tempo, timeOfDay, budget, styles, group, classicHidden, spontaneity });
 
-  const scale = (value: number, set: (n: number) => void, low: TKey, high: TKey, max = 5) => (
-    <div className="space-y-3">
-      <div className="flex justify-between gap-2">
-        {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+  /** One row of three options: label on the left, choices on the right. */
+  const row = (label: TKey, value: number, set: (n: number) => void, options: [number, TKey][]) => (
+    <div className="grid gap-2 sm:grid-cols-[9rem_1fr] sm:items-center">
+      <span className="text-sm font-medium">{t(label)}</span>
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-cream p-1">
+        {options.map(([n, key]) => (
           <button
             type="button"
             key={n}
             onClick={() => set(n)}
-            className={`h-12 flex-1 cursor-pointer rounded-xl border-2 text-lg font-bold transition ${value === n ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`}
+            aria-pressed={value === n}
+            className={`cursor-pointer rounded-lg px-2 py-2 text-sm transition ${value === n ? "bg-white font-semibold shadow-sm" : "text-muted hover:text-ink"}`}
           >
-            {n}
+            {t(key)}
           </button>
         ))}
-      </div>
-      <div className="flex justify-between text-sm text-muted">
-        <span>← {t(low)}</span>
-        <span>{t(high)} →</span>
       </div>
     </div>
   );
 
-  const cards: { title: string; hint?: string; body: React.ReactNode }[] = [
+  const cards: { title: string; hint?: string; body: ReactNode }[] = [
     {
       title: t("quiz.languages"),
       hint: t("quiz.languagesHint"),
       body: (
-        <div className="flex flex-wrap gap-2">
-          {LANGUAGES.map((l) => (
-            <button
-              type="button"
-              key={l}
-              onClick={() => setLanguages(toggle(languages, l))}
-              className={`cursor-pointer rounded-full border-2 px-4 py-2 text-sm font-medium ${languages.includes(l) ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
-            >
-              {t(`common.lang.${l}`)}
-            </button>
-          ))}
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2">
+            {LANGUAGES.map((l) => (
+              <Chip key={l} on={languages.includes(l)} onClick={() => setLanguages(toggle(languages, l))}>
+                {t(`common.lang.${l}`)}
+              </Chip>
+            ))}
+          </div>
+          {role === "EXPLORER" ? (
+            <div>
+              <div className="mb-2 font-semibold">{t("quiz.dates")}</div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="ts">{t("quiz.from")}</label>
+                  <input id="ts" type="date" min={todayIso()} value={tripStart} onChange={(e) => setTripStart(e.target.value)} className="input" />
+                </div>
+                <div>
+                  <label className="label" htmlFor="te">{t("quiz.to")}</label>
+                  <input id="te" type="date" min={tripStart || todayIso()} value={tripEnd} onChange={(e) => setTripEnd(e.target.value)} className="input" />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="mb-2 font-semibold">{t("quiz.area")}</div>
+              <div className="flex flex-wrap gap-2">
+                {areas.map((a) => (
+                  <Chip key={a} on={neighborhood === a} onClick={() => setNeighborhood(a)}>
+                    {a}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ),
     },
-    role === "EXPLORER"
-      ? {
-          title: t("quiz.dates"),
-          hint: t("quiz.datesHint"),
-          body: (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label" htmlFor="ts">{t("quiz.from")}</label>
-                <input id="ts" type="date" min={todayIso()} value={tripStart} onChange={(e) => setTripStart(e.target.value)} className="input" />
-              </div>
-              <div>
-                <label className="label" htmlFor="te">{t("quiz.to")}</label>
-                <input id="te" type="date" min={tripStart || todayIso()} value={tripEnd} onChange={(e) => setTripEnd(e.target.value)} className="input" />
-              </div>
-            </div>
-          ),
-        }
-      : {
-          title: t("quiz.area"),
-          hint: t("quiz.areaHint"),
-          body: (
-            <div className="flex flex-wrap gap-2">
-              {areas.map((a) => (
-                <button
-                  type="button"
-                  key={a}
-                  onClick={() => setNeighborhood(a)}
-                  className={`cursor-pointer rounded-full border-2 px-4 py-2 text-sm ${neighborhood === a ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
-                >
-                  📍 {a}
-                </button>
-              ))}
-            </div>
-          ),
-        },
     {
       title: role === "EXPLORER" ? t("quiz.interestsExplorer") : t("quiz.interestsInsider"),
       hint: t("quiz.interestsHint"),
       body: (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-wrap gap-2">
           {DIMENSIONS.map((d) => {
-            const v = interests[d];
+            const on = interests[d] > 0;
             return (
-              <button
-                type="button"
-                key={d}
-                onClick={() => setInterests({ ...interests, [d]: (v + 1) % 4 })}
-                className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 p-3 text-left transition ${v > 0 ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
-              >
-                <span className="text-2xl">{DIMENSION_EMOJI[d]}</span>
-                <span className="flex-1">
-                  <span className="block text-sm font-semibold">{t(`common.cat.${d}`)}</span>
-                  <span className="text-xs text-muted">{t(`quiz.rate.${v as 0 | 1 | 2 | 3}`)}</span>
-                </span>
-                <span className="flex gap-0.5">
-                  {[1, 2, 3].map((n) => (
-                    <span key={n} className={`h-2 w-2 rounded-full ${n <= v ? "bg-brand" : "bg-line"}`} />
-                  ))}
-                </span>
-              </button>
+              <Chip key={d} on={on} onClick={() => setInterests({ ...interests, [d]: on ? 0 : PICKED })}>
+                {t(`common.cat.${d}`)}
+              </Chip>
             );
           })}
         </div>
       ),
     },
-    { title: t("quiz.tempo"), body: scale(tempo, setTempo, "quiz.tempoLow", "quiz.tempoHigh") },
-    { title: t("quiz.timeOfDay"), body: scale(timeOfDay, setTimeOfDay, "quiz.timeLow", "quiz.timeHigh") },
     {
-      title: t("quiz.budget"),
+      title: t("quiz.aboutYou"),
       body: (
-        <div className="grid grid-cols-3 gap-2">
-          {([1, 2, 3] as const).map((n) => (
-            <button
-              type="button"
-              key={n}
-              onClick={() => setBudget(n)}
-              className={`cursor-pointer rounded-xl border-2 p-4 text-center ${budget === n ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
-            >
-              <div className="text-2xl">{"💶".repeat(n)}</div>
-              <div className="text-sm">{t(`quiz.budget${n}`)}</div>
-            </button>
-          ))}
+        <div className="space-y-4">
+          {row("quiz.tempo", tempo, setTempo, [[1, "quiz.tempo1"], [3, "quiz.tempo3"], [5, "quiz.tempo5"]])}
+          {row("quiz.timeOfDay", timeOfDay, setTimeOfDay, [[1, "quiz.time1"], [3, "quiz.time3"], [5, "quiz.time5"]])}
+          {row("quiz.budget", budget, setBudget, [[1, "quiz.budget1"], [2, "quiz.budget2"], [3, "quiz.budget3"]])}
+          {row("quiz.classicHidden", classicHidden, setClassicHidden, [[1, "quiz.classic1"], [3, "quiz.classic3"], [5, "quiz.classic5"]])}
+          {row("quiz.spontaneity", spontaneity, setSpontaneity, [[1, "quiz.spont1"], [3, "quiz.spont3"], [5, "quiz.spont5"]])}
         </div>
       ),
     },
@@ -190,41 +165,30 @@ export function QuizGame({ role, areas, initial }: { role: "EXPLORER" | "INSIDER
       title: t("quiz.styles"),
       hint: t("quiz.stylesHint"),
       body: (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {MEETUP_STYLES.map((s) => (
-            <button
-              type="button"
-              key={s}
-              onClick={() => setStyles(toggle(styles, s))}
-              className={`cursor-pointer rounded-xl border-2 p-4 text-center ${styles.includes(s) ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
-            >
-              <div className="text-2xl">{STYLE_EMOJI[s]}</div>
-              <div className="text-sm">{t(`common.style.${s}`)}</div>
-            </button>
-          ))}
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2">
+            {MEETUP_STYLES.map((s) => (
+              <Chip key={s} on={!anyStyle && styles.includes(s)} onClick={() => setStyles(anyStyle ? [s] : toggle(styles, s))}>
+                {t(`common.style.${s}`)}
+              </Chip>
+            ))}
+            <Chip on={anyStyle} onClick={() => setStyles(anyStyle ? [] : [...MEETUP_STYLES])}>
+              {t("quiz.anyStyle")}
+            </Chip>
+          </div>
+          <div>
+            <div className="mb-2 font-semibold">{t("quiz.group")}</div>
+            <div className="flex flex-wrap gap-2">
+              {GROUP_SIZES.map((g) => (
+                <Chip key={g} on={group === g} onClick={() => setGroup(g)}>
+                  {t(`common.group.${g}`)}
+                </Chip>
+              ))}
+            </div>
+          </div>
         </div>
       ),
     },
-    {
-      title: t("quiz.group"),
-      body: (
-        <div className="grid grid-cols-3 gap-2">
-          {GROUP_SIZES.map((g) => (
-            <button
-              type="button"
-              key={g}
-              onClick={() => setGroup(g)}
-              className={`cursor-pointer rounded-xl border-2 p-4 text-center ${group === g ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
-            >
-              <div className="text-2xl">{GROUP_EMOJI[g]}</div>
-              <div className="text-sm">{t(`common.group.${g}`)}</div>
-            </button>
-          ))}
-        </div>
-      ),
-    },
-    { title: t("quiz.classicHidden"), body: scale(classicHidden, setClassicHidden, "quiz.classicLow", "quiz.classicHigh") },
-    { title: t("quiz.spontaneity"), body: scale(spontaneity, setSpontaneity, "quiz.spontLow", "quiz.spontHigh") },
   ];
 
   const card = cards[step];
@@ -236,27 +200,27 @@ export function QuizGame({ role, areas, initial }: { role: "EXPLORER" | "INSIDER
         <h1 className="h1">{t("quiz.title")}</h1>
         <p className="text-muted">{t("quiz.subtitle")}</p>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-line">
+      <div className="h-1.5 overflow-hidden rounded-full bg-line">
         <div className="h-full bg-brand transition-all" style={{ width: `${((step + 1) / cards.length) * 100}%` }} />
       </div>
-      <form action={action} className="card min-h-80 space-y-5" key={step}>
+      <form action={action} className="card space-y-5" key={step}>
         <input type="hidden" name="payload" value={payload} />
-        <div className="text-xs font-semibold tracking-wide text-muted uppercase">{t("quiz.card", { n: step + 1 })}</div>
-        <div>
-          <h2 className="text-2xl font-bold">{card.title}</h2>
-          {card.hint && <p className="text-sm text-muted">{card.hint}</p>}
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-xl font-bold">{card.title}</h2>
+          <span className="text-xs text-muted">{t("quiz.card", { n: step + 1, total: cards.length })}</span>
         </div>
+        {card.hint && <p className="-mt-3 text-sm text-muted">{card.hint}</p>}
         {card.body}
         {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
         <div className="flex justify-between pt-2">
           <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
-            ← {t("quiz.back")}
+            {t("quiz.back")}
           </button>
           {last ? (
-            <button className="btn-primary" disabled={pending || !canNext}>{t("quiz.finish")} ✨</button>
+            <button className="btn-primary" disabled={pending || !canNext}>{t("quiz.finish")}</button>
           ) : (
             <button type="button" className="btn-primary" disabled={!canNext} onClick={() => setStep(step + 1)}>
-              {t("quiz.next")} →
+              {t("quiz.next")}
             </button>
           )}
         </div>

@@ -58,7 +58,7 @@ export default async function ProBookingsPage() {
           <span className="text-muted">· {b.explorer.country ?? t("pro.bookings.noCountry")}</span>
           <LevelBadge level={b.explorer.verificationLevel} />
         </div>
-        {b.referrerId && <p className="chip">🧭 {t("pro.bookings.referral", { n: POINTS.tourReferral })}</p>}
+        {b.referrerId && <p className="chip">{t("pro.bookings.referral", { n: POINTS.tourReferral })}</p>}
         <dl className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">
           <div><dt className="text-xs text-muted">{t("pro.bookings.total")}</dt><dd>{formatEur(b.totalPrice)}</dd></div>
           <div><dt className="text-xs text-muted">{t("pro.bookings.commission")}</dt><dd>−{formatEur(b.commission)}</dd></div>
@@ -66,13 +66,13 @@ export default async function ProBookingsPage() {
         </dl>
         {b.status === "CANCELLED" && b.cancelledAt && (
           <p className="text-sm text-muted">
-            ↩️ {t("pro.bookings.cancelledLine", { date: formatDateTime(b.cancelledAt, lang), amount: formatEur(b.refundAmount) })}
+            {t("pro.bookings.cancelledLine", { date: formatDateTime(b.cancelledAt, lang), amount: formatEur(b.refundAmount) })}
           </p>
         )}
-        {b.badDay && <p className="rounded-xl bg-sky-50 p-2 text-xs text-sky-900">🌧️ {t(b.status === "CANCELLED" ? "pro.bookings.badDayCancel" : "pro.bookings.badDayMoved")}</p>}
+        {b.badDay && <p className="rounded-xl bg-sky-50 p-2 text-xs text-sky-900">{t(b.status === "CANCELLED" ? "pro.bookings.badDayCancel" : "pro.bookings.badDayMoved")}</p>}
         {b.problemReportedAt && (
           <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
-            ⚠️ {t("pro.bookings.problem", { date: formatDateTime(b.problemReportedAt, lang), note: b.problemNote ?? "" })}
+            {t("pro.bookings.problem", { date: formatDateTime(b.problemReportedAt, lang), note: b.problemNote ?? "" })}
           </p>
         )}
         {(b.status === "PENDING" || b.status === "CONFIRMED") && !b.problemReportedAt && (
@@ -88,7 +88,7 @@ export default async function ProBookingsPage() {
             <form action={respondBooking}>
               <input type="hidden" name="bookingId" value={b.id} />
               <input type="hidden" name="decision" value="confirm" />
-              <button className="btn-ok">✔ {t("pro.bookings.confirm")}</button>
+              <button className="btn-ok">{t("pro.bookings.confirm")}</button>
             </form>
             <form action={respondBooking}>
               <input type="hidden" name="bookingId" value={b.id} />
@@ -104,10 +104,7 @@ export default async function ProBookingsPage() {
   return (
     <div className="space-y-6">
       <Link href="/pro" className="text-sm text-muted underline">{t("common.back")}</Link>
-      <div>
-        <h1 className="h1">{t("pro.bookings.title")}</h1>
-        <p className="text-muted">{t("pro.bookings.subtitle")}</p>
-      </div>
+      <h1 className="h1">{t("pro.bookings.title")}</h1>
       <LicenseBanner t={t} status={agency.status} license={agency.licenseNo} />
 
       <div className="grid gap-6 md:grid-cols-3">

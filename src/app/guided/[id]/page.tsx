@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { DIMENSIONS, DIMENSION_EMOJI, parseProfile, parseTags, tourMatch } from "@/lib/matching";
+import { DIMENSIONS, parseProfile, parseTags, tourMatch } from "@/lib/matching";
 import { hasPass } from "@/lib/pass";
 import { POINTS } from "@/lib/rules";
 import { getT } from "@/i18n/server";
@@ -86,11 +86,11 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             <CategoryChip category={tour.category} />
-            <span>⏱ {formatDuration(tour.durationMinutes, lang)}</span>
+            <span>{formatDuration(tour.durationMinutes, lang)}</span>
             <Stars avg={tour.rating} count={tour.reviewCount} />
             <span>{t("guided.detail.maxGroup", { n: tour.maxGroup })}</span>
           </div>
-          {refInsider && <p className="chip">🧭 {t("guided.detail.refNote")}</p>}
+          {refInsider && <p className="chip">{t("guided.detail.refNote")}</p>}
 
           <div className="flex gap-2">
             {(tour.photos ? tour.photos.split(",") : [tour.agency.logo]).map((p, i) => (
@@ -107,7 +107,7 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
             <div className="flex flex-wrap gap-2">
               {DIMENSIONS.filter((d) => tags[d] > 0).map((d) => (
                 <span key={d} className="chip">
-                  {DIMENSION_EMOJI[d]} {t(`common.cat.${d}`)} {"●".repeat(tags[d])}
+                  {t(`common.cat.${d}`)} {"●".repeat(tags[d])}
                 </span>
               ))}
             </div>
@@ -123,8 +123,8 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               <div className="text-xs text-muted">{t("guided.detail.by")}</div>
               <div className="font-semibold">{tour.agency.name}</div>
               <div className="text-xs font-medium text-ok">
-                ✔ {t("common.badge.licensed")} · {t(`guided.detail.licenseKind.${tour.agency.licenseKind as "ORGANIZER" | "INTERMEDIARY" | "GUIDE"}`)} ·{" "}
-                {tour.agency.licenseNo} · {t("guided.detail.licensedNote")}
+                ✔ {t(`guided.detail.licenseKind.${tour.agency.licenseKind as "ORGANIZER" | "INTERMEDIARY" | "GUIDE"}`)}, {tour.agency.licenseNo},{" "}
+                {t("guided.detail.licensedNote")}
               </div>
               {tour.agency.description && <p className="text-sm text-muted">{tour.agency.description}</p>}
             </div>
@@ -151,7 +151,6 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted">{t("guided.reviews.note")}</p>
           </div>
         </div>
 
@@ -195,21 +194,20 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               ) : (
                 <form action={recommendTour}>
                   <input type="hidden" name="tourId" value={tour.id} />
-                  <button className="btn-primary w-full">👍 {t("guided.recommend.button")}</button>
+                  <button className="btn-primary w-full">{t("guided.recommend.button")}</button>
                 </form>
               )}
             </div>
           )}
-          <div className="card space-y-2 border-green-200 bg-green-50/50">
+          <div className="card space-y-2">
             <h2 className="font-semibold">{t("guided.guarantee.title")}</h2>
-            <ul className="space-y-1.5 text-sm">
-              <li>✅ {t("guided.guarantee.free")}</li>
-              <li>🌧️ {t("guided.guarantee.badDay")}</li>
-              <li>↩️ {t("guided.guarantee.refund")}</li>
-              <li>🔒 {t("guided.guarantee.escrow")}</li>
-              <li>💶 {t("guided.guarantee.price")}</li>
-              <li>⭐ {t("guided.guarantee.reviews")}</li>
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+              <li>{t("guided.guarantee.free")}</li>
+              <li>{t("guided.guarantee.refund")}</li>
+              <li>{t("guided.guarantee.escrow")}</li>
+              <li>{t("guided.guarantee.badDay")}</li>
             </ul>
+
           </div>
         </aside>
       </div>

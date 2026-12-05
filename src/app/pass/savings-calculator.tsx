@@ -5,7 +5,7 @@ import { PARTNER_PERKS, PASS_PLANS, passSavings, type PassPlanId, type SavingsPl
 import { formatEur } from "@/i18n/format";
 import { useT } from "@/i18n/client";
 
-/** "Pass se isplati već na prvom ručku": the biggest barrier is not knowing what the pass is worth. */
+/** Shows what the pass is worth for the user's planned partner use. */
 export function SavingsCalculator() {
   const { t } = useT();
   const [plan, setPlan] = useState<PassPlanId>("weekend");
@@ -15,7 +15,7 @@ export function SavingsCalculator() {
   return (
     <section className="card space-y-4">
       <div>
-        <h2 className="h2">🧮 {t("pass.calc.title")}</h2>
+        <h2 className="h2">{t("pass.calc.title")}</h2>
         <p className="text-sm text-muted">{t("pass.calc.subtitle")}</p>
       </div>
       <label className="block">
@@ -31,7 +31,7 @@ export function SavingsCalculator() {
       <div className="grid gap-3 sm:grid-cols-2">
         {PARTNER_PERKS.map((perk) => (
           <label key={perk.id} className="flex items-center gap-3">
-            <span className="text-2xl">{perk.emoji}</span>
+
             <span className="flex-1 text-sm">
               {t(`pass.uses.${perk.id}`)}
               <span className="block text-xs text-muted">

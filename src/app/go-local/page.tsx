@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { GO_LOCAL_CATEGORIES, isGoLocalCategory, rankInsiders } from "@/lib/golocal";
-import { DIMENSIONS, DIMENSION_EMOJI, parseProfile } from "@/lib/matching";
+import { DIMENSIONS, parseProfile } from "@/lib/matching";
+
 import { SPONSORED, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
 import { CityPicker } from "@/components/city-picker";
@@ -115,7 +116,6 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
           return (
             <div key={u.id} className="space-y-4">
               <Link href={`/insiders/${u.id}`} className="card flex flex-col gap-4 transition hover:border-brand hover:shadow-md sm:flex-row">
-                {/* Match % and rating equally large, side by side (survey: both matter equally) */}
                 <div className="flex shrink-0 gap-2 sm:flex-col">
                   <MatchBadge score={r.match.score} />
                   <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full bg-amber-400 text-white">
@@ -127,10 +127,10 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-2xl">{u.avatar}</span>
                     <span className="text-lg font-semibold">{u.name}</span>
-                    {u.neighborhood && <span className="text-xs text-muted">📍 {u.neighborhood}</span>}
+                    {u.neighborhood && <span className="text-xs text-muted">{u.neighborhood}</span>}
                     <VerifiedBadge level={u.verificationLevel} path={u.verificationPath} at={u.verifiedAt} />
                     {u.foundingInsider && <FoundingBadge short />}
-                    {u.freeThisWeekend && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">🗓 {t("golocal.weekend")}</span>}
+                    {u.freeThisWeekend && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">{t("golocal.weekend")}</span>}
                   </div>
                   <p className="text-sm">
                     {shared.length ? t("golocal.shared", { list: shared.join(" · ") }) : t("golocal.different")}
@@ -143,7 +143,7 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     {r.stats.reviewCount > 0 && <span className="text-xs text-muted">({r.stats.reviewCount})</span>}
                     <span className="text-xs text-muted">{t("common.meetings", { n: r.stats.held })}</span>
-                    {response && <span className="text-xs text-muted">⏱ {t("golocal.responds", { time: response })}</span>}
+                    {response && <span className="text-xs text-muted">{t("golocal.responds", { time: response })}</span>}
                     <Languages value={u.languages} />
                   </div>
                 </div>
@@ -151,14 +151,13 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
               </Link>
               {i === 0 && sponsored && (
                 <div className="card flex items-center gap-4 border-dashed bg-brand-soft/40">
-                  <span className="text-4xl">{sponsored.emoji}</span>
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
                       <b>{sponsored.name}</b>
                       <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-stone-700">{t("common.badge.sponsored")}</span>
                     </div>
                     <p className="text-sm text-muted">
-                      {DIMENSION_EMOJI[sponsored.category]} {t("golocal.sponsored.text", { cat: t(`common.cat.${sponsored.category}` as TKey) })}
+                      {t("golocal.sponsored.text", { cat: t(`common.cat.${sponsored.category}` as TKey) })}
                     </p>
                   </div>
                   <Link href="/pass" className="btn-ghost py-1.5!">{t("golocal.sponsored.cta")}</Link>

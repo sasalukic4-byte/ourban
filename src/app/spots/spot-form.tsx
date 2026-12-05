@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { createSpot } from "../actions/spots";
 import { useT } from "@/i18n/client";
 import { CITY_INFO, isCity } from "@/lib/cities";
-import { DIMENSIONS, DIMENSION_EMOJI } from "@/lib/matching";
+import { DIMENSIONS } from "@/lib/matching";
 import type { TKey } from "@/i18n/dictionaries";
 
 const ICONS = ["📍", "🥐", "🍷", "🎶", "🎨", "🏰", "🌿", "🌅", "📚", "☕", "🛍️", "🗝️"];
@@ -36,7 +36,7 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
           <select id="category" name="category" required className="input" defaultValue="">
             <option value="" disabled>–</option>
             {DIMENSIONS.map((d) => (
-              <option key={d} value={d}>{DIMENSION_EMOJI[d]} {t(`common.cat.${d}` as TKey)}</option>
+              <option key={d} value={d}>{t(`common.cat.${d}` as TKey)}</option>
             ))}
           </select>
         </div>

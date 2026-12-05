@@ -15,7 +15,7 @@ const sr = {
     loyal: "Verni član",
   },
   roleDesc: {
-    leader: "tvoj profil se jako poklapa sa klubom",
+    leader: "baš si tipičan član kluba",
     explorer: "voliš da isprobavaš nove stvari",
     loyal: "znaš šta voliš i vraćaš se tome",
   },
@@ -23,19 +23,19 @@ const sr = {
   clubCountExplorer: "U gradu {city} {n:je|su|je} {n} {n:{insider}|{insider}a|{insider}a} iz tvog kluba",
   clubCountInsider: "Ovog meseca u gradu {city} {n:je|su|je} {n} {n:{explorer}|{explorer}a|{explorer}a} iz tvog kluba",
   twinTitle: "Tvoj blizanac u gradu {city}:",
-  twinNone: "Još nemamo {insider}a koji ti odgovara po jeziku i datumima. Probaj drugi grad ili datume.",
+  twinNone: "Još nemamo {insider}a koji ti odgovara.",
   shared: "Zajedničko vam je",
   sendRequest: "Pošalji zahtev",
   toursTitle: "Ture koje su za tebe",
   toursNone: "Još nema tura u ovom gradu.",
   shareTitle: "Podeli svoj klub",
-  shareHint: "Kartica 9:16 za Instagram story. Bez imena drugih ljudi i bez lokacija.",
+  shareHint: "Slika za Instagram story, bez imena i lokacija.",
   download: "Preuzmi sliku",
   next: "Dalje",
   back: "Nazad",
   done: "Idemo",
-  why: "Zašto ovaj klub? Dve najjače kategorije iz upitnika. Profil možeš da ispraviš ponovnim igranjem.",
-  retake: "Ponovi upitnik",
+  why: "Klub biramo po tvoje dve najjače kategorije.",
+  retake: "Promeni odgovore",
 };
 
 const en: typeof sr = {
@@ -55,7 +55,8 @@ const en: typeof sr = {
     loyal: "Loyal member",
   },
   roleDesc: {
-    leader: "your profile strongly fits the club",
+    leader: "you're a textbook member of the club",
+
     explorer: "you love trying new things",
     loyal: "you know what you like and come back to it",
   },
@@ -63,19 +64,19 @@ const en: typeof sr = {
   clubCountExplorer: "{city} has {n} {n:{insider}|{insiders}} from your club",
   clubCountInsider: "This month {city} has {n} {n:{explorer}|{explorers}} from your club",
   twinTitle: "Your twin in {city}:",
-  twinNone: "No {insider} matches your languages and dates yet. Try another city or dates.",
+  twinNone: "No {insider} matches you yet.",
   shared: "You share",
   sendRequest: "Send a request",
   toursTitle: "Tours picked for you",
   toursNone: "No tours in this city yet.",
   shareTitle: "Share your club",
-  shareHint: "A 9:16 card for your Instagram story. No other people's names, no locations.",
+  shareHint: "An image for your Instagram story, no names or locations.",
   download: "Download image",
   next: "Next",
   back: "Back",
   done: "Let's go",
-  why: "Why this club? Your two strongest quiz categories. Replay the quiz any time to correct your profile.",
-  retake: "Replay the quiz",
+  why: "We pick the club from your two strongest categories.",
+  retake: "Change your answers",
 };
 
 export default { sr, en };

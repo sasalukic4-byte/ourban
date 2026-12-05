@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isBlockedBetween, publicUserFields, statsForOne } from "@/lib/queries";
-import { DIMENSIONS, DIMENSION_EMOJI, match, parseProfile, sharedLanguages } from "@/lib/matching";
+import { DIMENSIONS, match,
+ parseProfile, sharedLanguages } from "@/lib/matching";
 import { parseAvailability } from "@/lib/availability";
 import { avgReview, isSuspended, reviewsPublished } from "@/lib/rules";
 import { FREE_REQUESTS_PER_TRIP, hasPass } from "@/lib/pass";
@@ -82,11 +83,11 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
               <div className="flex flex-wrap items-center gap-2">
                 <VerifiedBadge level={insider.verificationLevel} path={insider.verificationPath} at={insider.verifiedAt} />
                 {insider.foundingInsider && <FoundingBadge />}
-                {insider.freeThisWeekend && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">🗓 {t("golocal.weekend")}</span>}
+                {insider.freeThisWeekend && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">{t("golocal.weekend")}</span>}
               </div>
               <div className="text-sm text-muted">
-                📍 {insider.city}
-                {insider.neighborhood ? ` · ${t("golocal.profile.area", { area: insider.neighborhood })}` : ""}
+                {insider.city}
+                {insider.neighborhood ? `, ${insider.neighborhood}` : ""}
               </div>
               <Languages value={insider.languages} />
             </div>
@@ -100,13 +101,13 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
             </a>
           )}
           {!insider.acceptsNewExplorers && <p className="text-xs text-muted">{t("golocal.profile.notAccepting")}</p>}
-          <p className="rounded-xl bg-cream p-3 text-xs text-muted">🏠 {t("golocal.profile.hostNote")}</p>
+          <p className="text-xs text-muted">{t("golocal.profile.hostNote")}</p>
         </div>
 
         {/* Trust before the first reviews: vouches are shown only while there are no published reviews */}
         {published.length === 0 && (vouches.count > 0 || vouches.canVouch || vouches.already) && (
           <div className="card space-y-2">
-            <h2 className="h2">🤝 {t("golocal.profile.vouchTitle")}</h2>
+            <h2 className="h2">{t("golocal.profile.vouchTitle")}</h2>
             {vouches.count > 0 && (
               <p className="text-sm">{t("golocal.profile.vouchList", { list: vouches.names.slice(0, 3).join(", "), n: vouches.count })}</p>
             )}
@@ -147,9 +148,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                 .sort((a, b) => theirProfile.interests[b] - theirProfile.interests[a])
                 .map((d) => (
                   <div key={d} className="flex items-center gap-2 text-sm">
-                    <span className="w-36 truncate">
-                      {DIMENSION_EMOJI[d]} {t(`common.cat.${d}`)}
-                    </span>
+                    <span className="w-36 truncate">{t(`common.cat.${d}`)}</span>
                     <div className="h-2 flex-1 rounded-full bg-stone-100">
                       <div className="h-2 rounded-full bg-brand" style={{ width: `${(theirProfile.interests[d] / 3) * 100}%` }} />
                     </div>
@@ -181,9 +180,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
           <div className="grid gap-2 sm:grid-cols-2">
             {spots.map((s) => (
               <div key={s.id} className="rounded-xl border border-line p-3">
-                <div className="font-medium">
-                  {s.photo} {s.title}
-                </div>
+                <div className="font-medium">{s.title}</div>
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted">
                   <CategoryChip category={s.category} /> {s.area}
                 </div>
@@ -220,7 +217,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
             <form action={blockUser}>
               <input type="hidden" name="targetId" value={insider.id} />
               <button className="cursor-pointer text-sm text-muted hover:text-red-700" title={t("meetups.block.confirm")}>
-                ⛔ {t("meetups.block.button")}
+                {t("meetups.block.button")}
               </button>
             </form>
           </div>
@@ -277,8 +274,8 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
             <p className="text-xs text-muted">
               {hasPass(viewer) ? t("golocal.request.passNote") : t("golocal.request.freeNote", { n: FREE_REQUESTS_PER_TRIP })}
             </p>
-            <p className="text-xs text-muted">🛡️ {t("golocal.request.publicNote")}</p>
-            <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-900">🤝 {t("golocal.request.guarantee")}</p>
+            <p className="text-xs text-muted">{t("golocal.request.publicNote")}</p>
+            <p className="text-sm font-semibold text-green-900">{t("golocal.request.guarantee")}</p>
           </div>
         </aside>
       )}

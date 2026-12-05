@@ -40,8 +40,7 @@ export default async function QuestionnairesPage() {
           const canFill = !mine && !limitReached && !lockedUntil;
           return (
             <div key={q.id} className="card flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-3xl">{q.emoji}</span>
+              <div className="flex items-center justify-end">
                 <span className="chip">{t("insider.q.points", { n: q.points })}</span>
               </div>
               <h2 className="font-semibold">{q.title[lang]}</h2>
