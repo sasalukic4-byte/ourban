@@ -1,5 +1,6 @@
 import { PickerOpener } from "@/components/picker-opener";
 import { MobileNav } from "@/components/mobile-nav";
+import { PhonePreview } from "@/components/phone-preview";
 import { isDual, MEET_ROLES } from "@/lib/roles";
 import { db } from "@/lib/db";
 import type { Metadata, Viewport } from "next";
@@ -10,7 +11,7 @@ import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser, homeFor } from "@/lib/auth";
 import { logout } from "./actions/auth";
-import { setLanguage, setTheme, switchMode } from "./actions/profile";
+import { setLanguage, setTheme, setView, switchMode } from "./actions/profile";
 import { Logo } from "@/components/logo";
 import { Avatar } from "@/components/avatar";
 import { hasPass } from "@/lib/pass";
@@ -29,7 +30,11 @@ export async function generateMetadata(): Promise<Metadata> {
 const grotesk = Space_Grotesk({ subsets: ["latin", "latin-ext"], weight: ["600", "700"], variable: "--font-grotesk", display: "swap" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--font-jakarta", display: "swap" });
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+/** "Desktop view" chosen on a phone (cookie): ask for a desktop-wide viewport, the phone zooms out to fit. */
+export async function generateViewport(): Promise<Viewport> {
+  const desktop = (await cookies()).get("view")?.value === "desktop";
+  return desktop ? { width: 1280 } : { width: "device-width", initialScale: 1 };
+}
 
 const NAV: Record<string, { href: string; key: TKey }[]> = {
   EXPLORER: [
@@ -64,7 +69,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     user && isDual(user) && user.role === "EXPLORER" ? await db.meetup.count({ where: { insiderId: user.id, status: "PENDING" } }) : 0;
   const { t, lang } = await getT();
   const links = user ? (NAV[user.role] ?? []) : [];
-  const theme = (await cookies()).get("theme")?.value === "dark" ? "dark" : "light";
+  const jar = await cookies();
+  const theme = jar.get("theme")?.value === "dark" ? "dark" : "light";
+  const forcedDesktop = jar.get("view")?.value === "desktop";
 
   return (
     <html lang={lang} data-theme={theme} className={`h-full antialiased ${grotesk.variable} ${jakarta.variable}`}>
@@ -97,6 +104,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   {lang === "sr" ? "EN" : "SR"}
                 </button>
               </form>
+              <PhonePreview label={t("common.view.phone")} closeLabel={t("common.close")} />
+              {forcedDesktop && (
+                <form action={setView}>
+                  <input type="hidden" name="view" value="auto" />
+                  <button className="btn-accent h-11! whitespace-nowrap">{t("common.view.backToPhone")}</button>
+                </form>
+              )}
               <form action={setTheme} className={user ? "hidden md:block" : ""}>
                 <input type="hidden" name="theme" value={theme === "dark" ? "light" : "dark"} />
                 <button
@@ -202,6 +216,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 <form action={setTheme}>
                   <input type="hidden" name="theme" value={theme === "dark" ? "light" : "dark"} />
                   <button className="btn-secondary h-11!">{t(theme === "dark" ? "common.themeLight" : "common.themeDark")}</button>
+                </form>
+                <form action={setView}>
+                  <input type="hidden" name="view" value="desktop" />
+                  <button className="btn-secondary h-11!">{t("common.view.desktop")}</button>
                 </form>
                 <form action={logout} className="ml-auto">
                   <button className="btn-ghost h-11!">{t("common.nav.logout")}</button>

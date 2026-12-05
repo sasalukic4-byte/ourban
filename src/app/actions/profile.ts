@@ -210,3 +210,15 @@ export async function addRole(formData: FormData) {
   revalidatePath("/", "layout");
   redirect(afterSwitch(updated));
 }
+
+/**
+ * "Desktop view" on a phone: the layout then asks for a 1280px-wide viewport (the phone shows the desktop layout,
+ * zoomed out). "auto" goes back to the normal responsive layout.
+ */
+export async function setView(formData: FormData) {
+  const view = formData.get("view") === "desktop" ? "desktop" : "auto";
+  const store = await cookies();
+  if (view === "desktop") store.set("view", "desktop", { path: "/", maxAge: 60 * 60 * 24 * 30, sameSite: "lax" });
+  else store.delete("view");
+  revalidatePath("/", "layout");
+}

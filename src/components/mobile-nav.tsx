@@ -163,7 +163,10 @@ export function MobileNav({
                 </li>
               ))}
             </ul>
-            <div className="mt-4 space-y-4 border-t border-line pt-4">{children}</div>
+            {/* Submitting a setting (language, theme, view, logout) closes the sheet */}
+            <div className="mt-4 space-y-4 border-t border-line pt-4" onSubmitCapture={() => setOpen(false)}>
+              {children}
+            </div>
           </div>
         </div>
       )}
