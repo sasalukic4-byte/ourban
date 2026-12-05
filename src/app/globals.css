@@ -213,3 +213,124 @@ h3 {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Scroll-driven motion (CSS scroll timelines, no JS).
+   Content reveals as it scrolls into view; the hero drifts away as you leave it;
+   a thin lime bar at the top shows how far down the page you are.
+   Browsers without scroll timelines (and reduced motion) simply show everything still.
+   --------------------------------------------------------------------------- */
+.scroll-progress {
+  display: none;
+}
+@keyframes ourban-reveal {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+    scale: 0.98;
+  }
+}
+@keyframes ourban-from-left {
+  from {
+    opacity: 0;
+    translate: -48px 0;
+  }
+}
+@keyframes ourban-from-right {
+  from {
+    opacity: 0;
+    translate: 48px 0;
+  }
+}
+@keyframes ourban-drift-out {
+  to {
+    opacity: 0;
+    translate: 0 -60px;
+    scale: 0.94;
+  }
+}
+@keyframes ourban-grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes ourban-grow-y {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes ourban-header-lift {
+  to {
+    box-shadow: 0 1px 0 var(--line), 0 8px 24px -16px rgb(0 0 0 / 0.35);
+  }
+}
+@keyframes ourban-word {
+  from {
+    opacity: 0.16;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Sections, tiles and anything marked reveal rise in while entering the viewport. */
+    .appear,
+    .reveal,
+    .card {
+      animation: ourban-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .reveal-left {
+      animation: ourban-from-left linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+    .reveal-right {
+      animation: ourban-from-right linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+    /* The hero fades, lifts and shrinks a little as it scrolls out. */
+    .drift-out {
+      animation: ourban-drift-out linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    /* A line that draws itself while its parent scrolls past (timeline: the element itself). */
+    .grow-y {
+      transform-origin: top;
+      animation: ourban-grow-y linear both;
+      animation-timeline: view();
+      animation-range: cover 10% cover 60%;
+    }
+    /* Words light up line by line as they scroll toward the middle of the screen. */
+    .word-fill {
+      display: inline-block;
+      animation: ourban-word linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 50%;
+    }
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      height: 3px;
+      z-index: 110;
+      background: var(--brand-purple);
+      transform-origin: left;
+      animation: ourban-grow-x linear both;
+      animation-timeline: scroll(root);
+      pointer-events: none;
+    }
+    .header-lift {
+      animation: ourban-header-lift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 120px;
+    }
+  }
+}
+
+/* Content sliding in from the sides must never cause sideways scrolling (clip keeps sticky working). */
+body {
+  overflow-x: clip;
+}

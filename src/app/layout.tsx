@@ -62,8 +62,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={lang} data-theme={theme} className={`h-full antialiased ${grotesk.variable} ${jakarta.variable}`}>
       <body className="flex min-h-full flex-col">
+        <div className="scroll-progress" aria-hidden />
         <I18nProvider lang={lang}>
-          <header className="sticky top-0 z-20 bg-surface" style={{ viewTransitionName: "site-header" }}>
+          <header className="header-lift sticky top-0 z-20 bg-surface" style={{ viewTransitionName: "site-header" }}>
             <nav className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
               <Link href={user ? homeFor(user.role) : "/"} className="shrink-0 py-2" aria-label={NAMES[lang].app}>
                 <Logo width={96} title={NAMES[lang].app} />
