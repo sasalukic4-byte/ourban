@@ -1,4 +1,4 @@
-﻿# OURBAN: pronađi svoj talas u svakom gradu
+﻿# OURBAN: from urban to ourban
 
 > „Jedina aplikacija u kojoj ti grad pokazuje neko ko je na tvom talasu, a ti zauzvrat pokažeš svoj grad nekom drugom.“
 

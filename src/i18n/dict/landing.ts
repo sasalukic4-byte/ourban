@@ -1,5 +1,5 @@
 const sr = {
-  tagline: "pronađi svoj talas u svakom gradu",
+  tagline: "from urban to ourban",
   subtitle: "Upoznaj grad sa nekim ko voli iste stvari kao ti.",
   heroTitle: "U svakom gradu postoji neko ko je kao ti.",
   heroText: "Odgovori na par pitanja o sebi i pokazaćemo ti ljude i ture po tvom ukusu.",
@@ -32,7 +32,7 @@ const sr = {
 };
 
 const en: typeof sr = {
-  tagline: "find your wave in every city",
+  tagline: "from urban to ourban",
   subtitle: "Get to know a city with someone who likes what you like.",
   heroTitle: "In every city there is someone just like you.",
   heroText: "Answer a few questions and we'll show you people and tours that fit you.",
