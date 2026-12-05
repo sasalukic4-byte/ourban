@@ -2,26 +2,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { contactVisible, getRequestForUser } from "@/lib/queries";
-import { quote } from "@/lib/pricing";
-import {
-  cancelRequest,
-  completeRequest,
-  leaveReview,
-  payRequest,
-  respondToRequest,
-  sendMessage,
-} from "../../actions/booking";
+import { POINTS } from "@/lib/pricing";
+import { cancelRequest, confirmTour, respondToRequest, sendMessage } from "../../actions/booking";
 import { StatusBadge, VerifiedBadge, formatDate, formatDuration } from "@/components/ui";
 import { AutoRefresh } from "./auto-refresh";
 
-const STEPS = ["PENDING", "ACCEPTED", "PAID", "COMPLETED"] as const;
-const STEP_LABELS = ["Zahtev poslat", "Domaćin prihvatio", "Plaćeno", "Tura održana"];
+const STEPS = ["PENDING", "ACCEPTED", "COMPLETED"] as const;
+const STEP_LABELS = ["Zahtev poslat", "Lokalac prihvatio: dogovoreno", "Turista potvrdio turu"];
+
+/** Same rule as the server action: a tour can be confirmed from the day before it on. */
+function isConfirmable(date: Date) {
+  return date.getTime() <= Date.now() + 86400000;
+}
 
 export default async function RequestPage({ params }: PageProps<"/requests/[id]">) {
   const { id } = await params;
   const user = await requireUser();
   const req = await getRequestForUser(user, id);
-  // 404 (not 403) for other people's bookings: does not even reveal that the id exists.
+  // 404 (not 403) for other people's requests: does not even reveal that the id exists.
   if (!req) notFound();
 
   const isHost = user.id === req.localId;
@@ -29,7 +27,7 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
   const showContact = contactVisible(req.status);
   const stepIndex = STEPS.indexOf(req.status as (typeof STEPS)[number]);
   const closed = req.status === "DECLINED" || req.status === "CANCELLED";
-  const q = quote(req.experience.pricePerPerson, req.groupSize);
+  const canConfirm = isConfirmable(req.date);
 
   return (
     <div className="space-y-6">
@@ -41,14 +39,15 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
           <div>
             <h1 className="h2">{req.experience.title}</h1>
             <p className="text-sm text-muted">
-              {formatDate(req.date)} · {req.groupSize} os. · {formatDuration(req.experience.durationMinutes)} · 📍 {req.experience.area}
+              {formatDate(req.date)} · {req.groupSize} os. · {formatDuration(req.experience.durationMinutes)} · 📍 {req.experience.area} ·{" "}
+              <span className="font-semibold text-ok">besplatno</span>
             </p>
           </div>
           <StatusBadge status={req.status} />
         </div>
 
         {!closed && (
-          <ol className="grid grid-cols-4 gap-2 text-center text-xs">
+          <ol className="grid grid-cols-3 gap-2 text-center text-xs">
             {STEP_LABELS.map((label, i) => (
               <li key={label} className="space-y-1">
                 <div className={`h-1.5 rounded-full ${i <= stepIndex ? "bg-brand" : "bg-line"}`} />
@@ -63,8 +62,8 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
           {isHost && req.status === "PENDING" && (
             <div className="flex flex-wrap items-center gap-3">
               <p className="flex-1 text-sm">
-                <b>{req.tourist.name}</b> želi ovu turu. Match pri slanju: <b>{req.matchScore}%</b>. Zarađuješ <b>{q.hostEarns} €</b>{" "}
-                (posle provizije od {q.fee} €).
+                <b>{req.tourist.name}</b> želi da se upoznate. Match: <b>{req.matchScore}%</b>. Kada gost potvrdi da je tura
+                održana, dobijaš <b>{POINTS.confirmedTour} bodova</b> (+{POINTS.fiveStarBonus} za 5★).
               </p>
               <form action={respondToRequest}>
                 <input type="hidden" name="requestId" value={req.id} />
@@ -75,66 +74,54 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
           )}
           {!isHost && req.status === "PENDING" && <p className="text-sm">⏳ Čekamo da {req.local.name} odgovori. Dok čekaš, dogovorite detalje u chatu.</p>}
 
-          {!isHost && req.status === "ACCEPTED" && (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="flex-1 text-sm">
-                🎉 {req.local.name} je prihvatio/la! Plati <b>{req.totalPrice} €</b> da potvrdiš turu. Novac čuvamo dok se tura ne
-                održi.
-              </p>
-              <form action={payRequest}>
-                <input type="hidden" name="requestId" value={req.id} />
-                <button className="btn-primary">💳 Plati {req.totalPrice} € (demo)</button>
-              </form>
-            </div>
+          {req.status === "ACCEPTED" && isHost && (
+            <p className="text-sm">✅ Dogovoreno! Sada vidite kontakt jedno drugog. Bodove dobijaš kada {req.tourist.name} potvrdi da je tura održana.</p>
           )}
-          {isHost && req.status === "ACCEPTED" && <p className="text-sm">Prihvatio/la si. Čekamo da gost plati, a onda dobijate kontakt jedno drugog.</p>}
 
-          {req.status === "PAID" && (
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="flex-1 text-sm">✅ Dogovoreno! Tura je plaćena i potvrđena.</p>
-              {isHost && (
-                <form action={completeRequest}>
+          {req.status === "ACCEPTED" && !isHost && (
+            <div className="space-y-3">
+              <p className="text-sm">✅ Dogovoreno! {req.local.name} te čeka. Kontakt je otključan.</p>
+              {canConfirm ? (
+                <form action={confirmTour} className="space-y-2 border-t border-line pt-3">
                   <input type="hidden" name="requestId" value={req.id} />
-                  <button className="btn-ok">Označi turu kao održanu</button>
+                  <p className="text-sm font-semibold">Tura je održana? Potvrdi i oceni {req.local.name}:</p>
+                  <div className="flex flex-wrap gap-3">
+                    {[5, 4, 3, 2, 1].map((n) => (
+                      <label key={n} className="flex cursor-pointer items-center gap-1 text-sm">
+                        <input type="radio" name="rating" value={n} defaultChecked={n === 5} /> {"★".repeat(n)}
+                      </label>
+                    ))}
+                  </div>
+                  <textarea name="comment" className="input" maxLength={500} placeholder="Šta ti se najviše dopalo?" />
+                  <button className="btn-primary">Potvrdi turu i ostavi ocenu</button>
+                  <p className="text-xs text-muted">Tvoja potvrda je jedini način da lokalac dobije bodove. Zato su bodovi zasluženi, a ocene prave.</p>
                 </form>
+              ) : (
+                <p className="text-xs text-muted">Posle ture ovde potvrđuješ da je održana i ostavljaš ocenu.</p>
               )}
             </div>
           )}
 
-          {req.status === "COMPLETED" && !isHost && !req.review && (
-            <form action={leaveReview} className="space-y-2">
-              <input type="hidden" name="requestId" value={req.id} />
-              <p className="text-sm font-semibold">Kako je bilo sa {req.local.name}?</p>
-              <div className="flex gap-3">
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <label key={n} className="flex cursor-pointer items-center gap-1 text-sm">
-                    <input type="radio" name="rating" value={n} defaultChecked={n === 5} /> {"★".repeat(n)}
-                  </label>
-                ))}
-              </div>
-              <textarea name="comment" className="input" maxLength={500} placeholder="Šta ti se najviše dopalo?" />
-              <button className="btn-primary">Ostavi ocenu</button>
-            </form>
+          {req.status === "COMPLETED" && (
+            <p className="text-sm">
+              ⭐ Tura potvrđena{req.review && <> · {"★".repeat(req.review.rating)} {req.review.comment && `„${req.review.comment}“`}</>}
+              {isHost && req.pointsAwarded > 0 && <> · <b className="text-brand">+{req.pointsAwarded} bodova</b></>}
+            </p>
           )}
-          {req.status === "COMPLETED" && req.review && (
-            <p className="text-sm">⭐ Ocena: {"★".repeat(req.review.rating)} {req.review.comment && `„${req.review.comment}“`}</p>
-          )}
-          {req.status === "COMPLETED" && isHost && !req.review && <p className="text-sm">Tura je održana. +50 bodova! Čekamo ocenu gosta.</p>}
 
-          {req.status === "DECLINED" && <p className="text-sm">Domaćin nije dostupan za ovaj termin. {!isHost && <Link href="/explore" className="underline">Pogledaj druge lokalce</Link>}</p>}
+          {req.status === "DECLINED" && <p className="text-sm">Lokalac nije dostupan za ovaj termin. {!isHost && <Link href="/explore/locals" className="underline">Pogledaj druge lokalce</Link>}</p>}
           {req.status === "CANCELLED" && <p className="text-sm">Ovaj zahtev je otkazan.</p>}
         </div>
 
         {["PENDING", "ACCEPTED"].includes(req.status) && (
           <form action={cancelRequest} className="text-right">
             <input type="hidden" name="requestId" value={req.id} />
-            <button className="text-xs text-muted underline cursor-pointer">Otkaži zahtev</button>
+            <button className="cursor-pointer text-xs text-muted underline">Otkaži zahtev</button>
           </form>
         )}
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        {/* ---- Chat ---- */}
         <section className="card flex flex-col md:col-span-2">
           <h2 className="mb-3 font-semibold">Poruke</h2>
           <div className="flex max-h-96 min-h-40 flex-col gap-2 overflow-y-auto">
@@ -159,11 +146,10 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
             </form>
           )}
           {!showContact && !closed && (
-            <p className="mt-2 text-xs text-muted">🔒 Brojevi telefona, emailovi i nalozi na mrežama se sakrivaju dok tura nije plaćena, radi vaše zaštite.</p>
+            <p className="mt-2 text-xs text-muted">🔒 Brojevi telefona, emailovi i nalozi na mrežama se sakrivaju dok lokalac ne prihvati zahtev.</p>
           )}
         </section>
 
-        {/* ---- Other side ---- */}
         <aside className="card space-y-2">
           <div className="flex items-center gap-3">
             <span className="text-4xl">{other.avatar}</span>
@@ -172,7 +158,7 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
               {isHost ? (req.tourist.country && <div className="text-xs text-muted">iz: {req.tourist.country}</div>) : <VerifiedBadge verified={req.local.verified} />}
             </div>
           </div>
-          {!isHost && <Link href={`/hosts/${req.local.id}`} className="text-sm text-brand underline">Profil domaćina</Link>}
+          {!isHost && <Link href={`/hosts/${req.local.id}`} className="text-sm text-brand underline">Profil lokalca</Link>}
           <div className="border-t border-line pt-2 text-sm">
             <div className="font-medium">Kontakt</div>
             {showContact ? (
@@ -181,11 +167,8 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
                 <div>✉️ {other.email}</div>
               </div>
             ) : (
-              <p className="text-xs text-muted">🔒 Vidljiv posle plaćanja</p>
+              <p className="text-xs text-muted">🔒 Vidljiv kada lokalac prihvati</p>
             )}
-          </div>
-          <div className="border-t border-line pt-2 text-xs text-muted">
-            Ukupno {req.totalPrice} € · {isHost ? `ti dobijaš ${req.totalPrice - req.platformFee} €` : "uključuje zaštitu kupca"}
           </div>
         </aside>
       </div>

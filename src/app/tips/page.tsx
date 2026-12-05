@@ -1,13 +1,15 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { POINTS } from "@/lib/pricing";
 import { CategoryChip } from "@/components/ui";
 import { TipForm } from "./tip-form";
+import { CityPicker } from "@/components/city-picker";
 
 export default async function TipsPage() {
   const user = await requireUser();
   const tips = await db.tip.findMany({
+    where: { city: user.city },
     orderBy: { createdAt: "desc" },
     include: { author: { select: { id: true, name: true, avatar: true } } },
   });
@@ -15,8 +17,10 @@ export default async function TipsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="h1">Lokalni tipovi</h1>
+        <h1 className="h1">Lokalni tipovi: {user.city}</h1>
         <p className="text-muted">Skrivena mesta koja znaju samo ljudi koji tu žive. Besplatno za sve korisnike.</p>
+        {user.role === "TOURIST" && <div className="pt-2"><CityPicker current={user.city} /></div>}
+        {tips.length === 0 && <p className="card mt-4 text-muted">Još nema tipova za ovaj grad.</p>}
       </div>
       <div className="grid gap-6 md:grid-cols-3">
         <div className="space-y-3 md:col-span-2">

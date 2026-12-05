@@ -1,6 +1,7 @@
 ﻿# Lokalac: upoznaj grad očima lokalca
 
-Platforma koja turiste povezuje sa proverenim lokalcima (domaćinima) u Beogradu, na osnovu poklapanja interesovanja.
+Platforma koja turistima u više gradova nudi dva načina da upoznaju grad:
+**besplatno druženje sa lokalcima** koji im odgovaraju po interesovanjima, ili ture od **turističkih agencija koje smo proverili**.
 Prototip za BizKod 9.1.
 
 ## Pokretanje (žiri)
@@ -19,25 +20,37 @@ Ostale komande: `npm test` (unit testovi), `npm run db:reset` (vraća demo podat
 
 | Uloga | Email | Napomena |
 |---|---|---|
-| Turista | `emma@demo.com` | upitnik već popunjen, ide direktno na listu lokalaca |
-| Turista | `tom@demo.com` | prolazi igru interesovanja od početka |
-| Lokalac | `marko@demo.rs` | hrana i kafane |
-| Lokalac | `milica@demo.rs` | ima zahtev koji čeka odgovor |
-| Lokalac | `nikola@demo.rs` | nije verifikovan (prikaz verifikacije) |
+| Turista | `emma@demo.com` | putuje u Beograd, upitnik već popunjen |
+| Turista | `tom@demo.com` | putuje u Novi Sad, prolazi igru interesovanja od početka |
+| Lokalac | `marko@demo.rs` | Beograd, ima jednu nepopunjenu anketu |
+| Lokalac | `milica@demo.rs` | Beograd, ima zahtev koji čeka odgovor |
+| Lokalac | `jovana@demo.rs` | Niš, 5 bodova do prvog vaučera |
+| Lokalac | `vuk@demo.rs` | Novi Sad, nije verifikovan |
+
+Stranica za partnere (bez prijave): `/partners`.
 
 **Demo obe strane uživo:** turista na `http://localhost:3000`, lokalac na `http://127.0.0.1:3000` (ili u incognito prozoru).
 Sesija ide preko kolačića, pa su to dve odvojene prijave u istom browseru.
 
-## Glavni tok
+## Poslovni model u proizvodu
 
-1. **Turista** se registruje → igra „ovo ili ono“ (8 pitanja) + jezici.
-2. Vidi lokalce sortirane po **% poklapanja**, sa objašnjenjem („Zajedničko vam je: hrana i kafane · opušten tempo“), ocenama i oznakom verifikacije.
-3. Na profilu domaćina vidi poređenje interesovanja, ponude i verifikovane ocene → **šalje zahtev** (tura, datum, broj osoba, poruka).
-4. **Lokalac** dobija zahtev u panelu, vidi match i svoju zaradu posle provizije → **prihvata** ili odbija. Chat u aplikaciji.
-5. Turista **plaća** (simulirano) → tek tada obe strane vide **kontakt** jedna drugoj. **Dogovoreno.**
-6. Lokalac označava turu kao održanu (+bodovi) → turista ostavlja **ocenu** (moguća samo posle plaćene i završene ture).
+| Ko | Šta dobija | Šta daje |
+|---|---|---|
+| **Turista** | besplatno: matchmaking sa lokalcima, proverene agencije, lokalni tipovi. **Premium pass**: popusti na taxi, rent-a-car, smeštaj, ostavu za prtljag, lokale | plaća agencijske ture i (opciono) Premium |
+| **Lokalac** | **bodove** (potvrđena tura, ankete o gradu, lokalni tipovi) → **vaučeri za putovanja** kod partnerskih agencija | vreme i lokalno znanje; ne naplaćuje turistima |
+| **Agencija** | nove kupce, oznaku „proverena“, prodaju vaučera lokalcima | proviziju po rezervaciji (10–12%), vaučere |
+| **Ostali partneri** | kupce preko Premium-a; **anonimne zbirne uvide** o gradovima | popuste za Premium, pretplatu za uvide |
 
-Dodatno: lokalci objavljuju **lokalne tipove** (skrivena mesta) i skupljaju bodove za popuste kod partnera.
+Prihodi platforme: provizija agencija · Premium pass · pretplata partnera na zbirne uvide.
+Cene Premium-a su radne pretpostavke i menjaju se na jednom mestu: `src/lib/pricing.ts`.
+
+## Glavni tokovi
+
+**Turista:** registracija (bira grad) → igra „ovo ili ono“ → bira **Sa lokalcima** ili **Proverene agencije**.
+- *Lokalci:* lista po % poklapanja → profil → besplatan zahtev → lokalac prihvata (kontakt se otključava) → posle ture **turista potvrđuje i ocenjuje** → lokalac dobija bodove.
+- *Agencije:* lista proverenih agencija u gradu (licenca, osiguranje, recenzije) → tura → plaćanje (simulirano) → potvrda sa kodom.
+
+**Lokalac:** panel (bodovi, zahtevi, iskustva) · **ankete o gradu** (+30) · **lokalni tipovi** (+15) · **vaučeri** za bodove.
 
 ## Tehničke odluke
 
@@ -53,38 +66,40 @@ Dodatno: lokalci objavljuju **lokalne tipove** (skrivena mesta) i skupljaju bodo
 ### Matchmaking (`src/lib/matching.ts`)
 Svaki odgovor u igri dodaje težine na 8 dimenzija (hrana, noćni život, istorija, priroda, umetnost, aktivno, opušten tempo, budžet).
 Poklapanje = kosinusna sličnost dva vektora × 100. Bez zajedničkog jezika rezultat se prepolovi.
-Objašnjenje navodi dimenzije koje su jake kod obe osobe. Pokriveno testovima (`src/lib/matching.test.ts`).
+Objašnjenje navodi dimenzije koje su jake kod obe osobe. Pokriveno testovima.
 
-### Privatnost i bezbednost
-- **Minimizacija podataka:** samo ime, email, lozinka (heš), jezici, interesovanja, opciono država i telefon. Bez adrese, datuma rođenja i dokumenata.
-- **Kontakt tek posle plaćanja:** telefon i email se prikazuju drugoj strani samo kada je tura plaćena.
-- **Maskiranje kontakata u chatu** pre plaćanja (telefoni, emailovi, @nalozi, WhatsApp/Viber…) štiti korisnike od prevara van platforme, a platformu od zaobilaženja provizije. `src/lib/privacy.ts` + testovi.
-- **Autorizacija na serveru:** svaka akcija proverava ulogu i učešće u rezervaciji (`getRequestForUser`). Tuđa rezervacija vraća 404, a ne 403, da se ne otkrije ni da postoji.
-- **Verifikovane ocene:** ocena je moguća samo za završenu, plaćenu turu, jedna po rezervaciji.
-- **Lozinke:** bcrypt; ista poruka za nepostojeći nalog i pogrešnu lozinku.
-- **Sesija:** httpOnly, sameSite=lax, secure u produkciji; JWT nosi samo id korisnika.
-- Pravni okvir: GDPR / Zakon o zaštiti podataka o ličnosti (RS).
+### Bodovi i zaštita od zloupotrebe
+- Bodove za turu dodeljuje **potvrda turiste**, a ne lokalac sam sebi.
+- Bodovi se dobijaju za samo jednu turu po paru turista–lokalac (`MAX_REWARDED_TOURS_PER_PAIR`), pa se ne mogu „farmovati“ sa prijateljima.
+- Potvrda nije moguća danima pre datuma ture.
+- Zamena za vaučer je atomska (uslovno umanjenje stanja u transakciji), pa nema negativnog stanja ni dvostrukog trošenja.
+
+### Privatnost i podaci za partnere
+- **Minimizacija:** samo ime, email, lozinka (heš), grad, jezici, interesovanja, opciono država i telefon. Bez adrese, datuma rođenja i dokumenata.
+- **Kontakt tek posle prihvatanja;** do tada se telefoni, emailovi i @nalozi u chatu automatski sakrivaju (`src/lib/privacy.ts`).
+- **Uvidi za partnere su isključivo zbirni** (`src/lib/insights.ts`):
+  - računaju se samo podaci korisnika koji su dali **izričitu saglasnost** (neoznačeno polje pri registraciji, može se povući u profilu);
+  - grupa manja od **3 osobe** se ne prikazuje (k-anonimnost);
+  - slobodan tekst iz anketa se nikad ne deli;
+  - partner nikad ne dobija pojedinačne redove, imena ni kontakte.
+- **Autorizacija na serveru:** svaka akcija proverava ulogu i vlasništvo. Tuđi zahtev ili rezervacija vraća 404.
+- Pravni okvir: GDPR / Zakon o zaštiti podataka o ličnosti (RS). Prodaja *ličnih* podataka partnerima nije dozvoljena bez posebnog pravnog osnova, zato prodajemo samo anonimne agregate.
 
 ### Svesna pojednostavljenja (i šta bi bilo sledeće)
 | Danas | U produkciji |
 |---|---|
-| Plaćanje simulirano | Stripe Checkout + Stripe Connect (novac se drži do ture, isplata domaćinu minus provizija) |
-| Verifikacija identiteta simulirana | KYC servis (npr. Veriff/Onfido); čuvamo samo rezultat, ne dokumenta |
+| Plaćanje (agencije, Premium) simulirano | Stripe Checkout + Stripe Connect (agencija dobija iznos minus proviziju) |
+| Verifikacija identiteta simulirana | KYC servis (npr. Veriff/Onfido); čuvamo samo rezultat |
+| Provera agencija ručno, podaci u seed-u | Partnerski panel za agencije + periodična re-verifikacija licence |
 | Chat osvežavanjem na 5 s | WebSocket/SSE |
-| Jedan grad (Beograd) | Više gradova: polje `city` već postoji u modelu |
+| Partnerski uvidi kao javna demo stranica | Nalozi partnera, pretplata, izvoz izveštaja |
 | SQLite | PostgreSQL (jedna linija), deploy na Vercel/Railway |
-| Bodovi se samo skupljaju | Iskorišćavanje kod partnera (QR kupon) |
-
-### Skalabilnost
-Modularni monolit: matchmaking (`lib/matching`), poslovna pravila (`lib/pricing`), privatnost (`lib/privacy`) i akcije
-(`app/actions/*`) su odvojeni i mogu kasnije da postanu zasebni servisi. Upiti su indeksirani po korisniku; lista lokalaca
-se učitava jednim upitom (bez N+1). Kada broj lokalaca poraste, match se računa unapred i kešira po paru korisnika.
 
 ## Struktura
 ```
 prisma/schema.prisma     model podataka
-prisma/seed.ts           demo podaci (Beograd)
-src/lib/                 matching, pricing, privacy, auth, upiti
+prisma/seed.ts           demo podaci (Beograd, Novi Sad, Niš)
+src/lib/                 matching, pricing (poslovna pravila), privacy, insights, surveys, cities, auth
 src/app/actions/         serverske akcije (auth, booking, host)
-src/app/                 stranice: explore, hosts/[id], requests/[id], host, tips, quiz, profile
+src/app/                 explore, explore/locals, agencies, bookings, hosts, requests, host, rewards, surveys, tips, premium, partners
 ```

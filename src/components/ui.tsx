@@ -46,9 +46,8 @@ export function CategoryChip({ category }: { category: string }) {
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   PENDING: { label: "Čeka odgovor", cls: "bg-amber-100 text-amber-800" },
-  ACCEPTED: { label: "Prihvaćeno, čeka plaćanje", cls: "bg-blue-100 text-blue-800" },
-  PAID: { label: "Plaćeno, dogovoreno", cls: "bg-green-100 text-green-800" },
-  COMPLETED: { label: "Završeno", cls: "bg-stone-200 text-stone-700" },
+  ACCEPTED: { label: "Dogovoreno", cls: "bg-green-100 text-green-800" },
+  COMPLETED: { label: "Potvrđeno", cls: "bg-stone-200 text-stone-700" },
   DECLINED: { label: "Odbijeno", cls: "bg-red-100 text-red-800" },
   CANCELLED: { label: "Otkazano", cls: "bg-red-100 text-red-800" },
 };

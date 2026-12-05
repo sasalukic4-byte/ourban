@@ -1,6 +1,12 @@
 // Data model for Lokalac.
 // SQLite keeps the demo zero-setup; switching to PostgreSQL in production is a
 // one-line change of `provider` below (plus a new DATABASE_URL).
+//
+// Business model reflected here:
+// - Tourists choose: free meetups with LOCALS, or paid tours from VERIFIED AGENCIES.
+// - Locals are not paid in money. They earn POINTS (confirmed tours, tips, city surveys)
+//   and redeem them for VOUCHERS at partner agencies.
+// - Revenue: agency commission, PREMIUM pass, aggregated (anonymous) city insights for partners.
 
 generator client {
   provider = "prisma-client-js"
@@ -12,39 +18,48 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   passwordHash String
   name         String
   /// "TOURIST" | "LOCAL"
   role         String
-  city         String   @default("Beograd")
+  /// Local: city they live in. Tourist: city they are travelling to.
+  city         String    @default("Beograd")
   /// Tourist's home country (shown to hosts; no full address is ever stored)
   country      String?
-  bio          String   @default("")
+  bio          String    @default("")
   /// Comma-separated language codes, e.g. "sr,en,de"
-  languages    String   @default("")
+  languages    String    @default("")
   /// JSON interest vector from the quiz (see src/lib/matching.ts). Null until the quiz is done.
   interests    String?
-  /// Private contact. Revealed to the other side only after a paid booking.
+  /// Private contact. Revealed to the other side only after a request is accepted.
   phone        String?
   /// Identity check. Simulated in the demo; in production done by a KYC provider.
-  verified     Boolean  @default(false)
-  avatar       String   @default("🙂")
-  /// Loyalty points for locals (completed tours, local tips)
-  points       Int      @default(0)
-  createdAt    DateTime @default(now())
+  verified     Boolean   @default(false)
+  avatar       String    @default("🙂")
+  /// Points balance (locals): confirmed tours, tips, surveys. Spent on vouchers.
+  points       Int       @default(0)
+  /// Premium pass valid until this moment (null = free plan)
+  premiumUntil DateTime?
+  premiumPlan  String?
+  /// Explicit opt-in: anonymous, aggregated use of this user's data in partner insights
+  dataConsent  Boolean   @default(false)
+  createdAt    DateTime  @default(now())
 
   experiences       Experience[]
-  requestsAsTourist TourRequest[] @relation("TouristRequests")
-  requestsAsLocal   TourRequest[] @relation("LocalRequests")
+  requestsAsTourist TourRequest[]    @relation("TouristRequests")
+  requestsAsLocal   TourRequest[]    @relation("LocalRequests")
   messages          Message[]
-  reviewsGiven      Review[]      @relation("ReviewAuthor")
-  reviewsReceived   Review[]      @relation("ReviewTarget")
+  reviewsGiven      Review[]         @relation("ReviewAuthor")
+  reviewsReceived   Review[]         @relation("ReviewTarget")
   tips              Tip[]
+  agencyBookings    AgencyBooking[]
+  redemptions       Redemption[]
+  surveyResponses   SurveyResponse[]
 }
 
-/// A tour / experience a local offers.
+/// A free experience a local offers (no money changes hands; the local earns points).
 model Experience {
   id              String   @id @default(cuid())
   localId         String
@@ -54,10 +69,8 @@ model Experience {
   /// Matches one of the interest dimensions (food, nightlife, history, ...)
   category        String
   durationMinutes Int
-  /// Price per person in EUR
-  pricePerPerson  Int
   maxGroup        Int      @default(4)
-  /// Neighbourhood only; exact meeting point is shared after booking
+  /// Neighbourhood only; exact meeting point is shared after acceptance
   area            String
   active          Boolean  @default(true)
   createdAt       DateTime @default(now())
@@ -65,7 +78,7 @@ model Experience {
   requests TourRequest[]
 }
 
-/// Booking request: PENDING -> ACCEPTED | DECLINED -> PAID -> COMPLETED
+/// Meetup request with a local: PENDING -> ACCEPTED | DECLINED -> COMPLETED (confirmed by the tourist)
 model TourRequest {
   id           String     @id @default(cuid())
   touristId    String
@@ -78,11 +91,10 @@ model TourRequest {
   groupSize    Int
   note         String     @default("")
   status       String     @default("PENDING")
-  /// Snapshot of the price at request time, in EUR
-  totalPrice   Int
-  platformFee  Int
   /// Match score (0-100) at request time, for analytics
   matchScore   Int        @default(0)
+  /// Points the local received when the tourist confirmed the tour
+  pointsAwarded Int       @default(0)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -105,7 +117,7 @@ model Message {
   @@index([requestId])
 }
 
-/// Only possible after a COMPLETED tour, one per booking, so every review is verified.
+/// Written by the tourist when confirming a tour happened: one per request, so every review is verified.
 model Review {
   id        String      @id @default(cuid())
   requestId String      @unique
@@ -126,9 +138,110 @@ model Tip {
   id          String   @id @default(cuid())
   authorId    String
   author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  city        String
   title       String
   description String
   category    String
   area        String
   createdAt   DateTime @default(now())
+
+  @@index([city])
+}
+
+/// Tourist agency we checked and signed a partnership with.
+model Agency {
+  id             String   @id @default(cuid())
+  name           String
+  city           String
+  logo           String   @default("🏢")
+  description    String
+  /// Registration / license number we verified (fictional in the demo)
+  licenseNo      String
+  /// What we checked, shown to tourists as the "verified" breakdown
+  checks         String   @default("licenca,osiguranje,recenzije")
+  /// Average rating from external reviews at verification time
+  rating         Float    @default(0)
+  verifiedAt     DateTime @default(now())
+  /// Our commission on bookings (0.12 = 12%)
+  commissionRate Float    @default(0.12)
+
+  tours    AgencyTour[]
+  vouchers Voucher[]
+
+  @@index([city])
+}
+
+model AgencyTour {
+  id              String   @id @default(cuid())
+  agencyId        String
+  agency          Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  category        String
+  durationMinutes Int
+  /// EUR per person
+  price           Int
+  maxGroup        Int      @default(15)
+
+  bookings AgencyBooking[]
+}
+
+/// Paid booking of an agency tour through our platform (payment simulated in the demo).
+model AgencyBooking {
+  id         String     @id @default(cuid())
+  tourId     String
+  tour       AgencyTour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  touristId  String
+  tourist    User       @relation(fields: [touristId], references: [id], onDelete: Cascade)
+  date       DateTime
+  groupSize  Int
+  totalPrice Int
+  /// Our commission, snapshot at booking time
+  commission Int
+  status     String     @default("CONFIRMED")
+  createdAt  DateTime   @default(now())
+
+  @@index([touristId])
+}
+
+/// Travel voucher from a partner agency that locals buy with points.
+model Voucher {
+  id          String   @id @default(cuid())
+  agencyId    String
+  agency      Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  title       String
+  /// Value in EUR
+  value       Int
+  pointsCost  Int
+  active      Boolean  @default(true)
+
+  redemptions Redemption[]
+}
+
+model Redemption {
+  id         String   @id @default(cuid())
+  voucherId  String
+  voucher    Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code       String   @unique
+  pointsSpent Int
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A local's answers to a city survey (structured, so it can be aggregated anonymously).
+model SurveyResponse {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  surveyId  String
+  city      String
+  /// JSON: question id -> answer
+  answers   String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, surveyId, city])
+  @@index([city, surveyId])
 }

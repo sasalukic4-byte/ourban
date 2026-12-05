@@ -2,99 +2,78 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { matchUsers } from "@/lib/queries";
-import { DIMENSIONS, DIMENSION_EMOJI, DIMENSION_LABELS, type Dimension } from "@/lib/matching";
-import { CategoryChip, Languages, MatchBadge, Stars, VerifiedBadge } from "@/components/ui";
+import { isPremium } from "@/lib/pricing";
+import { CityPicker } from "@/components/city-picker";
 
-export default async function ExplorePage({ searchParams }: PageProps<"/explore">) {
+/** Tourist hub: pick the destination and how you want to experience it. */
+export default async function ExploreHub() {
   const user = await requireUser("TOURIST");
   if (!user.interests) redirect("/quiz");
-  const sp = await searchParams;
-  const category = DIMENSIONS.includes(sp.category as Dimension) ? (sp.category as Dimension) : null;
-  const verifiedOnly = sp.verified === "1";
 
-  // One query for hosts + their active experiences + ratings (no N+1).
-  const hosts = await db.user.findMany({
-    where: {
-      role: "LOCAL",
-      interests: { not: null },
-      ...(verifiedOnly ? { verified: true } : {}),
-      experiences: { some: { active: true, ...(category ? { category } : {}) } },
-    },
-    select: {
-      id: true, name: true, avatar: true, bio: true, languages: true, interests: true, verified: true,
-      experiences: { where: { active: true }, orderBy: { pricePerPerson: "asc" } },
-      reviewsReceived: { select: { rating: true } },
-    },
-  });
-
-  const ranked = hosts
-    .map((h) => {
-      const m = matchUsers(user, h)!;
-      const count = h.reviewsReceived.length;
-      const avg = count ? h.reviewsReceived.reduce((s, r) => s + r.rating, 0) / count : 0;
-      return { ...h, match: m, rating: { avg, count } };
-    })
-    .sort((a, b) => b.match.score - a.match.score);
-
-  const filterHref = (c: string | null, v = verifiedOnly) => {
-    const p = new URLSearchParams();
-    if (c) p.set("category", c);
-    if (v) p.set("verified", "1");
-    const s = p.toString();
-    return s ? `/explore?${s}` : "/explore";
-  };
+  const [locals, agencies, tips] = await Promise.all([
+    db.user.count({ where: { role: "LOCAL", city: user.city, experiences: { some: { active: true } } } }),
+    db.agency.count({ where: { city: user.city } }),
+    db.tip.count({ where: { city: user.city } }),
+  ]);
+  const premium = isPremium(user);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="h1">Tvoji lokalci u Beogradu</h1>
-          <p className="text-muted">Sortirano po tome koliko se poklapate. <Link href="/quiz" className="underline">Ponovi igru</Link></p>
+          <p className="text-sm text-muted">Zdravo {user.name} {user.avatar}</p>
+          <h1 className="h1">Kako želiš da upoznaš {user.city}?</h1>
         </div>
+        <CityPicker current={user.city} />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Link href={filterHref(null)} className={`rounded-full border px-3 py-1.5 text-sm ${!category ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
-          Sve
+      <div className="grid gap-5 md:grid-cols-2">
+        <Link href="/explore/locals" className="card group flex flex-col gap-3 border-2 transition hover:border-brand hover:shadow-lg">
+          <div className="text-5xl">🧑‍🤝‍🧑</div>
+          <h2 className="h2">Sa lokalcima</h2>
+          <p className="text-sm text-muted">
+            Upoznaj ljude koji tu žive i koji vole isto što i ti. Druženje je <b>besplatno</b>: lokalci za to dobijaju bodove,
+            a ne novac, pa ih vodi želja da pokažu svoj grad.
+          </p>
+          <ul className="space-y-1 text-sm">
+            <li>🤝 match u procentima, uz objašnjenje</li>
+            <li>🛡️ verifikovan identitet i ocene pravih gostiju</li>
+            <li>💬 dogovor u chatu, kontakt tek posle prihvatanja</li>
+          </ul>
+          <span className="mt-auto pt-2 font-semibold text-brand group-hover:underline">{locals} lokalaca u gradu {user.city} →</span>
         </Link>
-        {DIMENSIONS.map((d) => (
-          <Link key={d} href={filterHref(d)} className={`rounded-full border px-3 py-1.5 text-sm ${category === d ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
-            {DIMENSION_EMOJI[d]} {DIMENSION_LABELS[d]}
-          </Link>
-        ))}
-        <Link href={filterHref(category, !verifiedOnly)} className={`rounded-full border px-3 py-1.5 text-sm ${verifiedOnly ? "border-ok bg-ok text-white" : "border-line bg-white"}`}>
-          ✔ samo verifikovani
+
+        <Link href="/agencies" className="card group flex flex-col gap-3 border-2 transition hover:border-ok hover:shadow-lg">
+          <div className="text-5xl">🏢</div>
+          <h2 className="h2">Proverene agencije</h2>
+          <p className="text-sm text-muted">
+            Klasične ture sa licenciranim vodičima, samo od agencija koje smo <b>lično proverili</b> (licenca, osiguranje,
+            recenzije). Sve ponude na jednom mestu, plaćanje preko platforme.
+          </p>
+          <ul className="space-y-1 text-sm">
+            <li>✔ proverena licenca i osiguranje</li>
+            <li>💳 sigurno plaćanje, jedna cena</li>
+            <li>🧭 izleti i ture za koje treba organizacija</li>
+          </ul>
+          <span className="mt-auto pt-2 font-semibold text-ok group-hover:underline">{agencies} agencija u gradu {user.city} →</span>
         </Link>
       </div>
-
-      {ranked.length === 0 && <p className="card text-muted">Nema lokalaca za ovaj filter.</p>}
 
       <div className="grid gap-4 md:grid-cols-2">
-        {ranked.map((h) => (
-          <Link key={h.id} href={`/hosts/${h.id}`} className="card flex flex-col gap-3 transition hover:border-brand hover:shadow-md">
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-soft text-3xl">{h.avatar}</div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-lg font-semibold">{h.name}</span>
-                  <Stars {...h.rating} />
-                </div>
-                <VerifiedBadge verified={h.verified} />
-                <div><Languages value={h.languages} /></div>
-              </div>
-              <MatchBadge score={h.match.score} />
-            </div>
-            <p className="rounded-xl bg-brand-soft/60 px-3 py-2 text-sm">💡 {h.match.reason}</p>
-            <p className="line-clamp-2 text-sm text-muted">{h.bio}</p>
-            <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
-              {h.experiences.slice(0, 2).map((e) => (
-                <CategoryChip key={e.id} category={e.category} />
-              ))}
-              <span className="ml-auto text-sm">od <b>{h.experiences[0]?.pricePerPerson} €</b>/osobi</span>
-            </div>
-          </Link>
-        ))}
+        <Link href="/tips" className="card flex items-center gap-3 transition hover:border-brand">
+          <span className="text-3xl">💡</span>
+          <div className="flex-1">
+            <div className="font-semibold">Lokalni tipovi za {user.city}</div>
+            <div className="text-sm text-muted">{tips} skrivenih mesta koje preporučuju lokalci</div>
+          </div>
+        </Link>
+        <Link href="/premium" className="card flex items-center gap-3 border-amber-300 bg-amber-50 transition hover:border-amber-500">
+          <span className="text-3xl">⭐</span>
+          <div className="flex-1">
+            <div className="font-semibold">{premium ? "Premium pass je aktivan" : "Premium pass"}</div>
+            <div className="text-sm text-muted">Popusti na taxi, rent-a-car, smeštaj i ostavu za prtljag</div>
+          </div>
+        </Link>
       </div>
     </div>
   );

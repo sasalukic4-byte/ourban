@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { register } from "../actions/auth";
+import { CITIES } from "@/lib/cities";
 
 export function RegisterForm({ initialRole }: { initialRole: "TOURIST" | "LOCAL" }) {
   const [state, action, pending] = useActionState(register, undefined);
@@ -43,6 +44,14 @@ export function RegisterForm({ initialRole }: { initialRole: "TOURIST" | "LOCAL"
           </div>
         )}
         <div>
+          <label className="label" htmlFor="city">{role === "LOCAL" ? "Grad u kom živiš" : "U koji grad putuješ?"}</label>
+          <select id="city" name="city" className="input" defaultValue="Beograd">
+            {CITIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+        <div>
           <label className="label" htmlFor="email">Email</label>
           <input id="email" name="email" type="email" required className="input" autoComplete="email" />
         </div>
@@ -50,11 +59,19 @@ export function RegisterForm({ initialRole }: { initialRole: "TOURIST" | "LOCAL"
           <label className="label" htmlFor="password">Lozinka (min. 8 karaktera)</label>
           <input id="password" name="password" type="password" required minLength={8} className="input" autoComplete="new-password" />
         </div>
+        <label className="flex cursor-pointer items-start gap-2 text-xs text-muted">
+          <input type="checkbox" name="dataConsent" className="mt-0.5" />
+          <span>
+            (Opciono) Slažem se da se moji podaci koriste <b>anonimno i zbirno</b> u analizama koje delimo sa partnerima
+            (npr. „60% posetilaca Niša voli hranu“). Nikada se ne dele imena, kontakti ni pojedinačni odgovori. Može se
+            povući u profilu.
+          </span>
+        </label>
         {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
         <button className="btn-primary w-full" disabled={pending}>{pending ? "Pravim nalog…" : "Dalje: igra interesovanja →"}</button>
         <p className="text-xs text-muted">
-          Tražimo samo ono što je potrebno za povezivanje. Email i telefon nikad nisu javni; kontakt se deli tek posle plaćene
-          ture.
+          Tražimo samo ono što je potrebno za povezivanje. Email i telefon nikad nisu javni; kontakt se deli tek kada lokalac
+          prihvati zahtev.
         </p>
         <p className="text-center text-sm text-muted">
           Već imaš nalog? <Link href="/login" className="text-brand underline">Prijavi se</Link>

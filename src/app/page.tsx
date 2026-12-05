@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, homeFor } from "@/lib/auth";
-import { PLATFORM_COMMISSION } from "@/lib/pricing";
+import { CITIES } from "@/lib/cities";
 
 export default async function Home() {
   const user = await getCurrentUser();
@@ -11,16 +11,16 @@ export default async function Home() {
     <div className="space-y-16">
       <section className="grid items-center gap-10 pt-6 md:grid-cols-2">
         <div className="space-y-6">
-          <span className="chip">📍 Beograd · beta</span>
+          <span className="chip">📍 {CITIES.join(" · ")}</span>
           <h1 className="text-4xl font-bold leading-tight tracking-tight md:text-5xl">
             Upoznaj grad <span className="text-brand">očima lokalca</span>.
           </h1>
           <p className="text-lg text-muted">
-            Odigraj kratku igru „ovo ili ono“, a mi ćemo ti pokazati lokalce koji vole isto što i ti, sa procentom
-            poklapanja i razlogom zašto. Verifikovani domaćini, ocene samo od pravih gostiju i sigurno plaćanje.
+            Biraš kako putuješ: <b>besplatno druženje sa lokalcima</b> koji vole isto što i ti, ili ture od{" "}
+            <b>agencija koje smo lično proverili</b>. Sve na jednom mestu, u svakom gradu.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/register?role=TOURIST" className="btn-primary">Putujem u Beograd</Link>
+            <Link href="/register?role=TOURIST" className="btn-primary">Putujem</Link>
             <Link href="/register?role=LOCAL" className="btn-ghost">Ja sam lokalac</Link>
           </div>
         </div>
@@ -28,8 +28,8 @@ export default async function Home() {
           {[
             { e: "🎲", t: "Igra od 8 pitanja", d: "Interesovanja pretvaramo u profil, bez dugih formulara." },
             { e: "🤝", t: "Match u procentima", d: "„Zajedničko vam je: hrana i kafane · opušten tempo.“ Znaš zašto ti nekog predlažemo." },
-            { e: "🛡️", t: "Poverenje", d: "Verifikovan identitet, ocene samo posle plaćene ture, kontakt tek posle plaćanja." },
-            { e: "💬", t: "Dogovor u aplikaciji", d: "Chat, potvrda i plaćanje na jednom mestu." },
+            { e: "🏢", t: "Proverene agencije", d: "Licenca, osiguranje i recenzije provereni. Sve ponude na jednom mestu." },
+            { e: "🛡️", t: "Poverenje", d: "Verifikovan identitet, ocene samo od potvrđenih tura, kontakt tek posle prihvatanja." },
           ].map((x) => (
             <div key={x.t} className="flex gap-3">
               <span className="text-2xl">{x.e}</span>
@@ -42,31 +42,40 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
+      <section className="grid gap-4 md:grid-cols-3">
         <div className="card">
-          <h2 className="h2 mb-2">Za turiste</h2>
+          <h2 className="h2 mb-2">🎒 Za turiste</h2>
           <ul className="space-y-1 text-sm text-muted">
-            <li>✔ Iskustva van turističkih ruta, od ljudi koji tu žive</li>
-            <li>✔ Domaćin po tvojoj meri, ne po broju reklama</li>
-            <li>✔ Novac se zadržava dok se tura ne održi</li>
-            <li>✔ Besplatni lokalni tipovi za skrivena mesta</li>
+            <li>✔ Besplatno druženje sa lokalcima po meri</li>
+            <li>✔ Proverene agencije, bez lutanja po sajtovima</li>
+            <li>✔ Lokalni tipovi za skrivena mesta</li>
+            <li>⭐ Premium: popusti na taxi, rent-a-car, smeštaj</li>
           </ul>
         </div>
         <div className="card">
-          <h2 className="h2 mb-2">Za lokalce</h2>
+          <h2 className="h2 mb-2">🧭 Za lokalce</h2>
           <ul className="space-y-1 text-sm text-muted">
-            <li>✔ Gosti koji već vole ono što ti nudiš</li>
-            <li>✔ Ti određuješ cenu; zadržavaš {Math.round((1 - PLATFORM_COMMISSION) * 100)}%</li>
-            <li>✔ Bodovi za ture i tipove, popusti kod partnera</li>
-            <li>✔ Verifikovan profil gradi poverenje od prvog dana</li>
+            <li>✔ Upoznaj ljude iz celog sveta</li>
+            <li>✔ Bodovi za svaku potvrđenu turu</li>
+            <li>✔ Bodovi za ankete o gradu i lokalne tipove</li>
+            <li>🎁 Bodove menjaš za vaučere za putovanja</li>
+          </ul>
+        </div>
+        <div className="card">
+          <h2 className="h2 mb-2">🤝 Za partnere</h2>
+          <ul className="space-y-1 text-sm text-muted">
+            <li>✔ Agencije: novi kupci, mi proveravamo i promovišemo</li>
+            <li>✔ Taxi, smeštaj, rent-a-car: kupci preko Premium-a</li>
+            <li>✔ Anonimni zbirni uvidi o gradovima</li>
+            <li><Link href="/partners" className="text-brand underline">Pogledaj demo uvida →</Link></li>
           </ul>
         </div>
       </section>
 
       <section className="card border-dashed text-sm">
-        <b>Demo nalozi</b> (lozinka <code>demo1234</code>): turista <code>emma@demo.com</code> (upitnik već popunjen) ·
-        turista <code>tom@demo.com</code> (prolazi upitnik) · lokalac <code>marko@demo.rs</code> · lokalac{" "}
-        <code>milica@demo.rs</code> (ima zahtev koji čeka)
+        <b>Demo nalozi</b> (lozinka <code>demo1234</code>): turista <code>emma@demo.com</code> (Beograd) · turista{" "}
+        <code>tom@demo.com</code> (Novi Sad, prolazi upitnik) · lokalac <code>marko@demo.rs</code> (Beograd, ima anketu) ·
+        lokalac <code>milica@demo.rs</code> (ima zahtev koji čeka) · lokalac <code>jovana@demo.rs</code> (Niš)
       </section>
     </div>
   );

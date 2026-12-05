@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ratingFor } from "@/lib/queries";
+import { POINTS } from "@/lib/pricing";
+import { SURVEYS } from "@/lib/surveys";
 import { toggleExperience, simulateVerification } from "../actions/host";
 import { CategoryChip, StatusBadge, Stars, formatDate, formatDuration } from "@/components/ui";
 import { ExperienceForm } from "./experience-form";
@@ -11,41 +13,56 @@ export default async function HostDashboard() {
   const host = await requireUser("LOCAL");
   if (!host.interests) redirect("/quiz");
 
-  const [requests, experiences, rating, earned] = await Promise.all([
+  const [requests, experiences, rating, confirmed, surveysDone, cheapestVoucher] = await Promise.all([
     db.tourRequest.findMany({
-      where: { localId: host.id, status: { in: ["PENDING", "ACCEPTED", "PAID"] } },
+      where: { localId: host.id, status: { in: ["PENDING", "ACCEPTED"] } },
       orderBy: { date: "asc" },
       include: { experience: { select: { title: true } }, tourist: { select: { name: true, avatar: true, country: true } } },
     }),
     db.experience.findMany({ where: { localId: host.id }, orderBy: { createdAt: "desc" } }),
     ratingFor(host.id),
-    db.tourRequest.aggregate({
-      where: { localId: host.id, status: { in: ["PAID", "COMPLETED"] } },
-      _sum: { totalPrice: true, platformFee: true },
-      _count: true,
-    }),
+    db.tourRequest.count({ where: { localId: host.id, status: "COMPLETED" } }),
+    db.surveyResponse.count({ where: { userId: host.id, city: host.city } }),
+    db.voucher.findFirst({ where: { active: true }, orderBy: { pointsCost: "asc" } }),
   ]);
-  const earnings = (earned._sum.totalPrice ?? 0) - (earned._sum.platformFee ?? 0);
+  const surveysLeft = SURVEYS.length - surveysDone;
 
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-sm text-muted">Zdravo {host.name} {host.avatar}</p>
-        <h1 className="h1">Tvoj panel domaćina</h1>
+        <p className="text-sm text-muted">Zdravo {host.name} {host.avatar} · 📍 {host.city}</p>
+        <h1 className="h1">Tvoj panel lokalca</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="card"><div className="text-xs text-muted">Zarada</div><div className="text-2xl font-bold">{earnings} €</div></div>
-        <div className="card"><div className="text-xs text-muted">Ture</div><div className="text-2xl font-bold">{earned._count}</div></div>
+        <Link href="/rewards" className="card border-brand/40 bg-brand-soft transition hover:border-brand">
+          <div className="text-xs text-muted">Bodovi</div>
+          <div className="text-2xl font-bold text-brand">{host.points}</div>
+          <div className="text-xs text-brand underline">zameni za vaučer →</div>
+        </Link>
+        <div className="card"><div className="text-xs text-muted">Potvrđene ture</div><div className="text-2xl font-bold">{confirmed}</div></div>
         <div className="card"><div className="text-xs text-muted">Ocena</div><div className="pt-1"><Stars {...rating} /></div></div>
-        <div className="card"><div className="text-xs text-muted">Bodovi</div><div className="text-2xl font-bold text-brand">{host.points}</div></div>
+        <Link href="/surveys" className="card transition hover:border-brand">
+          <div className="text-xs text-muted">Ankete o gradu</div>
+          <div className="text-2xl font-bold">{surveysLeft > 0 ? `${surveysLeft} nova` : "✔"}</div>
+          {surveysLeft > 0 && <div className="text-xs text-brand underline">+{POINTS.survey} bodova po anketi →</div>}
+        </Link>
       </div>
+
+      {cheapestVoucher && host.points < cheapestVoucher.pointsCost && (
+        <div className="card text-sm">
+          🎯 Još <b>{cheapestVoucher.pointsCost - host.points} bodova</b> do prvog vaučera za putovanje ({cheapestVoucher.title}).
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
+            <div className="h-full bg-brand" style={{ width: `${Math.min(100, (host.points / cheapestVoucher.pointsCost) * 100)}%` }} />
+          </div>
+        </div>
+      )}
 
       {!host.verified && (
         <div className="card flex flex-wrap items-center gap-3 border-amber-300 bg-amber-50">
           <p className="flex-1 text-sm">
-            <b>Verifikuj identitet</b>: verifikovani domaćini se prikazuju sa značkom i dobijaju više zahteva. Ne čuvamo dokumenta,
-            samo rezultat provere.
+            <b>Verifikuj identitet</b>: verifikovani lokalci dobijaju značku i više zahteva. Ne čuvamo dokumenta, samo rezultat
+            provere.
           </p>
           <form action={simulateVerification}><button className="btn-ok">Verifikuj (demo)</button></form>
         </div>
@@ -69,15 +86,15 @@ export default async function HostDashboard() {
 
       <section className="grid gap-6 md:grid-cols-2">
         <div className="space-y-3">
-          <h2 className="h2">Moje ponude</h2>
+          <h2 className="h2">Moja iskustva</h2>
           {experiences.map((e) => (
             <div key={e.id} className={`card space-y-1 ${e.active ? "" : "opacity-60"}`}>
               <div className="flex items-center gap-2">
                 <CategoryChip category={e.category} />
-                <span className="text-xs text-muted">{formatDuration(e.durationMinutes)} · {e.pricePerPerson} €/os.</span>
+                <span className="text-xs text-muted">{formatDuration(e.durationMinutes)} · do {e.maxGroup} os.</span>
                 <form action={toggleExperience} className="ml-auto">
                   <input type="hidden" name="experienceId" value={e.id} />
-                  <button className="text-xs underline cursor-pointer">{e.active ? "Pauziraj" : "Aktiviraj"}</button>
+                  <button className="cursor-pointer text-xs underline">{e.active ? "Pauziraj" : "Aktiviraj"}</button>
                 </form>
               </div>
               <div className="font-semibold">{e.title}</div>
@@ -85,14 +102,14 @@ export default async function HostDashboard() {
           ))}
         </div>
         <div className="space-y-3">
-          <h2 className="h2">Nova ponuda</h2>
+          <h2 className="h2">Novo iskustvo</h2>
           <ExperienceForm />
         </div>
       </section>
 
       <section className="card flex flex-wrap items-center gap-3">
         <p className="flex-1 text-sm">
-          💡 Znaš mesto koje turisti nikad ne nađu? Podeli <b>lokalni tip</b> i dobij bodove za popuste kod partnera.
+          💡 Znaš mesto koje turisti nikad ne nađu? Podeli <b>lokalni tip</b> za +{POINTS.localTip} bodova.
         </p>
         <Link href="/tips" className="btn-ghost">Dodaj tip</Link>
       </section>

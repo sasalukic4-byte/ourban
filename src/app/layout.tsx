@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import { getCurrentUser } from "@/lib/auth";
 import { logout } from "./actions/auth";
+import { isPremium } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Lokalac: upoznaj grad očima lokalca",
@@ -18,13 +19,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       ? [
           { href: "/host", label: "Moj panel" },
           { href: "/requests", label: "Zahtevi" },
+          { href: "/rewards", label: `Bodovi (${user.points})` },
+          { href: "/surveys", label: "Ankete" },
           { href: "/tips", label: "Lokalni tipovi" },
         ]
       : user
         ? [
-            { href: "/explore", label: "Lokalci" },
+            { href: "/explore", label: "Istraži" },
             { href: "/requests", label: "Moje ture" },
             { href: "/tips", label: "Lokalni tipovi" },
+            { href: "/premium", label: isPremium(user) ? "⭐ Premium" : "Premium" },
           ]
         : [];
 
@@ -63,7 +67,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
         <footer className="border-t border-line py-6 text-center text-xs text-muted">
-          Lokalac · BizKod 9.1 prototip · Plaćanje i verifikacija identiteta su simulirani
+          Lokalac · BizKod 9.1 prototip · Plaćanje i verifikacija identiteta su simulirani ·{" "}
+          <Link href="/partners" className="underline">Za partnere</Link>
         </footer>
       </body>
     </html>

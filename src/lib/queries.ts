@@ -54,7 +54,7 @@ export async function ratingFor(userId: string) {
   return { avg: agg._avg.rating ?? 0, count: agg._count };
 }
 
-/** What each side may see about the other. Contact only after payment. */
+/** What each side may see about the other. Contact only after the local accepted. */
 export function contactVisible(status: string) {
-  return status === "PAID" || status === "COMPLETED";
+  return status === "ACCEPTED" || status === "COMPLETED";
 }

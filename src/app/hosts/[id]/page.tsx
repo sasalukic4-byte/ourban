@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -18,8 +18,8 @@ export default async function HostPage({ params }: PageProps<"/hosts/[id]">) {
   const host = await db.user.findFirst({
     where: { id, role: "LOCAL" },
     select: {
-      id: true, name: true, avatar: true, bio: true, languages: true, interests: true, verified: true, createdAt: true,
-      experiences: { where: { active: true }, orderBy: { pricePerPerson: "asc" } },
+      id: true, name: true, avatar: true, city: true, bio: true, languages: true, interests: true, verified: true, createdAt: true,
+      experiences: { where: { active: true } },
       reviewsReceived: {
         orderBy: { createdAt: "desc" },
         take: 10,
@@ -38,7 +38,7 @@ export default async function HostPage({ params }: PageProps<"/hosts/[id]">) {
 
   return (
     <div className="space-y-6">
-      <Link href="/explore" className="text-sm text-muted underline">← svi lokalci</Link>
+      <Link href="/explore/locals" className="text-sm text-muted underline">← svi lokalci</Link>
 
       <div className="card flex flex-col gap-5 md:flex-row md:items-center">
         <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-brand-soft text-6xl">{host.avatar}</div>
@@ -48,6 +48,7 @@ export default async function HostPage({ params }: PageProps<"/hosts/[id]">) {
             <Stars {...rating} />
             <VerifiedBadge verified={host.verified} />
             <Languages value={host.languages} />
+            <span className="text-xs text-muted">📍 {host.city}</span>
           </div>
           <p className="pt-2 text-muted">{host.bio}</p>
         </div>
@@ -66,14 +67,13 @@ export default async function HostPage({ params }: PageProps<"/hosts/[id]">) {
                 </div>
                 <h3 className="text-lg font-semibold">{e.title}</h3>
                 <p className="text-sm text-muted">{e.description}</p>
-                <p className="text-sm"><b>{e.pricePerPerson} €</b> po osobi</p>
               </div>
             ))}
           </section>
 
           <section className="space-y-3">
             <h2 className="h2">Ocene gostiju</h2>
-            <p className="text-xs text-muted">Ocenu može da ostavi samo gost čija je tura plaćena i završena preko platforme.</p>
+            <p className="text-xs text-muted">Ocenu može da ostavi samo gost koji je potvrdio da je tura održana preko platforme.</p>
             {host.reviewsReceived.length === 0 && <p className="text-sm text-muted">Još nema ocena.</p>}
             {host.reviewsReceived.map((r) => (
               <div key={r.id} className="card">
@@ -119,7 +119,7 @@ export default async function HostPage({ params }: PageProps<"/hosts/[id]">) {
             <section className="card space-y-3">
               <h2 className="font-semibold">Pošalji zahtev</h2>
               <RequestForm
-                experiences={host.experiences.map((e) => ({ id: e.id, title: e.title, price: e.pricePerPerson, maxGroup: e.maxGroup }))}
+                experiences={host.experiences.map((e) => ({ id: e.id, title: e.title, maxGroup: e.maxGroup }))}
                 minDate={tomorrowIso()}
               />
             </section>

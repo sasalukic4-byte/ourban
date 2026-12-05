@@ -6,9 +6,23 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getRequestForUser, matchUsers, contactVisible } from "@/lib/queries";
-import { quote, POINTS } from "@/lib/pricing";
+import { agencyQuote, POINTS, MAX_REWARDED_TOURS_PER_PAIR } from "@/lib/pricing";
 import { maskContactInfo } from "@/lib/privacy";
+import { isCity } from "@/lib/cities";
 import type { FormState } from "./auth";
+
+/** Tourist picks the city they are travelling to. */
+export async function setDestination(formData: FormData) {
+  const user = await requireUser("TOURIST");
+  const city = formData.get("city");
+  if (!isCity(city)) return;
+  await db.user.update({ where: { id: user.id }, data: { city } });
+  revalidatePath("/", "layout");
+}
+
+// ---------------------------------------------------------------------------
+// Meetups with locals (free; the local earns points)
+// ---------------------------------------------------------------------------
 
 const RequestSchema = z.object({
   experienceId: z.string().min(1),
@@ -17,7 +31,6 @@ const RequestSchema = z.object({
   note: z.string().trim().max(500).optional(),
 });
 
-/** Tourist sends a booking request for one of a host's experiences. */
 export async function createRequest(_prev: FormState, formData: FormData): Promise<FormState> {
   const tourist = await requireUser("TOURIST");
   const parsed = RequestSchema.safeParse(Object.fromEntries(formData));
@@ -31,9 +44,13 @@ export async function createRequest(_prev: FormState, formData: FormData): Promi
 
   const exp = await db.experience.findUnique({ where: { id: experienceId }, include: { local: true } });
   if (!exp || !exp.active) return { error: "Ponuda više nije dostupna" };
-  if (groupSize > exp.maxGroup) return { error: `Najviše ${exp.maxGroup} osoba za ovu turu` };
+  if (groupSize > exp.maxGroup) return { error: `Najviše ${exp.maxGroup} osoba za ovo iskustvo` };
 
-  const q = quote(exp.pricePerPerson, groupSize);
+  const open = await db.tourRequest.count({
+    where: { touristId: tourist.id, localId: exp.localId, status: { in: ["PENDING", "ACCEPTED"] } },
+  });
+  if (open > 0) return { error: "Već imaš otvoren zahtev kod ovog lokalca" };
+
   const m = matchUsers(tourist, exp.local);
   const cleanNote = note ? maskContactInfo(note).text : "";
 
@@ -45,8 +62,6 @@ export async function createRequest(_prev: FormState, formData: FormData): Promi
       date,
       groupSize,
       note: cleanNote,
-      totalPrice: q.total,
-      platformFee: q.fee,
       matchScore: m?.score ?? 0,
       messages: cleanNote ? { create: { senderId: tourist.id, body: cleanNote } } : undefined,
     },
@@ -56,47 +71,60 @@ export async function createRequest(_prev: FormState, formData: FormData): Promi
 
 const IdSchema = z.object({ requestId: z.string().min(1) });
 
-/** Host accepts or declines a pending request. */
+/** Local accepts or declines. Accepting reveals contacts to both sides. */
 export async function respondToRequest(formData: FormData) {
   const host = await requireUser("LOCAL");
   const { requestId } = IdSchema.parse(Object.fromEntries(formData));
   const accept = formData.get("decision") === "accept";
   const req = await getRequestForUser(host, requestId);
   if (!req || req.localId !== host.id || req.status !== "PENDING") return;
-  await db.tourRequest.update({
-    where: { id: req.id },
-    data: { status: accept ? "ACCEPTED" : "DECLINED" },
-  });
+  await db.tourRequest.update({ where: { id: req.id }, data: { status: accept ? "ACCEPTED" : "DECLINED" } });
   revalidatePath(`/requests/${req.id}`);
 }
+
+const ConfirmSchema = z.object({
+  requestId: z.string().min(1),
+  rating: z.coerce.number().int().min(1).max(5),
+  comment: z.string().trim().max(500).optional(),
+});
 
 /**
- * Tourist pays (simulated). In production this is a Stripe Checkout session with
- * the money held until the tour happens, then paid out minus commission (Stripe Connect).
+ * The TOURIST confirms the meetup happened and rates it. Only then does the local get points.
+ * The local cannot award points to themselves; points per tourist-local pair are capped,
+ * so friends cannot farm points with fake tours.
  */
-export async function payRequest(formData: FormData) {
+export async function confirmTour(formData: FormData) {
   const tourist = await requireUser("TOURIST");
-  const { requestId } = IdSchema.parse(Object.fromEntries(formData));
-  const req = await getRequestForUser(tourist, requestId);
-  if (!req || req.touristId !== tourist.id || req.status !== "ACCEPTED") return;
-  await db.tourRequest.update({ where: { id: req.id }, data: { status: "PAID" } });
-  revalidatePath(`/requests/${req.id}`);
-}
+  const parsed = ConfirmSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return;
+  const req = await getRequestForUser(tourist, parsed.data.requestId);
+  if (!req || req.touristId !== tourist.id || req.status !== "ACCEPTED" || req.review) return;
+  if (req.date.getTime() > Date.now() + 86400000) return; // cannot confirm a tour days before it happens
 
-/** Host marks the tour as done; earns points. */
-export async function completeRequest(formData: FormData) {
-  const host = await requireUser("LOCAL");
-  const { requestId } = IdSchema.parse(Object.fromEntries(formData));
-  const req = await getRequestForUser(host, requestId);
-  if (!req || req.localId !== host.id || req.status !== "PAID") return;
+  const rewardedBefore = await db.tourRequest.count({
+    where: { touristId: tourist.id, localId: req.localId, status: "COMPLETED", pointsAwarded: { gt: 0 } },
+  });
+  const points =
+    rewardedBefore >= MAX_REWARDED_TOURS_PER_PAIR
+      ? 0
+      : POINTS.confirmedTour + (parsed.data.rating === 5 ? POINTS.fiveStarBonus : 0);
+
   await db.$transaction([
-    db.tourRequest.update({ where: { id: req.id }, data: { status: "COMPLETED" } }),
-    db.user.update({ where: { id: host.id }, data: { points: { increment: POINTS.completedTour } } }),
+    db.tourRequest.update({ where: { id: req.id }, data: { status: "COMPLETED", pointsAwarded: points } }),
+    db.review.create({
+      data: {
+        requestId: req.id,
+        authorId: tourist.id,
+        targetId: req.localId,
+        rating: parsed.data.rating,
+        comment: parsed.data.comment ? maskContactInfo(parsed.data.comment).text : "",
+      },
+    }),
+    db.user.update({ where: { id: req.localId }, data: { points: { increment: points } } }),
   ]);
   revalidatePath(`/requests/${req.id}`);
 }
 
-/** Either side cancels before the tour (refund handling would go here). */
 export async function cancelRequest(formData: FormData) {
   const user = await requireUser();
   const { requestId } = IdSchema.parse(Object.fromEntries(formData));
@@ -122,32 +150,41 @@ export async function sendMessage(formData: FormData) {
   revalidatePath(`/requests/${req.id}`);
 }
 
-const ReviewSchema = z.object({
-  requestId: z.string().min(1),
-  rating: z.coerce.number().int().min(1).max(5),
-  comment: z.string().trim().max(500).optional(),
+// ---------------------------------------------------------------------------
+// Verified agency tours (paid through the platform; we earn a commission)
+// ---------------------------------------------------------------------------
+
+const AgencyBookingSchema = z.object({
+  tourId: z.string().min(1),
+  date: z.string().min(1, "Izaberite datum"),
+  groupSize: z.coerce.number().int().min(1).max(30),
 });
 
-/** Only the tourist of a COMPLETED booking can review, once: every review is verified. */
-export async function leaveReview(formData: FormData) {
+/**
+ * Simulated payment. In production: Stripe Checkout, the agency receives the amount
+ * minus our commission (Stripe Connect), and gets the booking in its partner dashboard.
+ */
+export async function bookAgencyTour(_prev: FormState, formData: FormData): Promise<FormState> {
   const tourist = await requireUser("TOURIST");
-  const parsed = ReviewSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return;
-  const req = await getRequestForUser(tourist, parsed.data.requestId);
-  if (!req || req.touristId !== tourist.id || req.status !== "COMPLETED" || req.review) return;
-  await db.$transaction([
-    db.review.create({
-      data: {
-        requestId: req.id,
-        authorId: tourist.id,
-        targetId: req.localId,
-        rating: parsed.data.rating,
-        comment: parsed.data.comment ?? "",
-      },
-    }),
-    ...(parsed.data.rating === 5
-      ? [db.user.update({ where: { id: req.localId }, data: { points: { increment: POINTS.fiveStarReview } } })]
-      : []),
-  ]);
-  revalidatePath(`/requests/${req.id}`);
+  const parsed = AgencyBookingSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const date = new Date(parsed.data.date);
+  if (Number.isNaN(date.getTime()) || date.getTime() < Date.now()) return { error: "Datum mora biti u budućnosti" };
+
+  const tour = await db.agencyTour.findUnique({ where: { id: parsed.data.tourId }, include: { agency: true } });
+  if (!tour) return { error: "Tura više nije dostupna" };
+  if (parsed.data.groupSize > tour.maxGroup) return { error: `Najviše ${tour.maxGroup} osoba` };
+
+  const q = agencyQuote(tour.price, parsed.data.groupSize, tour.agency.commissionRate);
+  const booking = await db.agencyBooking.create({
+    data: {
+      tourId: tour.id,
+      touristId: tourist.id,
+      date,
+      groupSize: parsed.data.groupSize,
+      totalPrice: q.total,
+      commission: q.commission,
+    },
+  });
+  redirect(`/bookings/${booking.id}`);
 }
