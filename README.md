@@ -26,7 +26,7 @@ Ostale komande:
 - `npm test`: unit testovi.
 - `npm run db:reset`: briše bazu i vraća demo podatke na početak.
 - Treća sesija sa odvojenim kolačićima: `http://demo.localhost:3000` (ili bilo koje `ime.localhost`).
-- `npm run db:extra`: samo dodaje sintetičke podatke (7 dostupnih Ourbanite-a i 20 skrivenih mesta po gradu), ništa ne briše. Bezbedno je pokrenuti ga više puta.
+- `npm run db:extra`: samo dodaje sintetičke podatke (7 dostupnih Ourbanite-a, 20 skrivenih mesta i bar 7 Guided tura po gradu), ništa ne briše. Bezbedno je pokrenuti ga više puta.
 - `npm run build`: produkcijski build.
 
 Opciono: `ANTHROPIC_API_KEY` u `.env` uključuje AI (Claude Haiku) za asistenta i za Lični favorit. Bez ključa oba rade sa ugrađenim pravilima.
@@ -51,6 +51,8 @@ Opciono: `ANTHROPIC_API_KEY` u `.env` uključuje AI (Claude Haiku) za asistenta 
 Bez prijave: `/partners` (pregled zbirnog izveštaja) i `/safety` (sva pravila).
 
 Belgrade Walking Tours i Yugotour su prikazani pod pravim imenima sa cenama sa njihovih sajtova (5. 12. 2026), ali **još nisu partneri**: to je demo, a razgovor sa receptivnim agencijama je sledeći korak.
+
+Fotografije gradova na Guided turama (`public/tours`) su slobodno licencirane fotografije sa Wikimedia Commons (CC BY, CC BY-SA, CC0 i javni domen). Autor, licenca i link stoje na stranici svake ture i u `public/tours/credits.json`. Agencije i ture su izmišljene, a znamenitosti su stvarne.
 
 Profilne slike Ourbanite-a (`public/avatars`) su AI-generisana lica ljudi koji ne postoje (StyleGAN, thispersondoesnotexist.com). Služe samo za demo; pravi korisnici postavljaju svoje slike.
 

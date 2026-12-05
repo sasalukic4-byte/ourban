@@ -9,6 +9,7 @@ import { CategoryChip, Notice, Stars, StatusIcon } from "@/components/ui";
 import { agencyOf, LicenseBanner, qualityText } from "./shared";
 import { ContactsForm } from "./contacts-form";
 import { freeInsights } from "./insights";
+import { TourPhoto, firstPhoto } from "@/components/tour-photo";
 
 const DAY = 86_400_000;
 
@@ -148,7 +149,7 @@ export default async function ProDashboard() {
           return (
             <div key={tour.id} className="card space-y-5 p-6">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-2xl" aria-hidden>{tour.photos.split(",")[0] || agency.logo}</span>
+                <TourPhoto src={firstPhoto(tour.photos, agency.logo)} alt={tour.title} className="h-10 w-10" sizes="40px" />
                 <h3 className="h3">{tour.title}</h3>
                 <CategoryChip category={tour.category} />
                 {!tour.active && <span className="chip">{t("pro.inactive")}</span>}

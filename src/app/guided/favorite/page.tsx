@@ -7,6 +7,7 @@ import { getT } from "@/i18n/server";
 import { formatDuration, formatEur } from "@/i18n/format";
 import { toggleSaveTour } from "../../actions/favorite";
 import { FavoritePicker } from "./picker";
+import { TourPhoto, firstPhoto } from "@/components/tour-photo";
 
 export default async function FavoritePage() {
   const user = await requireUser("EXPLORER");
@@ -45,7 +46,7 @@ export default async function FavoritePage() {
           const s = reviewSummary(tour.reviews);
           return (
             <li key={tour.id} className="flex items-start gap-4 py-5 first:pt-0">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-3xl" aria-hidden>{tour.photos.split(",")[0] || tour.agency.logo}</span>
+              <TourPhoto src={firstPhoto(tour.photos, tour.agency.logo)} alt={tour.title} className="h-14 w-14" sizes="56px" />
               <div className="min-w-0 flex-1 space-y-1">
                 <Link href={`/guided/${tour.id}`} className="h3 hover:underline">{tour.title}</Link>
                 <div className="text-sm text-muted">

@@ -10,6 +10,7 @@ import { formatDate } from "@/i18n/format";
 import { CityPicker } from "@/components/city-picker";
 import { Avatar } from "@/components/avatar";
 import { ForYouBadge, LevelBadge, MatchBadge, Notice } from "@/components/ui";
+import { TourPhoto, firstPhoto } from "@/components/tour-photo";
 
 export default async function ExplorePage() {
   const user = await requireUser("EXPLORER");
@@ -106,7 +107,7 @@ export default async function ExplorePage() {
             <div className="space-y-2">
               {tours.slice(0, 3).map((tour) => (
                 <Link key={tour.id} href={`/guided/${tour.id}`} className="card flex items-center gap-4 p-4 hover:bg-brand-tint">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center text-3xl">{tour.photos.split(",")[0] || "🎫"}</span>
+                  <TourPhoto src={firstPhoto(tour.photos)} alt={tour.title} className="h-12 w-12" sizes="48px" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-display font-semibold">{tour.title}</span>
                     <span className="block text-sm text-muted">

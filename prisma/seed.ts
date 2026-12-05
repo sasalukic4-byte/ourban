@@ -9,6 +9,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { H, DAY, now, at, prof, avail, ALL_DAYS, verified, type InsiderSeed } from "./seed-helpers";
 import { addExtraDemo } from "./demo-extra";
+import { addExtraTours } from "./demo-tours";
 import type { Interests } from "../src/lib/matching";
 import { bookingQuote } from "../src/lib/pass";
 
@@ -712,6 +713,7 @@ async function main() {
 
   // ---- Extra synthetic Ourbanites and hidden spots for every city (idempotent, also: npm run db:extra) ----
   await addExtraDemo(db, passwordHash);
+  await addExtraTours(db, passwordHash);
 
   const counts = {
     users: await db.user.count(),

@@ -12,6 +12,7 @@ import { CityPicker } from "@/components/city-picker";
 import { ForYouBadge, Languages, Stars, StatusIcon } from "@/components/ui";
 import type { TKey } from "@/i18n/dictionaries";
 import { toggleSaveTourId } from "../actions/favorite";
+import { TourPhoto, firstPhoto } from "@/components/tour-photo";
 
 const DAY = 86_400_000;
 
@@ -148,8 +149,8 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
           const saved = savedIds.has(tour.id);
           return (
             <div key={tour.id} className="card flex flex-col gap-5 p-6 hover:bg-brand-tint sm:flex-row">
-              <Link href={`/guided/${tour.id}`} className="flex h-24 w-full shrink-0 items-center justify-center rounded-md bg-surface text-5xl sm:w-32">
-                {tour.photos.split(",")[0] || tour.agency.logo}
+              <Link href={`/guided/${tour.id}`} className="shrink-0">
+                <TourPhoto src={firstPhoto(tour.photos, tour.agency.logo)} alt={tour.title} className="h-40 w-full sm:h-28 sm:w-40" sizes="(min-width: 640px) 160px, 100vw" />
               </Link>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">

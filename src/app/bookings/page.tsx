@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import { formatDateTime, formatEur } from "@/i18n/format";
 import { BookingStatusBadge } from "@/components/ui";
+import { TourPhoto, firstPhoto } from "@/components/tour-photo";
 
 export default async function BookingsPage() {
   const user = await requireUser("EXPLORER");
@@ -24,7 +25,7 @@ export default async function BookingsPage() {
       <div className="appear space-y-3">
         {bookings.map((b) => (
           <Link key={b.id} href={`/bookings/${b.id}`} className="card flex items-center gap-4 hover:bg-brand-tint">
-            <span className="text-3xl">{b.tour.photos.split(",")[0] || b.tour.agency.logo}</span>
+            <TourPhoto src={firstPhoto(b.tour.photos, b.tour.agency.logo)} alt={b.tour.title} className="h-12 w-12" sizes="48px" />
             <div className="min-w-0 flex-1">
               <h3 className="h3">{b.tour.title}</h3>
               <div className="text-sm text-muted">

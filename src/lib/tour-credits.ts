@@ -1,0 +1,45 @@
+/** Credits for the free city photos in public/tours (Wikimedia Commons). Generated from public/tours/credits.json. */
+export type PhotoCredit = { author: string; license: string; source: string };
+export const TOUR_PHOTO_CREDITS: Record<string, PhotoCredit> = {
+  "beograd-1.jpg": { author: "Mickey Mystique", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Kalemegdan,_a04.jpg" },
+  "beograd-10.jpg": { author: "Lošmi", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:The_confluence_of_the_Sava_into_the_Danube_at_Belgrade.jpg" },
+  "beograd-2.jpg": { author: "Alexey Komarov", license: "CC BY 3.0", source: "https://commons.wikimedia.org/wiki/File:Skadarska_Street,_Belgrade_-_panoramio.jpg" },
+  "beograd-3.jpg": { author: "Petar Milošević", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%BB%D0%B0_%D0%A1%D0%B8%D0%B1%D0%B8%D1%9A%D0%B0%D0%BD%D0%B8%D0%BD_%D0%88%D0%B0%D0%BD%D0%BA%D0%B0_(%D0%93%D0%B0%D1%80%D0%B4%D0%BE%D1%88_%D0%9A%D1%83%D0%BB%D0%B0,_%D0%91%D0%B5%D0%BE%D0%B3%D1%80%D0%B0%D0%B4;_Gardo%C5%A1_Tower_in_Belgrade).jpg" },
+  "beograd-4.jpg": { author: "Petar Milošević", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Church_of_Saint_Sava_(Belgrade,_Serbia).jpg" },
+  "beograd-5.jpg": { author: "Pudelek (Marcin Szala)", license: "CC BY-SA 3.0 rs", source: "https://commons.wikimedia.org/wiki/File:Knez_Mihailova_street,_Belgrade_(by_Pudelek)_2.JPG" },
+  "beograd-6.jpg": { author: "Gmihail at Serbian Wikipedia", license: "CC BY-SA 3.0 rs", source: "https://commons.wikimedia.org/wiki/File:Ada_Ciganlija_lake.jpg" },
+  "beograd-7.jpg": { author: "Julian Nyča", license: "CC BY 3.0", source: "https://commons.wikimedia.org/wiki/File:Avala_Tower_Construction_5.JPG" },
+  "beograd-8.jpg": { author: "Denis Barthel", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Golubac.JPG" },
+  "beograd-9.jpg": { author: "kallerna", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Genex_Tower_19.jpg" },
+  "kragujevac-1.jpg": { author: "Струјајое", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Crni_vrh-top_panorama_Kragujevac.jpg" },
+  "kragujevac-2.jpg": { author: "Јованвб", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:%C5%A0umarice_Memorial_Park_01.jpg" },
+  "kragujevac-3.jpg": { author: "Ванилица", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Wiki_%C5%A0umadija_XI_Kragujevac_Cathedral_565.jpg" },
+  "kragujevac-5.jpg": { author: "Pudelek", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Church_of_St._George_in_Topola_(by_Pudelek)_1.JPG" },
+  "kragujevac-7.jpg": { author: "Андрей Романенко", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Gru%C5%BEa_Lake.jpg" },
+  "nis-1.jpg": { author: "MrPanyGoff", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Ni%C5%A1_Fortress,_Ni%C5%A1,_Serbia.jpg" },
+  "nis-2.jpg": { author: "Nikolina Šepić", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Skull_Tower_%E2%80%94_%C4%86ele-kula_06.jpg" },
+  "nis-3.jpg": { author: "J tomic m", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Medijana_u_Ni%C5%A1u.JPG" },
+  "nis-4.jpg": { author: "Thruserbia", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Hidroelektrana_Sicevo_SK_2280.jpg" },
+  "nis-5.jpg": { author: "Ванилица", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Wiki.Ni%C5%A1_foto_Kopitareva_Street238.jpg" },
+  "nis-6.jpg": { author: "Intermedichbo - Dr Milorad Dimić, Serbia", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Square_of_king_Milan.IMG_3811.jpg" },
+  "nis-7.jpg": { author: "Wikimedia Commons", license: "Public domain", source: "https://commons.wikimedia.org/wiki/File:Sokobanja_view.JPG" },
+  "novi-sad-1.jpg": { author: "Miluša Snidová", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Clock_tower_at_Petrovaradin_Fortress_1.jpg" },
+  "novi-sad-2.jpg": { author: "Vacant0", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Freedom_Square,_Novi_Sad_3.jpg" },
+  "novi-sad-3.jpg": { author: "Vacant0", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Zmaj_Jovina_street,_Novi_Sad_2.jpg" },
+  "novi-sad-4.jpg": { author: "Milana.ilic", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:City_Hall_of_Sremski_Karlovci.jpg" },
+  "novi-sad-5.jpg": { author: "Lukder", license: "CC0", source: "https://commons.wikimedia.org/wiki/File:The_Be%C5%A1enovo_Monastery_on_the_Fru%C5%A1ka_Gora._Serbia.jpg" },
+  "novi-sad-6.jpg": { author: "Adrianicz", license: "CC BY-SA 1.0", source: "https://commons.wikimedia.org/wiki/File:Danube_in_Novi_Sad.JPG" },
+  "novi-sad-7.jpg": { author: "Goonie Bagheera", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Dunavski_park_(3).jpg" },
+  "novi-sad-8.jpg": { author: "Milica Buha", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Beach_in_Novi_Sad_-_%C5%A0trand_05.jpg" },
+  "subotica-1.jpg": { author: "Julian Nyča", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Subotica_Town_Hall_View_2.jpg" },
+  "subotica-2.jpg": { author: "Marcin Konsek", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Pa%C5%82ac_Rajhla_(Galeria_Sztuki_Wsp%C3%B3%C5%82czesnej)_w_Suboticy.jpg" },
+  "subotica-3.jpg": { author: "Ванилица", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Wiki.Vojvodina_VII_Subotica_4599_03.jpg" },
+  "subotica-4.jpg": { author: "Гојко Гаврило", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Palic_panorama.jpg" },
+  "subotica-5.jpg": { author: "Mister No", license: "CC BY 3.0", source: "https://commons.wikimedia.org/wiki/File:Pali%C4%87_-_panoramio.jpg" },
+  "subotica-6.jpg": { author: "Vedran.b", license: "Public domain", source: "https://commons.wikimedia.org/wiki/File:Start_of_%22Korzo%22_pedestrian_street.jpg" },
+  "subotica-7.jpg": { author: "Ванилица", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Wiki.Vojvodina_VII_Subotica_4503_02.jpg" },
+};
+
+export function photoCredit(src: string): PhotoCredit | null {
+  return TOUR_PHOTO_CREDITS[src.replace("/tours/", "")] ?? null;
+}

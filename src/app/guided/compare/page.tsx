@@ -5,6 +5,7 @@ import { getT } from "@/i18n/server";
 import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
 import { CategoryChip, ForYouBadge, Languages, Stars } from "@/components/ui";
 import type { TKey } from "@/i18n/dictionaries";
+import { TourPhoto, firstPhoto } from "@/components/tour-photo";
 
 /** Side-by-side comparison of up to 3 tours. Accepts ?ids=a,b,c or repeated ?ids=. */
 export default async function ComparePage({ searchParams }: PageProps<"/guided/compare">) {
@@ -31,7 +32,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/guided/c
                 <th className="w-36 py-3 pr-3" />
                 {tours.map((tour) => (
                   <th key={tour.id} className="p-3 text-left align-top">
-                    <div className="text-4xl" aria-hidden>{tour.photos.split(",")[0] || tour.agency.logo}</div>
+                    <TourPhoto src={firstPhoto(tour.photos, tour.agency.logo)} alt={tour.title} className="h-20 w-28" sizes="112px" />
                     <Link href={`/guided/${tour.id}`} className="h3 hover:underline">{tour.title}</Link>
                   </th>
                 ))}

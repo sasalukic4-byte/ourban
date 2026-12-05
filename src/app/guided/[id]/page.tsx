@@ -16,6 +16,8 @@ import { ACTIVE_BOOKING_STATUSES } from "@/lib/booking-rules";
 import { visibleTourWhere } from "@/lib/guided";
 import { BookingForm } from "./booking-form";
 import { FormOk } from "@/components/form-message";
+import { TourPhoto } from "@/components/tour-photo";
+import { photoCredit } from "@/lib/tour-credits";
 
 function now() {
   return new Date();
@@ -94,11 +96,34 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
           </div>
           {refInsider && <p className="chip">{t("guided.detail.refNote")}</p>}
 
-          <div className="flex gap-2">
-            {(tour.photos ? tour.photos.split(",") : [tour.agency.logo]).map((p, i) => (
-              <div key={i} className="flex h-24 w-24 items-center justify-center rounded-lg bg-brand-tint text-5xl" aria-hidden>{p}</div>
-            ))}
-          </div>
+          {/* Gallery: the first photo large, the rest as a row; free photos carry their credit. */}
+          {(() => {
+            const photos = (tour.photos ? tour.photos.split(",") : [tour.agency.logo]).map((p) => p.trim()).filter(Boolean);
+            const credits = photos.map(photoCredit).filter((c): c is NonNullable<typeof c> => !!c);
+            return (
+              <div className="space-y-2">
+                <TourPhoto src={photos[0]} alt={tour.title} className="aspect-[16/9] w-full text-6xl" rounded="rounded-lg" sizes="(min-width: 1024px) 640px, 100vw" priority />
+                {photos.length > 1 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {photos.slice(1, 4).map((p, i) => (
+                      <TourPhoto key={i} src={p} alt={`${tour.title} ${i + 2}`} className="aspect-[4/3] w-full" sizes="220px" />
+                    ))}
+                  </div>
+                )}
+                {credits.length > 0 && (
+                  <p className="text-xs text-muted">
+                    {t("guided.detail.photoCredit")}{" "}
+                    {credits.map((c, i) => (
+                      <span key={c.source}>
+                        {i > 0 && " · "}
+                        <a href={c.source} target="_blank" rel="noreferrer" className="underline">{c.author || "Wikimedia Commons"}</a>, {c.license}
+                      </span>
+                    ))}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
           </header>
 
           <section className="appear">
