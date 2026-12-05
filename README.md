@@ -1,12 +1,16 @@
-﻿# Lokalac: upoznaj grad očima lokalca
+﻿# Lokalac: pronađi svoj talas u svakom gradu
 
-Platforma koja turistima u više gradova nudi dva načina da upoznaju grad:
-**besplatno druženje sa lokalcima** koji im odgovaraju po interesovanjima, ili ture od **turističkih agencija koje smo proverili**.
-Prototip za BizKod 9.1.
+Platforma za putnike u Srbiji sa dva režima:
 
-## Pokretanje (žiri)
+- **Go Local:** besplatan susret sa **Insiderom** (lokalcem) koji ti odgovara po interesovanjima, na javnom mestu.
+- **Guided:** katalog tura **licenciranih vodiča i agencija** (**Pro Guide**), sa plaćanjem u aplikaciji.
 
-Potrebno: **Node.js 20+** (ništa drugo, bez Dockera i bez cloud naloga).
+Prototip za BizKod 9.1, rađen po dokumentu „Koncept proizvoda i MVP“. Radni nazivi su na jednom mestu: `src/i18n/names.ts`.
+Interfejs je na srpskom i engleskom (dugme u zaglavlju).
+
+## Pokretanje
+
+Potrebno: **Node.js 20+**. Bez Dockera i bez cloud naloga.
 
 ```bash
 npm install
@@ -14,92 +18,136 @@ npm run setup     # pravi .env, SQLite bazu i demo podatke
 npm run dev       # http://localhost:3000
 ```
 
-Ostale komande: `npm test` (unit testovi), `npm run db:reset` (vraća demo podatke na početak), `npm run build`.
+Ostale komande:
+
+- `npm test`: unit testovi.
+- `npm run db:reset`: briše bazu i vraća demo podatke na početak.
+- `npm run build`: produkcijski build.
+
+Opciono: `ANTHROPIC_API_KEY` u `.env` uključuje AI asistenta (Claude Haiku). Bez ključa asistent odgovara iz ugrađenih čestih pitanja.
 
 ### Demo nalozi (lozinka za sve: `demo1234`)
 
-| Uloga | Email | Napomena |
+| Uloga | Email | Šta pokazuje |
 |---|---|---|
-| Turista | `emma@demo.com` | putuje u Beograd, upitnik već popunjen |
-| Turista | `tom@demo.com` | putuje u Novi Sad, prolazi igru interesovanja od početka |
-| Lokalac | `marko@demo.rs` | Beograd, ima jednu nepopunjenu anketu |
-| Lokalac | `milica@demo.rs` | Beograd, ima zahtev koji čeka odgovor |
-| Lokalac | `jovana@demo.rs` | Niš, 5 bodova do prvog vaučera |
-| Lokalac | `vuk@demo.rs` | Novi Sad, nije verifikovan |
+| Explorer | `emma@demo.com` | Beograd, nivo 2, upitnik popunjen, bez City Passa (1 besplatan zahtev) |
+| Explorer | `tom@demo.com` | Novi Sad, nivo 1, bez upitnika: ceo onboarding (upitnik → travel profil → verifikacija) |
+| Explorer | `sara@demo.com` | Week Pass. Susret sa Jelenom traje upravo sada (Safe Meet, SOS, telefon vidljiv). Jučerašnji susret sa Stefanom čeka njenu ocenu. |
+| Insider | `marko@demo.rs` | Beograd, Founding Insider, ima zahtev koji čeka odgovor |
+| Insider | `jelena@demo.rs` | Beograd, nivo Ambassador, upitnik čeka moderaciju |
+| Insider | `petar@demo.rs`, `vuk@demo.rs` | nivo 1: profil sakriven dok ne završe proveru identiteta |
+| Pro Guide | `beogradske@demo.rs` | agencija sa turama, rezervacije za potvrdu, isplate |
+| Pro Guide | `savawalks@demo.rs` | licenca čeka odobrenje admina |
+| Admin | `admin@demo.rs` | prijave, ocene sigurnosti ispod 3, licence, skrivena mesta, upitnici, merila uspeha |
 
-Stranica za partnere (bez prijave): `/partners`.
+Bez prijave: `/partners` (zbirni izveštaj) i `/safety` (sva pravila).
 
-**Demo obe strane uživo:** turista na `http://localhost:3000`, lokalac na `http://127.0.0.1:3000` (ili u incognito prozoru).
-Sesija ide preko kolačića, pa su to dve odvojene prijave u istom browseru.
+**Obe strane uživo u istom browseru:** jedna osoba na `http://localhost:3000`, druga na `http://127.0.0.1:3000` (ili u incognito prozoru).
+Sesija ide preko kolačića, pa su to dve odvojene prijave.
+
+Predlog za demo (5 minuta):
+
+1. Emma šalje zahtev Marku.
+2. Marko predlaže vreme i Safe Spot kafić. Pokušaj da pošalje broj telefona u chatu biva blokiran.
+3. Emma potvrđuje termin.
+4. Sara: „Sreli smo se“ i SOS, pa ocena Stefana, posle koje se obe ocene objavljuju istovremeno.
+5. Sara rezerviše Guided turu, a `beogradske@` je potvrđuje.
+6. Admin: redovi za proveru i merila uspeha.
+
+## Uloge i tokovi
+
+**Explorer (putnik):** registracija → verifikacija (SMS kod u demu: `246810`) → upitnik „ovo ili ono“ (10 kartica) → travel profil (klub, uloga, kartica za deljenje) → Istraži.
+
+- *Go Local:* Insideri rangirani po poklapanju → zahtev sa porukom od najmanje 2 rečenice (traži nivo 2) → Insider predlaže vreme i javno mesto → potvrda → Safe Meet → obostrane ocene.
+- *Guided:* filteri (datum, cena, trajanje, kategorija, jezik), sortiranje „Preporučeno“, poređenje do 3 ture, plaćanje (simulirano), Pro Guide potvrđuje.
+
+**Insider (lokalac):** panel (nivo, značke, pouzdanost, dostupnost). Bodovi se dobijaju za:
+
+- održane susrete;
+- brz odgovor;
+- skrivena mesta;
+- upitnike o gradu;
+- preporučene ture.
+
+Bodovi se menjaju za vaučere partner agencija. Tu su još mesečna rang lista po gradu i kvartu i potvrda o angažovanju.
+
+**Pro Guide:** registracija sa licencom (admin odobrava, nivo 3) → ture i termini → rezervacije (potvrdi/odbij) → simulirane isplate.
+
+**Admin:** sve što zahteva čoveka:
+
+- SOS i neodgovorene provere posle susreta;
+- prijave;
+- ocene sigurnosti ispod 3;
+- licence;
+- skrivena mesta;
+- upitnici;
+- pitanja koja je asistent prosledio.
+
+Na posebnoj stranici su merila uspeha.
 
 ## Poslovni model u proizvodu
 
-| Ko | Šta dobija | Šta daje |
+| Ko | Plaća | Dobija |
 |---|---|---|
-| **Turista** | besplatno: matchmaking sa lokalcima, proverene agencije, lokalni tipovi. **Premium pass**: popusti na taxi, rent-a-car, smeštaj, ostavu za prtljag, lokale | plaća agencijske ture i (opciono) Premium |
-| **Lokalac** | **bodove** (potvrđena tura, ankete o gradu, lokalni tipovi) → **vaučeri za putovanja** kod partnerskih agencija | vreme i lokalno znanje; ne naplaćuje turistima |
-| **Agencija** | nove kupce, oznaku „proverena“, prodaju vaučera lokalcima | proviziju po rezervaciji (10–12%), vaučere |
-| **Ostali partneri** | kupce preko Premium-a; **anonimne zbirne uvide** o gradovima | popuste za Premium, pretplatu za uvide |
+| Explorer | **City Pass** (Weekend 5,99 €, Week 12,99 €, Year 39,99 €) i Guided ture | besplatno: 1 Go Local zahtev po putovanju, 2 skrivena mesta, 3 događaja. Uz Pass: neograničeno, popusti partnera, −10% na ture |
+| Insider | ništa, i ne naplaćuje susrete | bodove → nivoi i vaučeri za putovanja |
+| Pro Guide | proviziju po rezervaciji | kupce, oznake „Brz odgovor“ i „Najbolje ocenjeno“, preporuke Insidera |
+| Partneri | sponzorisana mesta (uvek označena) i zbirne uvide | kupce sa City Passom, anonimnu statistiku |
 
-Prihodi platforme: provizija agencija · Premium pass · pretplata partnera na zbirne uvide.
-Cene Premium-a su radne pretpostavke i menjaju se na jednom mestu: `src/lib/pricing.ts`.
+Svi brojevi (cene, bodovi, pragovi) su u `src/lib/pass.ts` i `src/lib/rules.ts`.
 
-## Glavni tokovi
+## Sistem poverenja (`/safety`)
 
-**Turista:** registracija (bira grad) → igra „ovo ili ono“ → bira **Sa lokalcima** ili **Proverene agencije**.
-- *Lokalci:* lista po % poklapanja → profil → besplatan zahtev → lokalac prihvata (kontakt se otključava) → posle ture **turista potvrđuje i ocenjuje** → lokalac dobija bodove.
-- *Agencije:* lista proverenih agencija u gradu (licenca, osiguranje, recenzije) → tura → plaćanje (simulirano) → potvrda sa kodom.
-
-**Lokalac:** panel (bodovi, zahtevi, iskustva) · **ankete o gradu** (+30) · **lokalni tipovi** (+15) · **vaučeri** za bodove.
+1. **Nivoi verifikacije:** 1 = email i telefon, 2 = dokument i selfi (simulirano, uz ekran za izričit pristanak), 3 = licenca.
+2. **Kontakt:** chat blokira telefon, email i linkove dok obe strane ne potvrde termin. Telefon se vidi od 2h pre do 24h posle susreta.
+3. **Mesto:** prvi susret samo na javnom mestu sa mape, između 8 i 23h. Safe Spot partneri su označeni.
+4. **Safe Meet:** obostrano „Sreli smo se“, SOS (192 i osoba od poverenja), provera 30 minuta posle kraja, eskalacija posle 60 minuta.
+5. **Ocene:** 4 stavke, rok 7 dana, objavljuju se istovremeno. Sigurnost ispod 3 ide na proveru.
+6. **Prijave i blokiranje:** blokiranje je obostrano. Dve nezavisne prijave suspenduju profil do provere.
+7. **Pouzdanost:** kasna otkazivanja i nedolasci se beleže. 3 nedolaska za 90 dana znače suspenziju na 30 dana.
 
 ## Tehničke odluke
 
-| Sloj | Izbor | Zašto |
-|---|---|---|
-| Aplikacija | Next.js 16 (App Router, Server Components, Server Actions), TypeScript | Jedan projekat za frontend i backend; logika i provera prava ostaju na serveru |
-| Baza | SQLite + Prisma ORM | Pokretanje bez ikakve instalacije. Prelazak na PostgreSQL je promena jedne linije (`provider`) u `prisma/schema.prisma` |
-| Stil | Tailwind CSS 4 | Brz, konzistentan UI, responzivan za telefon |
-| Autentifikacija | Sopstvena: bcrypt heš + potpisan JWT (HS256) u httpOnly kolačiću | Malo koda koji može da se pregleda; bez spoljnog servisa |
-| Validacija | Zod na svakoj serverskoj akciji | Ne verujemo podacima iz browsera |
-| Matchmaking | Sopstveni algoritam (kosinusna sličnost) | Objašnjiv, testiran, besplatan; podaci ne idu nikakvom AI servisu |
-
-### Matchmaking (`src/lib/matching.ts`)
-Svaki odgovor u igri dodaje težine na 8 dimenzija (hrana, noćni život, istorija, priroda, umetnost, aktivno, opušten tempo, budžet).
-Poklapanje = kosinusna sličnost dva vektora × 100. Bez zajedničkog jezika rezultat se prepolovi.
-Objašnjenje navodi dimenzije koje su jake kod obe osobe. Pokriveno testovima.
-
-### Bodovi i zaštita od zloupotrebe
-- Bodove za turu dodeljuje **potvrda turiste**, a ne lokalac sam sebi.
-- Bodovi se dobijaju za samo jednu turu po paru turista–lokalac (`MAX_REWARDED_TOURS_PER_PAIR`), pa se ne mogu „farmovati“ sa prijateljima.
-- Potvrda nije moguća danima pre datuma ture.
-- Zamena za vaučer je atomska (uslovno umanjenje stanja u transakciji), pa nema negativnog stanja ni dvostrukog trošenja.
-
-### Privatnost i podaci za partnere
-- **Minimizacija:** samo ime, email, lozinka (heš), grad, jezici, interesovanja, opciono država i telefon. Bez adrese, datuma rođenja i dokumenata.
-- **Kontakt tek posle prihvatanja;** do tada se telefoni, emailovi i @nalozi u chatu automatski sakrivaju (`src/lib/privacy.ts`).
-- **Uvidi za partnere su isključivo zbirni** (`src/lib/insights.ts`):
-  - računaju se samo podaci korisnika koji su dali **izričitu saglasnost** (neoznačeno polje pri registraciji, može se povući u profilu);
-  - grupa manja od **3 osobe** se ne prikazuje (k-anonimnost);
-  - slobodan tekst iz anketa se nikad ne deli;
-  - partner nikad ne dobija pojedinačne redove, imena ni kontakte.
-- **Autorizacija na serveru:** svaka akcija proverava ulogu i vlasništvo. Tuđi zahtev ili rezervacija vraća 404.
-- Pravni okvir: GDPR / Zakon o zaštiti podataka o ličnosti (RS). Prodaja *ličnih* podataka partnerima nije dozvoljena bez posebnog pravnog osnova, zato prodajemo samo anonimne agregate.
-
-### Svesna pojednostavljenja (i šta bi bilo sledeće)
-| Danas | U produkciji |
+| Sloj | Izbor |
 |---|---|
-| Plaćanje (agencije, Premium) simulirano | Stripe Checkout + Stripe Connect (agencija dobija iznos minus proviziju) |
-| Verifikacija identiteta simulirana | KYC servis (npr. Veriff/Onfido); čuvamo samo rezultat |
-| Provera agencija ručno, podaci u seed-u | Partnerski panel za agencije + periodična re-verifikacija licence |
-| Chat osvežavanjem na 5 s | WebSocket/SSE |
-| Partnerski uvidi kao javna demo stranica | Nalozi partnera, pretplata, izvoz izveštaja |
-| SQLite | PostgreSQL (jedna linija), deploy na Vercel/Railway |
+| Aplikacija | Next.js 16 (App Router, Server Components, Server Actions), TypeScript |
+| Baza | SQLite + Prisma. Za PostgreSQL se menja samo `provider` |
+| Stil | Tailwind CSS 4, responzivno za telefon |
+| Autentifikacija | bcrypt heš + potpisan JWT u httpOnly kolačiću |
+| Validacija | Zod na svakoj serverskoj akciji |
+| i18n | sopstveni, tipizirani ključevi (`src/i18n`), srpska množina |
+| Matchmaking | `src/lib/matching.ts`: 100 · (0,6 · kosinusna sličnost interesovanja + 0,3 · stil + 0,1 · format), posle tvrdih filtera (grad, jezik, datumi, nivo 2, blokade) |
+| AI asistent | Claude Haiku preko `fetch` (opciono), sa FAQ rezervom. Pitanja o bezbednosti uvek idu čoveku |
+
+## Privatnost
+
+- **Minimizacija:** bez adrese, datuma rođenja i slike dokumenta. Od provere identiteta čuvamo samo status, datum i ID.
+- **Javno je malo:** ime, avatar, jezici, nivo, značke, ocene. Interesovanja se vide samo kao procenat poklapanja.
+- **Partneri** dobijaju isključivo zbirne podatke korisnika koji su dali saglasnost, za grupe od najmanje 20 osoba (`src/lib/insights.ts`).
+- **AI asistentu** ne idu ime, email, telefon ni lokacija. Kontakti u pitanju se maskiraju.
+- **Okvir:** ZZPL (Sl. glasnik RS 87/2018) i GDPR.
+
+## Svesna pojednostavljenja
+
+Sve je simulirano i jasno označeno u interfejsu:
+
+- plaćanje i isplate;
+- SMS kod;
+- provera identiteta;
+- poziv na 192;
+- obaveštenje osobi od poverenja.
+
+Mapa je šematska i radi bez spoljnog servisa. Za produkciju sledi:
+
+- pravi KYC provajder;
+- Stripe Connect;
+- SMS gateway;
+- push obaveštenja;
+- procena uticaja na zaštitu podataka.
 
 ## Struktura
-```
-prisma/schema.prisma     model podataka
-prisma/seed.ts           demo podaci (Beograd, Novi Sad, Niš)
-src/lib/                 matching, pricing (poslovna pravila), privacy, insights, surveys, cities, auth
-src/app/actions/         serverske akcije (auth, booking, host)
-src/app/                 explore, explore/locals, agencies, bookings, hosts, requests, host, rewards, surveys, tips, premium, partners
-```
+
+- `prisma/`: šema i demo podaci.
+- `src/lib/`: poslovna pravila (matching, rules, pass, catalog, privacy, insights) sa testovima.
+- `src/i18n/`: nazivi, rečnici i formatiranje.
+- `src/app/`: stranice po ulogama i `actions/` (serverske akcije).

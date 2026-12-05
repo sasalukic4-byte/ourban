@@ -4,47 +4,71 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { register } from "../actions/auth";
 import { CITIES } from "@/lib/cities";
+import { useT } from "@/i18n/client";
 
-export function RegisterForm({ initialRole }: { initialRole: "TOURIST" | "LOCAL" }) {
+type Role = "EXPLORER" | "INSIDER" | "PRO_GUIDE";
+const ROLES: { v: Role; e: string }[] = [
+  { v: "EXPLORER", e: "🎒" },
+  { v: "INSIDER", e: "🧭" },
+  { v: "PRO_GUIDE", e: "🏢" },
+];
+
+export function RegisterForm({ initialRole }: { initialRole: Role }) {
   const [state, action, pending] = useActionState(register, undefined);
-  const [role, setRole] = useState(initialRole);
+  const [role, setRole] = useState<Role>(initialRole);
+  const { t } = useT();
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="h1 mb-6">Napravi nalog</h1>
+    <div className="mx-auto max-w-lg">
+      <h1 className="h1">{t("auth.registerTitle")}</h1>
+      <p className="mb-6 text-muted">{t("auth.registerSubtitle")}</p>
       <form action={action} className="card space-y-4">
         <input type="hidden" name="role" value={role} />
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              { v: "TOURIST", e: "🎒", t: "Turista", d: "Tražim lokalca" },
-              { v: "LOCAL", e: "🧭", t: "Lokalac", d: "Pokazujem grad" },
-            ] as const
-          ).map((o) => (
-            <button
-              type="button"
-              key={o.v}
-              onClick={() => setRole(o.v)}
-              className={`rounded-xl border-2 p-3 text-left transition cursor-pointer ${role === o.v ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
-            >
-              <div className="text-2xl">{o.e}</div>
-              <div className="font-semibold">{o.t}</div>
-              <div className="text-xs text-muted">{o.d}</div>
-            </button>
-          ))}
+        <div>
+          <span className="label">{t("auth.iAm")}</span>
+          <div className="grid grid-cols-3 gap-2">
+            {ROLES.map((o) => (
+              <button
+                type="button"
+                key={o.v}
+                onClick={() => setRole(o.v)}
+                className={`cursor-pointer rounded-xl border-2 p-3 text-left transition ${role === o.v ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
+              >
+                <div className="text-2xl">{o.e}</div>
+                <div className="font-semibold">{t(`common.roles.${o.v}`)}</div>
+                <div className="text-xs text-muted">{t(`common.roleHint.${o.v}`)}</div>
+              </button>
+            ))}
+          </div>
         </div>
         <div>
-          <label className="label" htmlFor="name">Ime (prikazuje se drugima)</label>
+          <label className="label" htmlFor="name">{t("auth.name")}</label>
           <input id="name" name="name" required className="input" autoComplete="given-name" />
+          <p className="mt-1 text-xs text-muted">{t("auth.nameHint")}</p>
         </div>
-        {role === "TOURIST" && (
+        {role === "PRO_GUIDE" && (
+          <div className="grid gap-3 rounded-xl bg-cream p-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="agencyName">{t("auth.agencyName")}</label>
+              <input id="agencyName" name="agencyName" required className="input" />
+            </div>
+            <div>
+              <label className="label" htmlFor="licenseNo">{t("auth.licenseNo")}</label>
+              <input id="licenseNo" name="licenseNo" required className="input" placeholder="OTP 123/2025" />
+            </div>
+            <p className="text-xs text-muted sm:col-span-2">{t("auth.licenseHint")}</p>
+          </div>
+        )}
+        {role === "EXPLORER" && (
           <div>
-            <label className="label" htmlFor="country">Odakle dolaziš? (opciono)</label>
-            <input id="country" name="country" className="input" placeholder="npr. Nemačka" />
+            <label className="label" htmlFor="country">{t("auth.country")}</label>
+            <input id="country" name="country" className="input" autoComplete="country-name" />
           </div>
         )}
         <div>
-          <label className="label" htmlFor="city">{role === "LOCAL" ? "Grad u kom živiš" : "U koji grad putuješ?"}</label>
+          <label className="label" htmlFor="city">
+            {role === "INSIDER" ? t("auth.cityInsider") : role === "PRO_GUIDE" ? t("auth.cityPro") : t("auth.cityExplorer")}
+          </label>
           <select id="city" name="city" className="input" defaultValue="Beograd">
             {CITIES.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -52,29 +76,29 @@ export function RegisterForm({ initialRole }: { initialRole: "TOURIST" | "LOCAL"
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="email">Email</label>
+          <label className="label" htmlFor="email">{t("auth.email")}</label>
           <input id="email" name="email" type="email" required className="input" autoComplete="email" />
         </div>
         <div>
-          <label className="label" htmlFor="password">Lozinka (min. 8 karaktera)</label>
+          <label className="label" htmlFor="password">
+            {t("auth.password")} <span className="font-normal text-muted">({t("auth.passwordHint")})</span>
+          </label>
           <input id="password" name="password" type="password" required minLength={8} className="input" autoComplete="new-password" />
         </div>
-        <label className="flex cursor-pointer items-start gap-2 text-xs text-muted">
-          <input type="checkbox" name="dataConsent" className="mt-0.5" />
+        <label className="flex cursor-pointer items-start gap-2 text-xs">
+          <input type="checkbox" name="privacyAck" required className="mt-0.5" />
           <span>
-            (Opciono) Slažem se da se moji podaci koriste <b>anonimno i zbirno</b> u analizama koje delimo sa partnerima
-            (npr. „60% posetilaca Niša voli hranu“). Nikada se ne dele imena, kontakti ni pojedinačni odgovori. Može se
-            povući u profilu.
+            {t("auth.privacyAck")} <Link href="/safety#privacy" className="underline" target="_blank">{t("common.nav.safety")}</Link>
           </span>
         </label>
+        <label className="flex cursor-pointer items-start gap-2 text-xs text-muted">
+          <input type="checkbox" name="dataConsent" className="mt-0.5" />
+          <span>({t("common.optional")}) {t("auth.dataConsent")}</span>
+        </label>
         {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
-        <button className="btn-primary w-full" disabled={pending}>{pending ? "Pravim nalog…" : "Dalje: igra interesovanja →"}</button>
-        <p className="text-xs text-muted">
-          Tražimo samo ono što je potrebno za povezivanje. Email i telefon nikad nisu javni; kontakt se deli tek kada lokalac
-          prihvati zahtev.
-        </p>
+        <button className="btn-primary w-full" disabled={pending}>{t("auth.submitRegister")} →</button>
         <p className="text-center text-sm text-muted">
-          Već imaš nalog? <Link href="/login" className="text-brand underline">Prijavi se</Link>
+          {t("auth.haveAccount")} <Link href="/login" className="text-brand underline">{t("common.nav.login")}</Link>
         </p>
       </form>
     </div>

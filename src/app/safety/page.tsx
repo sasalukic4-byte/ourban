@@ -1,0 +1,64 @@
+import { getT } from "@/i18n/server";
+
+const RULES = ["levels", "contact", "place", "safeMeet", "reviews", "report", "reliability"] as const;
+const TRUST = ["founding", "video", "safeSpots", "filter", "guided"] as const;
+const CONDUCT = ["respect", "public", "noPressure", "noMoney", "honest"] as const;
+const PRIVACY = ["min", "kyc", "partners", "ai", "law"] as const;
+
+/** Public page: all trust and safety rules (concept doc, "Sistem poverenja"). */
+export default async function SafetyPage() {
+  const { t } = await getT();
+  return (
+    <div className="mx-auto max-w-3xl space-y-8">
+      <div>
+        <h1 className="h1">🛡️ {t("safety.title")}</h1>
+        <p className="text-muted">{t("safety.subtitle")}</p>
+      </div>
+
+      <ol className="space-y-3">
+        {RULES.map((r, i) => (
+          <li key={r} className="card flex gap-4">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand font-bold text-white">{i + 1}</span>
+            <div>
+              <h2 className="font-semibold">{t(`safety.rules.${r}.t`)}</h2>
+              <p className="text-sm text-muted">{t(`safety.rules.${r}.d`)}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <section className="card space-y-2">
+        <h2 className="h2">{t("safety.trustTitle")}</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {TRUST.map((k) => (
+            <li key={k}>{t(`safety.trust.${k}`)}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card space-y-2 bg-green-50">
+        <h2 className="h2">{t("safety.guaranteeTitle")}</h2>
+        <p className="text-sm">{t("safety.guarantee")}</p>
+      </section>
+
+      <section id="conduct" className="card space-y-2">
+        <h2 className="h2">{t("safety.conductTitle")}</h2>
+        <ul className="space-y-1 text-sm">
+          {CONDUCT.map((k) => (
+            <li key={k}>✔ {t(`safety.conduct.${k}`)}</li>
+          ))}
+        </ul>
+        <p className="text-sm font-semibold text-red-800">{t("safety.conductBreach")}</p>
+      </section>
+
+      <section id="privacy" className="card space-y-2">
+        <h2 className="h2">{t("safety.privacyTitle")}</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {PRIVACY.map((k) => (
+            <li key={k}>{t(`safety.privacy.${k}`)}</li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

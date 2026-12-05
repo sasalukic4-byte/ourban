@@ -1,139 +1,241 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { CITIES, isCity } from "@/lib/cities";
-import { SURVEYS } from "@/lib/surveys";
-import { aggregateSurvey, safeCounts, MIN_GROUP_SIZE, type Stat } from "@/lib/insights";
-import { DIMENSION_LABELS, type Dimension } from "@/lib/matching";
+import { DIMENSIONS, DIMENSION_EMOJI, parseProfile, type Dimension } from "@/lib/matching";
+import { MIN_GROUP_SIZE, aggregateQuestionnaire, safeAverage, safeCounts } from "@/lib/insights";
+import { QUESTIONNAIRES } from "@/lib/questionnaires";
+import { getT } from "@/i18n/server";
+import type { TKey } from "@/i18n/dictionaries";
+
+function daysAgo(n: number) {
+  return new Date(Date.now() - n * 24 * 60 * 60 * 1000);
+}
+
+function parseAnswers(json: string): Record<string, unknown> {
+  try {
+    const v: unknown = JSON.parse(json);
+    return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
 
 /**
- * Demo of what a partner (agency, city tourist board, hotel chain) gets: anonymous aggregates only.
- * Every number here is computed from consenting users, and groups under MIN_GROUP_SIZE are hidden.
+ * Public anonymous report for partner agencies (no login). Only users with dataConsent are
+ * counted, any group under MIN_GROUP_SIZE is hidden (src/lib/insights.ts), no free text.
  */
 export default async function PartnersPage({ searchParams }: PageProps<"/partners">) {
+  const { t, lang } = await getT();
   const sp = await searchParams;
-  const city = isCity(sp.city) ? sp.city : "Beograd";
+  const city = isCity(sp.city) ? sp.city : CITIES[0];
+  const since = daysAgo(30);
 
-  const [responses, requests, bookings] = await Promise.all([
-    db.surveyResponse.findMany({ where: { city, user: { dataConsent: true } }, select: { surveyId: true, answers: true } }),
-    db.tourRequest.findMany({
-      where: { local: { city }, tourist: { dataConsent: true } },
-      select: { matchScore: true, status: true, experience: { select: { category: true } }, tourist: { select: { country: true } } },
+  const [explorers, tours, bookings, spots, spotsTotal, responses] = await Promise.all([
+    db.user.findMany({
+      where: { role: "EXPLORER", city, dataConsent: true },
+      select: { profile: true, country: true, tripStart: true },
     }),
-    db.agencyBooking.findMany({
-      where: { tour: { agency: { city } }, tourist: { dataConsent: true } },
-      select: { totalPrice: true, groupSize: true, tour: { select: { category: true } }, tourist: { select: { country: true } } },
+    db.tour.findMany({ where: { city }, select: { category: true, views: true, opens: true } }),
+    db.booking.findMany({
+      where: { tour: { city }, status: { not: "REJECTED" }, explorer: { dataConsent: true } },
+      select: { tour: { select: { category: true } } },
+    }),
+    db.hiddenSpot.findMany({
+      where: { city, status: "APPROVED", createdAt: { gte: since }, author: { dataConsent: true } },
+      select: { category: true },
+    }),
+    db.hiddenSpot.count({ where: { city, status: "APPROVED" } }),
+    db.questionnaireResponse.findMany({
+      where: { city, status: "APPROVED", user: { dataConsent: true } },
+      select: { questionnaireId: true, answers: true },
     }),
   ]);
 
-  const surveyStats = SURVEYS.map((s) => ({
-    survey: s,
-    stats: aggregateSurvey(s, responses.filter((r) => r.surveyId === s.id).map((r) => JSON.parse(r.answers) as Record<string, unknown>)),
-    n: responses.filter((r) => r.surveyId === s.id).length,
-  }));
+  const enough = explorers.length >= MIN_GROUP_SIZE;
+  const profiles = explorers.map((e) => parseProfile(e.profile)).filter((p) => p !== null);
+  const interests = DIMENSIONS.map((d) => ({ d, avg: safeAverage(profiles.map((p) => p.interests[d])) }));
+  const countries = safeCounts(explorers.map((e) => e.country?.trim()).filter((c): c is string => !!c));
+  const months = safeCounts(explorers.filter((e) => e.tripStart).map((e) => String(e.tripStart!.getMonth())));
 
-  const interests = safeCounts([
-    ...requests.map((r) => r.experience.category),
-    ...bookings.map((b) => b.tour.category),
-  ]).map((c) => ({ ...c, label: DIMENSION_LABELS[c.label as Dimension] ?? c.label }));
-  const countries = safeCounts([...requests, ...bookings].map((x) => x.tourist.country ?? "nepoznato"));
-  const avgMatch = requests.length >= MIN_GROUP_SIZE ? Math.round(requests.reduce((s, r) => s + r.matchScore, 0) / requests.length) : null;
-  const completedShare =
-    requests.length >= MIN_GROUP_SIZE ? Math.round((requests.filter((r) => r.status === "COMPLETED").length / requests.length) * 100) : null;
-  const avgGroup = bookings.length >= MIN_GROUP_SIZE ? (bookings.reduce((s, b) => s + b.groupSize, 0) / bookings.length).toFixed(1) : null;
+  const guided = DIMENSIONS.map((d) => {
+    const ts = tours.filter((x) => x.category === d);
+    const views = ts.reduce((s, x) => s + x.views, 0);
+    const opens = ts.reduce((s, x) => s + x.opens, 0);
+    const booked = bookings.filter((b) => b.tour.category === d).length;
+    return { d, views, opens, booked, tours: ts.length };
+  }).filter((r) => r.tours > 0);
+
+  const spotsByCat = DIMENSIONS.map((d) => ({ d, n: spots.filter((s) => s.category === d).length })).filter((r) => r.n > 0);
+
+  const questionnaires = QUESTIONNAIRES.map((q) => {
+    const rows = responses.filter((r) => r.questionnaireId === q.id).map((r) => parseAnswers(r.answers));
+    return { q, n: rows.length, stats: aggregateQuestionnaire(q, rows, lang) };
+  }).filter((x) => x.n > 0);
+
+  const hidden = <p className="text-sm text-muted">🔒 {t("partners.hidden", { n: MIN_GROUP_SIZE })}</p>;
+  const catLabel = (d: string) => `${DIMENSION_EMOJI[d as Dimension] ?? ""} ${t(`common.cat.${d}` as TKey)}`;
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <span className="chip">🤝 Za partnere · demo</span>
-        <h1 className="h1">Uvidi o gradu: {city}</h1>
-        <p className="max-w-2xl text-muted">
-          Ono što partneri dobijaju uz pretplatu: znanje lokalaca i ponašanje posetilaca, <b>isključivo zbirno i anonimno</b>.
-        </p>
-        <div className="flex flex-wrap gap-2 pt-2">
-          {CITIES.map((c) => (
-            <Link key={c} href={`/partners?city=${encodeURIComponent(c)}`} className={`rounded-full border px-3 py-1.5 text-sm ${c === city ? "border-ink bg-ink text-white" : "border-line bg-white"}`}>
-              {c}
-            </Link>
-          ))}
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="h1">📊 {t("partners.title")}</h1>
+        <p className="text-muted">{t("partners.subtitle")}</p>
       </div>
 
-      <div className="card grid gap-2 bg-green-50 text-xs text-ok md:grid-cols-4">
-        <span>🔒 samo korisnici koji su dali saglasnost</span>
-        <span>👥 grupe manje od {MIN_GROUP_SIZE} se ne prikazuju</span>
-        <span>🚫 bez imena, kontakata i slobodnog teksta</span>
-        <span>📊 nikad pojedinačni odgovori</span>
+      <div className="card space-y-2 border-sky-200 bg-sky-50">
+        <h2 className="h2">🔒 {t("partners.rulesTitle")}</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          <li>{t("partners.rules.r1")}</li>
+          <li>{t("partners.rules.r2", { n: MIN_GROUP_SIZE })}</li>
+          <li>{t("partners.rules.r3")}</li>
+          <li>{t("partners.rules.r4")}</li>
+        </ul>
       </div>
 
-      <section className="space-y-3">
-        <h2 className="h2">Potražnja na platformi</h2>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Kpi label="Zahtevi lokalcima" value={requests.length >= MIN_GROUP_SIZE ? String(requests.length) : `< ${MIN_GROUP_SIZE}`} />
-          <Kpi label="Prosečan match" value={avgMatch !== null ? `${avgMatch}%` : "—"} />
-          <Kpi label="Održane ture" value={completedShare !== null ? `${completedShare}%` : "—"} />
-          <Kpi label="Prosečna grupa (agencije)" value={avgGroup ?? "—"} />
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Bars title="Šta posetioci traže" rows={interests.map((i) => ({ label: i.label, value: i.count }))} />
-          <Bars title="Odakle dolaze" rows={countries.map((c) => ({ label: c.label, value: c.count }))} />
-        </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="label mb-0 mr-1">{t("partners.cityLabel")}:</span>
+        {CITIES.map((c) => (
+          <Link
+            key={c}
+            href={`/partners?city=${encodeURIComponent(c)}`}
+            className={`rounded-full border px-3 py-1 text-sm ${c === city ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
+          >
+            {c}
+          </Link>
+        ))}
+      </div>
+
+      <p className="text-sm text-muted">{enough ? t("partners.sample", { n: explorers.length }) : t("partners.hidden", { n: MIN_GROUP_SIZE })}</p>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <section className="card space-y-2">
+          <h2 className="h2">{t("partners.interests")}</h2>
+          {!enough || interests.every((i) => i.avg === null)
+            ? hidden
+            : interests
+                .filter((i) => i.avg !== null)
+                .sort((a, b) => b.avg! - a.avg!)
+                .map((i) => (
+                  <div key={i.d} className="space-y-0.5 text-sm">
+                    <div className="flex justify-between">
+                      <span>{catLabel(i.d)}</span>
+                      <b>{i.avg!.toFixed(1)}</b>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-line">
+                      <div className="h-1.5 rounded-full bg-brand" style={{ width: `${(i.avg! / 3) * 100}%` }} />
+                    </div>
+                  </div>
+                ))}
+        </section>
+
+        <section className="card space-y-2">
+          <h2 className="h2">{t("partners.countries")}</h2>
+          {countries.length === 0
+            ? hidden
+            : countries.map((c) => (
+                <div key={c.label} className="flex justify-between text-sm">
+                  <span>{c.label}</span>
+                  <b>{Math.round((c.count / explorers.length) * 100)}%</b>
+                </div>
+              ))}
+        </section>
+
+        <section className="card space-y-2">
+          <h2 className="h2">{t("partners.months")}</h2>
+          {months.length === 0
+            ? hidden
+            : months.map((m) => (
+                <div key={m.label} className="flex justify-between text-sm">
+                  <span>{t(`partners.month.${m.label}` as TKey)}</span>
+                  <b>{m.count}</b>
+                </div>
+              ))}
+        </section>
+      </div>
+
+      <section className="card space-y-3">
+        <h2 className="h2">{t("partners.guidedTitle")}</h2>
+        {guided.length === 0 ? (
+          <p className="text-sm text-muted">{t("partners.noData")}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted">
+                <tr>
+                  <th className="py-1 pr-3">{t("partners.colCategory")}</th>
+                  <th className="py-1 pr-3 text-right">{t("partners.colViews")}</th>
+                  <th className="py-1 pr-3 text-right">{t("partners.colOpens")}</th>
+                  <th className="py-1 pr-3 text-right">{t("partners.colBookings")}</th>
+                  <th className="py-1 text-right">{t("partners.colConversion")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {guided.map((r) => {
+                  const shown = r.booked >= MIN_GROUP_SIZE;
+                  return (
+                    <tr key={r.d}>
+                      <td className="py-1.5 pr-3">{catLabel(r.d)}</td>
+                      <td className="py-1.5 pr-3 text-right">{r.views}</td>
+                      <td className="py-1.5 pr-3 text-right">{r.opens}</td>
+                      <td className="py-1.5 pr-3 text-right">{shown ? r.booked : `< ${MIN_GROUP_SIZE}`}</td>
+                      <td className="py-1.5 text-right">{shown && r.opens > 0 ? `${Math.round((r.booked / r.opens) * 100)}%` : "–"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-xs text-muted">{t("partners.guidedHint")}</p>
       </section>
 
-      {surveyStats.map(({ survey, stats, n }) => (
-        <section key={survey.id} className="space-y-3">
-          <h2 className="h2">{survey.emoji} {survey.title} <span className="text-sm font-normal text-muted">· {n} lokalaca</span></h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {stats.map((s) => <StatCard key={s.question} stat={s} />)}
+      <section className="card space-y-2">
+        <h2 className="h2">{t("partners.spotsTitle")}</h2>
+        {spotsByCat.length === 0 ? (
+          <p className="text-sm text-muted">{t("partners.noData")}</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {spotsByCat.map((s) => (
+              <span key={s.d} className="chip">
+                {catLabel(s.d)} · {s.n}
+              </span>
+            ))}
           </div>
-        </section>
-      ))}
-    </div>
-  );
-}
+        )}
+        <p className="text-xs text-muted">{t("partners.spotsTotal", { n: spotsTotal })}</p>
+      </section>
 
-function Kpi({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="card">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="text-2xl font-bold">{value}</div>
-    </div>
-  );
-}
-
-function Bars({ title, rows }: { title: string; rows: { label: string; value: number }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <div className="card space-y-2">
-      <div className="font-semibold">{title}</div>
-      {rows.length === 0 && <p className="text-xs text-muted">Premalo podataka za prikaz (zaštita privatnosti).</p>}
-      {rows.map((r) => (
-        <div key={r.label} className="text-sm">
-          <div className="flex justify-between"><span>{r.label}</span><span className="text-muted">{r.value}</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full bg-brand" style={{ width: `${(r.value / max) * 100}%` }} /></div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function StatCard({ stat }: { stat: Stat }) {
-  return (
-    <div className="card space-y-2">
-      <div className="text-sm font-semibold">{stat.question}</div>
-      {stat.kind === "hidden" && <p className="text-xs text-muted">🔒 Skriveno: manje od {MIN_GROUP_SIZE} odgovora.</p>}
-      {stat.kind === "scale" && (
-        <div className="flex items-end gap-2">
-          <span className="text-3xl font-bold text-brand">{stat.avg}</span>
-          <span className="pb-1 text-sm text-muted">/ 5 · {stat.n} odgovora</span>
-        </div>
-      )}
-      {stat.kind === "choice" &&
-        stat.shares.filter((s) => s.pct > 0).map((s) => (
-          <div key={s.option} className="text-sm">
-            <div className="flex justify-between"><span>{s.option}</span><span className="text-muted">{s.pct}%</span></div>
-            <div className="h-2 overflow-hidden rounded-full bg-line"><div className="h-full bg-ink" style={{ width: `${s.pct}%` }} /></div>
+      <section className="card space-y-4">
+        <h2 className="h2">{t("partners.questionnairesTitle")}</h2>
+        {questionnaires.length === 0 && <p className="text-sm text-muted">{t("partners.noData")}</p>}
+        {questionnaires.map(({ q, n, stats }) => (
+          <div key={q.id} className="space-y-2 border-b border-line pb-3 last:border-0">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-semibold">
+                {q.emoji} {q.title[lang]}
+              </h3>
+              <span className="text-xs text-muted">{n >= MIN_GROUP_SIZE ? t("partners.responses", { n }) : t("partners.hidden", { n: MIN_GROUP_SIZE })}</span>
+            </div>
+            {n >= MIN_GROUP_SIZE &&
+              stats.map((s) => (
+                <div key={s.question} className="text-sm">
+                  <div className="text-muted">{s.question}</div>
+                  {s.kind === "hidden" && <div className="text-xs text-muted">🔒 {t("partners.hidden", { n: MIN_GROUP_SIZE })}</div>}
+                  {s.kind === "scale" && <b>{t("partners.avgScale", { avg: s.avg.toFixed(1) })}</b>}
+                  {s.kind === "choice" && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {s.shares.map((o) => (
+                        <span key={o.option} className="chip">
+                          {o.option} {o.pct}%
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
           </div>
         ))}
+      </section>
     </div>
   );
 }

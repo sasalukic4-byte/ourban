@@ -8,7 +8,7 @@ import { db } from "./db";
  * Minimal, auditable session handling:
  * - passwords hashed with bcrypt (see actions/auth.ts)
  * - session = signed JWT (HS256) in an httpOnly, sameSite=lax cookie
- * - the JWT holds only the user id and role, never personal data
+ * - the JWT holds only the user id, never personal data
  * - every page/action re-loads the user from the DB and checks the role on the server
  */
 
@@ -23,10 +23,11 @@ function secret() {
   return new TextEncoder().encode(s);
 }
 
-export type Role = "TOURIST" | "LOCAL";
+export const ROLES = ["EXPLORER", "INSIDER", "PRO_GUIDE", "ADMIN"] as const;
+export type Role = (typeof ROLES)[number];
 
-export async function createSession(userId: string, role: Role) {
-  const token = await new SignJWT({ role })
+export async function createSession(userId: string) {
+  const token = await new SignJWT({})
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
@@ -67,13 +68,32 @@ export async function getCurrentUser() {
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 
-export async function requireUser(role?: Role): Promise<CurrentUser> {
+/** Loads the signed-in user or redirects to /login. With roles: redirects other roles to their home. */
+export async function requireUser(...roles: Role[]): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (role && user.role !== role) redirect(homeFor(user.role));
+  if (roles.length > 0 && !roles.includes(user.role as Role)) redirect(homeFor(user.role));
   return user;
 }
 
 export function homeFor(role: string) {
-  return role === "LOCAL" ? "/host" : "/explore";
+  switch (role) {
+    case "INSIDER":
+      return "/insider";
+    case "PRO_GUIDE":
+      return "/pro";
+    case "ADMIN":
+      return "/admin";
+    default:
+      return "/explore";
+  }
+}
+
+/** Where to send a user who just logged in or registered: unfinished onboarding first. */
+export function nextStepFor(user: { role: string; verificationLevel: number; profile: string | null }) {
+  if (user.role === "ADMIN") return "/admin";
+  if (user.verificationLevel < 1) return "/verify";
+  if (user.role === "PRO_GUIDE") return "/pro";
+  if (!user.profile) return "/quiz";
+  return homeFor(user.role);
 }

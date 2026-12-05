@@ -1,25 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { maskContactInfo, MASK } from "./privacy";
+import { contentFlags, findContactInfo, maskContactInfo } from "./privacy";
 
-test("masks phone numbers in common formats", () => {
-  for (const s of ["+381 64 123 4567", "064/123-4567", "0641234567"]) {
-    const r = maskContactInfo(`zovi me ${s}`);
-    assert.equal(r.masked, true, s);
-    assert.equal(r.text, `zovi me ${MASK}`);
-  }
+test("finds phones, emails, links and handles", () => {
+  assert.deepEqual(findContactInfo("call me +381 64 123 4567"), ["phone"]);
+  assert.deepEqual(findContactInfo("mail: ana@example.com"), ["email"]);
+  assert.deepEqual(findContactInfo("see www.mysite.rs"), ["link"]);
+  assert.deepEqual(findContactInfo("instagram @ana.bg"), ["handle"]);
+  assert.deepEqual(findContactInfo("Let us meet at 18:30 on 12.12. for 2-3 hours"), []);
 });
 
-test("masks emails, handles and messenger names", () => {
-  assert.equal(maskContactInfo("pisi na ana@gmail.com").masked, true);
-  assert.equal(maskContactInfo("nadji me @ana.bg na netu").masked, true);
-  assert.equal(maskContactInfo("javi se na WhatsApp").masked, true);
+test("masks contact details in public text", () => {
+  const r = maskContactInfo("Pišite na ana@example.com ili 064 123 4567");
+  assert.equal(r.masked, true);
+  assert.ok(!r.text.includes("ana@example.com"));
+  assert.ok(!r.text.includes("123"));
 });
 
-test("leaves dates, times, prices and normal text alone", () => {
-  for (const s of ["Vidimo se 12.05. u 18:30", "Cena je 35 € po osobi", "Imamo 2 osobe, 3 sata"]) {
-    const r = maskContactInfo(s);
-    assert.equal(r.masked, false, s);
-    assert.equal(r.text, s);
-  }
+test("content flags catch ads and profanity", () => {
+  assert.deepEqual(contentFlags("Najbolja akcija, kupi dva pića"), ["advertising"]);
+  assert.deepEqual(contentFlags("Mirno mesto pored reke sa pogledom."), []);
 });

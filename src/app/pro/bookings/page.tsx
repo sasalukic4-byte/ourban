@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { payoutSchedule } from "@/lib/pass";
+import { POINTS } from "@/lib/rules";
+import { getT } from "@/i18n/server";
+import { formatDate, formatDateTime, formatEur } from "@/i18n/format";
+import { BookingStatusBadge, LevelBadge } from "@/components/ui";
+import { respondBooking } from "../../actions/pro";
+import { agencyOf, LicenseBanner } from "../shared";
+
+function now() {
+  return new Date();
+}
+
+export default async function ProBookingsPage() {
+  const user = await requireUser("PRO_GUIDE");
+  const { t, lang } = await getT();
+  const agency = await agencyOf(user);
+  if (!agency) return <p className="card text-muted">{t("pro.noAgency")}</p>;
+
+  const [bookings, slots] = await Promise.all([
+    db.booking.findMany({
+      where: { tour: { agencyId: agency.id } },
+      orderBy: { createdAt: "desc" },
+      include: {
+        tour: { select: { title: true, durationMinutes: true } },
+        slot: true,
+        // Only what the Pro Guide needs to accept a guest: first name, country, verification level.
+        explorer: { select: { name: true, country: true, verificationLevel: true, avatar: true } },
+      },
+    }),
+    db.tourSlot.findMany({
+      where: { tour: { agencyId: agency.id }, startsAt: { gt: now() } },
+      orderBy: { startsAt: "asc" },
+      take: 12,
+      include: { tour: { select: { title: true } }, bookings: { where: { status: { not: "REJECTED" } }, select: { groupSize: true } } },
+    }),
+  ]);
+  const pending = bookings.filter((b) => b.status === "PENDING");
+  const other = bookings.filter((b) => b.status !== "PENDING");
+
+  const card = (b: (typeof bookings)[number]) => {
+    const net = b.totalPrice - b.commission;
+    return (
+      <div key={b.id} className="card space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="font-semibold">{b.tour.title}</div>
+            <div className="text-sm text-muted">
+              {formatDateTime(b.slot.startsAt, lang)} · {t("pro.bookings.group", { n: b.groupSize })} · {b.code}
+            </div>
+          </div>
+          <BookingStatusBadge status={b.status} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>{b.explorer.avatar} {b.explorer.name}</span>
+          <span className="text-muted">· {b.explorer.country ?? t("pro.bookings.noCountry")}</span>
+          <LevelBadge level={b.explorer.verificationLevel} />
+        </div>
+        {b.referrerId && <p className="chip">🧭 {t("pro.bookings.referral", { n: POINTS.tourReferral })}</p>}
+        <dl className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">
+          <div><dt className="text-xs text-muted">{t("pro.bookings.total")}</dt><dd>{formatEur(b.totalPrice)}</dd></div>
+          <div><dt className="text-xs text-muted">{t("pro.bookings.commission")}</dt><dd>−{formatEur(b.commission)}</dd></div>
+          <div><dt className="text-xs text-muted">{t("pro.bookings.net")}</dt><dd className="font-semibold">{formatEur(net)}</dd></div>
+        </dl>
+        {b.status !== "REJECTED" && (
+          <div className="text-xs text-muted">
+            <span className="font-semibold">{t("pro.bookings.payout")}: </span>
+            {payoutSchedule(b.slot.startsAt, b.tour.durationMinutes, net)
+              .map((p) => t("pro.bookings.payoutLine", { date: formatDate(p.at, lang), amount: formatEur(p.amount) }))
+              .join(" · ")}
+          </div>
+        )}
+        {b.status === "PENDING" && (
+          <div className="flex gap-2">
+            <form action={respondBooking}>
+              <input type="hidden" name="bookingId" value={b.id} />
+              <input type="hidden" name="decision" value="confirm" />
+              <button className="btn-ok">✔ {t("pro.bookings.confirm")}</button>
+            </form>
+            <form action={respondBooking}>
+              <input type="hidden" name="bookingId" value={b.id} />
+              <input type="hidden" name="decision" value="reject" />
+              <button className="btn-ghost">{t("pro.bookings.reject")}</button>
+            </form>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      <Link href="/pro" className="text-sm text-muted underline">{t("common.back")}</Link>
+      <div>
+        <h1 className="h1">{t("pro.bookings.title")}</h1>
+        <p className="text-muted">{t("pro.bookings.subtitle")}</p>
+      </div>
+      <LicenseBanner t={t} status={agency.status} license={agency.licenseNo} />
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="space-y-4 md:col-span-2">
+          <h2 className="h2">{t("pro.bookings.pending")} ({pending.length})</h2>
+          {pending.length === 0 && <p className="card text-sm text-muted">{t("pro.bookings.empty")}</p>}
+          {pending.map(card)}
+          {other.length > 0 && <h2 className="h2 pt-4">{t("pro.bookings.other")}</h2>}
+          {other.map(card)}
+        </div>
+        <aside className="space-y-3">
+          <h2 className="h2">{t("pro.bookings.calendar")}</h2>
+          <div className="card space-y-2 text-sm">
+            {slots.length === 0 && <p className="text-muted">{t("pro.slots.none")}</p>}
+            {slots.map((s) => {
+              const booked = s.bookings.reduce((n, b) => n + b.groupSize, 0);
+              return (
+                <div key={s.id} className="space-y-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="truncate">{s.tour.title}</span>
+                    <span className="shrink-0 text-xs text-muted">{formatDateTime(s.startsAt, lang)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-line">
+                    <div className="h-full bg-brand" style={{ width: `${Math.min(100, (100 * booked) / s.capacity)}%` }} />
+                  </div>
+                  <div className="text-xs text-muted">{t("pro.bookings.freeSeats", { free: s.capacity - booked, cap: s.capacity })}</div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted">{t("pro.bookings.payoutRule")}</p>
+        </aside>
+      </div>
+    </div>
+  );
+}

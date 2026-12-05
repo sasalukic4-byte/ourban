@@ -1,12 +1,11 @@
-// Data model for Lokalac.
-// SQLite keeps the demo zero-setup; switching to PostgreSQL in production is a
+// Data model. SQLite keeps the demo zero-setup; PostgreSQL in production is a
 // one-line change of `provider` below (plus a new DATABASE_URL).
 //
-// Business model reflected here:
-// - Tourists choose: free meetups with LOCALS, or paid tours from VERIFIED AGENCIES.
-// - Locals are not paid in money. They earn POINTS (confirmed tours, tips, city surveys)
-//   and redeem them for VOUCHERS at partner agencies.
-// - Revenue: agency commission, PREMIUM pass, aggregated (anonymous) city insights for partners.
+// Roles (display names live in src/i18n/names.ts, so they can be renamed in one place):
+//   EXPLORER  - tourist. Go Local (free meetups with Insiders) or Guided (paid tours).
+//   INSIDER   - local host. Not paid; earns Insider Points -> levels, vouchers, perks.
+//   PRO_GUIDE - licensed agency / guide. Publishes paid tours in the Guided catalog.
+//   ADMIN     - our team: license approvals, moderation, safety cases.
 
 generator client {
   provider = "prisma-client-js"
@@ -18,199 +17,436 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  /// "TOURIST" | "LOCAL"
-  role         String
-  /// Local: city they live in. Tourist: city they are travelling to.
-  city         String    @default("Beograd")
-  /// Tourist's home country (shown to hosts; no full address is ever stored)
-  country      String?
-  bio          String    @default("")
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  passwordHash        String
+  /// First name only is public; nothing else identifying is shown before a meetup is agreed.
+  name                String
+  /// "EXPLORER" | "INSIDER" | "PRO_GUIDE" | "ADMIN"
+  role                String
+  /// Insider: city they live in. Explorer: city they are travelling to.
+  city                String    @default("Beograd")
+  /// Insider: neighbourhood (for leaderboard and "Top Insider kvarta")
+  neighborhood        String?
+  country             String?
+  /// "F" | "M" | "X" | null. Optional; used only for the "same gender" filter.
+  gender              String?
+  bio                 String    @default("")
   /// Comma-separated language codes, e.g. "sr,en,de"
-  languages    String    @default("")
-  /// JSON interest vector from the quiz (see src/lib/matching.ts). Null until the quiz is done.
-  interests    String?
-  /// Private contact. Revealed to the other side only after a request is accepted.
-  phone        String?
-  /// Identity check. Simulated in the demo; in production done by a KYC provider.
-  verified     Boolean   @default(false)
-  avatar       String    @default("🙂")
-  /// Points balance (locals): confirmed tours, tips, surveys. Spent on vouchers.
-  points       Int       @default(0)
-  /// Premium pass valid until this moment (null = free plan)
-  premiumUntil DateTime?
-  premiumPlan  String?
-  /// Explicit opt-in: anonymous, aggregated use of this user's data in partner insights
-  dataConsent  Boolean   @default(false)
-  createdAt    DateTime  @default(now())
+  languages           String    @default("")
+  /// JSON quiz profile (see src/lib/matching.ts). Null until the quiz is done.
+  profile             String?
+  /// Explorer trip dates (filter: date overlap with Insider availability)
+  tripStart           DateTime?
+  tripEnd             DateTime?
+  /// Insider availability JSON: { days: number[0-6], times: ("morning"|"afternoon"|"evening")[], maxPerWeek }
+  availability        String?
+  /// Private. Visible to the other side only from 2h before to 24h after an agreed meetup.
+  phone               String?
+  /// Trusted person for Safe Meet (SOS / missed end check). Free text, private.
+  trustedContact      String?
+  /// 0 = registered, 1 = email + phone (SMS, simulated), 2 = identity (simulated KYC), 3 = license (Pro Guide, admin)
+  verificationLevel   Int       @default(0)
+  /// Explicit consent for the identity check (biometrics are special-category data). Withdrawing drops level 2.
+  identityConsentAt   DateTime?
+  /// Code of conduct accepted before the first Go Local request
+  conductAcceptedAt   DateTime?
+  foundingInsider     Boolean   @default(false)
+  videoIntroUrl       String?
+  /// Insider: accept Explorers that have no earlier reviews
+  acceptsNewExplorers Boolean   @default(true)
+  /// Insider: may be shown as someone's "twin" in Wrapped
+  allowTwinSuggestion Boolean   @default(true)
+  /// Explorer linked Instagram/LinkedIn (only the fact is shown, never the profile)
+  linkedProfile       Boolean   @default(false)
+  avatar              String    @default("🙂")
+  /// Spendable Insider Points
+  points              Int       @default(0)
+  /// All points ever earned. Levels use this, so spending points never lowers a level.
+  lifetimePoints      Int       @default(0)
+  passUntil           DateTime?
+  passPlan            String?
+  /// Explicit opt-in: anonymous, aggregated use in partner reports
+  dataConsent         Boolean   @default(false)
+  /// Set by 2 independent reports, 3 no-shows in 90 days, or an admin
+  suspendedUntil      DateTime?
+  suspendReason       String?
+  /// App language preference ("sr" | "en")
+  lang                String    @default("sr")
+  createdAt           DateTime  @default(now())
 
-  experiences       Experience[]
-  requestsAsTourist TourRequest[]    @relation("TouristRequests")
-  requestsAsLocal   TourRequest[]    @relation("LocalRequests")
-  messages          Message[]
-  reviewsGiven      Review[]         @relation("ReviewAuthor")
-  reviewsReceived   Review[]         @relation("ReviewTarget")
-  tips              Tip[]
-  agencyBookings    AgencyBooking[]
-  redemptions       Redemption[]
-  surveyResponses   SurveyResponse[]
+  agency              Agency?
+  meetupsAsExplorer   Meetup[]          @relation("ExplorerMeetups")
+  meetupsAsInsider    Meetup[]          @relation("InsiderMeetups")
+  messages            Message[]
+  reviewsGiven        Review[]          @relation("ReviewAuthor")
+  reviewsReceived     Review[]          @relation("ReviewTarget")
+  spots               HiddenSpot[]
+  savedSpots          SavedSpot[]
+  bookings            Booking[]
+  redemptions         Redemption[]
+  questionnaires      QuestionnaireResponse[]
+  ledger              PointsEntry[]
+  reportsMade         Report[]          @relation("Reporter")
+  reportsReceived     Report[]          @relation("Reported")
+  blocksMade          Block[]           @relation("Blocker")
+  blocksReceived      Block[]           @relation("Blocked")
+  reliabilityEvents   ReliabilityEvent[]
+  incidents           SafetyIncident[]
+  recommendations     TourRecommendation[]
+  supportTickets      SupportTicket[]
 }
 
-/// A free experience a local offers (no money changes hands; the local earns points).
-model Experience {
-  id              String   @id @default(cuid())
-  localId         String
-  local           User     @relation(fields: [localId], references: [id], onDelete: Cascade)
-  title           String
-  description     String
-  /// Matches one of the interest dimensions (food, nightlife, history, ...)
-  category        String
-  durationMinutes Int
-  maxGroup        Int      @default(4)
-  /// Neighbourhood only; exact meeting point is shared after acceptance
-  area            String
-  active          Boolean  @default(true)
-  createdAt       DateTime @default(now())
+/// Public meeting places (first meetup must be in public). safeSpot = partner venue whose staff knows the app.
+model PublicPlace {
+  id       String  @id @default(cuid())
+  city     String
+  name     String
+  /// "square" | "cafe" | "landmark" | "partner"
+  kind     String
+  area     String
+  lat      Float
+  lng      Float
+  safeSpot Boolean @default(false)
 
-  requests TourRequest[]
-}
-
-/// Meetup request with a local: PENDING -> ACCEPTED | DECLINED -> COMPLETED (confirmed by the tourist)
-model TourRequest {
-  id           String     @id @default(cuid())
-  touristId    String
-  tourist      User       @relation("TouristRequests", fields: [touristId], references: [id], onDelete: Cascade)
-  localId      String
-  local        User       @relation("LocalRequests", fields: [localId], references: [id], onDelete: Cascade)
-  experienceId String
-  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
-  date         DateTime
-  groupSize    Int
-  note         String     @default("")
-  status       String     @default("PENDING")
-  /// Match score (0-100) at request time, for analytics
-  matchScore   Int        @default(0)
-  /// Points the local received when the tourist confirmed the tour
-  pointsAwarded Int       @default(0)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-
-  messages Message[]
-  review   Review?
-
-  @@index([touristId])
-  @@index([localId])
-}
-
-model Message {
-  id        String      @id @default(cuid())
-  requestId String
-  request   TourRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  senderId  String
-  sender    User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
-  body      String
-  createdAt DateTime    @default(now())
-
-  @@index([requestId])
-}
-
-/// Written by the tourist when confirming a tour happened: one per request, so every review is verified.
-model Review {
-  id        String      @id @default(cuid())
-  requestId String      @unique
-  request   TourRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  authorId  String
-  author    User        @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  targetId  String
-  target    User        @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
-  rating    Int
-  comment   String      @default("")
-  createdAt DateTime    @default(now())
-
-  @@index([targetId])
-}
-
-/// "Hidden gem" a local shares with the community; earns points.
-model Tip {
-  id          String   @id @default(cuid())
-  authorId    String
-  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  city        String
-  title       String
-  description String
-  category    String
-  area        String
-  createdAt   DateTime @default(now())
+  meetups Meetup[]
 
   @@index([city])
 }
 
-/// Tourist agency we checked and signed a partnership with.
+/// Go Local meetup.
+/// PENDING (Explorer asked) -> PROPOSED (Insider proposed time + public place) -> CONFIRMED (Explorer confirmed: the "deal")
+/// -> COMPLETED (both reviewed, or 7 days passed). Side exits: DECLINED, CANCELLED, NO_SHOW.
+model Meetup {
+  id              String       @id @default(cuid())
+  explorerId      String
+  explorer        User         @relation("ExplorerMeetups", fields: [explorerId], references: [id], onDelete: Cascade)
+  insiderId       String
+  insider         User         @relation("InsiderMeetups", fields: [insiderId], references: [id], onDelete: Cascade)
+  /// Date the Explorer suggested
+  requestedDate   DateTime
+  /// Meetup style the Explorer wants (walk, coffee, bar, activity, streetfood)
+  style           String
+  /// Main theme (interest dimension), used for badges (Gurman, Istoričar...)
+  topic           String
+  /// Language they will speak
+  language        String       @default("en")
+  groupSize       Int          @default(1)
+  /// Mandatory 2-3 sentence intro from the Explorer
+  message         String
+  status          String       @default("PENDING")
+  matchScore      Int          @default(0)
+  /// Insider's proposal
+  placeId         String?
+  place           PublicPlace? @relation(fields: [placeId], references: [id])
+  startsAt        DateTime?
+  endsAt          DateTime?
+  /// First response by the Insider (proposal or decline): response-time stats and the +1 bonus
+  respondedAt     DateTime?
+  confirmedAt     DateTime?
+  explorerCheckIn DateTime?
+  insiderCheckIn  DateTime?
+  /// Safe Meet end check: "Is everything OK?" answered by the Explorer
+  endCheckOkAt    DateTime?
+  cancelledById   String?
+  lateCancel      Boolean      @default(false)
+  noShowUserId    String?
+  pointsAwarded   Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  messages  Message[]
+  reviews   Review[]
+  incidents SafetyIncident[]
+  reports   Report[]
+
+  @@index([explorerId])
+  @@index([insiderId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  meetupId  String
+  meetup    Meetup   @relation(fields: [meetupId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+
+  reports Report[]
+
+  @@index([meetupId])
+}
+
+/// Two-sided review, 4 criteria 1-5. Hidden until both sides reviewed or 7 days passed.
+model Review {
+  id            String   @id @default(cuid())
+  meetupId      String
+  meetup        Meetup   @relation(fields: [meetupId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  targetId      String
+  target        User     @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  punctuality   Int
+  communication Int
+  safety        Int
+  profileMatch  Int
+  comment       String   @default("")
+  /// safety < 3 -> sent to the admin queue
+  flagged       Boolean  @default(false)
+  resolvedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  @@unique([meetupId, authorId])
+  @@index([targetId])
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  reporterId String
+  reporter   User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetId   String
+  target     User     @relation("Reported", fields: [targetId], references: [id], onDelete: Cascade)
+  meetupId   String?
+  meetup     Meetup?  @relation(fields: [meetupId], references: [id], onDelete: SetNull)
+  messageId  String?
+  message    Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  reason     String
+  details    String   @default("")
+  /// "OPEN" | "RESOLVED" | "BANNED"
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+
+  @@unique([reporterId, targetId])
+  @@index([targetId])
+}
+
+/// Blocking is instant and mutual (neither side sees or contacts the other).
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+}
+
+/// Late cancellations (<12h) and no-shows. 3 no-shows in 90 days -> 30-day suspension.
+model ReliabilityEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meetupId  String?
+  /// "LATE_CANCEL" | "NO_SHOW"
+  kind      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// SOS, missed end check, unsafe review. Always handled by a human.
+model SafetyIncident {
+  id         String    @id @default(cuid())
+  meetupId   String?
+  meetup     Meetup?   @relation(fields: [meetupId], references: [id], onDelete: SetNull)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "SOS" | "END_CHECK_HELP" | "END_CHECK_MISSED"
+  kind       String
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+/// Hidden spot added by an Insider. Moderated before it is public; points only after approval.
+model HiddenSpot {
+  id           String      @id @default(cuid())
+  authorId     String
+  author       User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  city         String
+  area         String
+  title        String
+  description  String
+  category     String
+  lat          Float
+  lng          Float
+  photo        String      @default("📍")
+  /// "PENDING" | "APPROVED" | "REJECTED"
+  status       String      @default("PENDING")
+  rejectReason String?
+  /// Automatic checks flagged something for the moderator
+  autoFlags    String      @default("")
+  /// +2 bonus already given for 5 saves
+  saveBonusPaid Boolean    @default(false)
+  createdAt    DateTime    @default(now())
+  reviewedAt   DateTime?
+
+  saves SavedSpot[]
+
+  @@index([city, status])
+}
+
+model SavedSpot {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spotId    String
+  spot      HiddenSpot @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([userId, spotId])
+}
+
+/// Insider questionnaire answer (local knowledge). Moderated; points after approval; max 2 per month.
+model QuestionnaireResponse {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionnaireId String
+  city            String
+  /// JSON: question id -> answer
+  answers         String
+  /// "PENDING" | "APPROVED" | "REJECTED"
+  status          String    @default("PENDING")
+  rejectReason    String?
+  points          Int
+  createdAt       DateTime  @default(now())
+  reviewedAt      DateTime?
+
+  @@unique([userId, questionnaireId, city])
+  @@index([city, questionnaireId])
+}
+
+/// Points ledger: every award, with a reason. Monthly leaderboard and audit trail.
+model PointsEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  /// "MEETUP" | "HIGH_RATING" | "FAST_REPLY" | "SPOT" | "SPOT_SAVES" | "QUESTIONNAIRE" | "TOUR_REFERRAL" | "VOUCHER" | "LEADERBOARD"
+  reason    String
+  refId     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Pro Guide business (agency or licensed guide). Owned by a PRO_GUIDE user.
 model Agency {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
+  ownerId        String?   @unique
+  owner          User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   name           String
   city           String
-  logo           String   @default("🏢")
+  logo           String    @default("🏢")
   description    String
-  /// Registration / license number we verified (fictional in the demo)
+  /// License number / APR registration, checked by an admin (level 3)
   licenseNo      String
-  /// What we checked, shown to tourists as the "verified" breakdown
-  checks         String   @default("licenca,osiguranje,recenzije")
-  /// Average rating from external reviews at verification time
-  rating         Float    @default(0)
-  verifiedAt     DateTime @default(now())
-  /// Our commission on bookings (0.12 = 12%)
-  commissionRate Float    @default(0.12)
+  /// "PENDING" | "APPROVED" | "REJECTED"
+  status         String    @default("PENDING")
+  approvedAt     DateTime?
+  /// Average minutes to confirm a booking (badge "Brz odgovor" under 60)
+  avgResponseMin Int       @default(120)
+  commissionRate Float     @default(0.12)
+  createdAt      DateTime  @default(now())
 
-  tours    AgencyTour[]
+  tours    Tour[]
   vouchers Voucher[]
 
   @@index([city])
 }
 
-model AgencyTour {
+model Tour {
   id              String   @id @default(cuid())
   agencyId        String
   agency          Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  city            String
   title           String
   description     String
+  descriptionEn   String   @default("")
+  /// Main category (interest dimension)
   category        String
+  /// JSON interest tags: { food: 0-3, history: 0-3, ... } from the same quiz categories
+  tags            String
   durationMinutes Int
   /// EUR per person
   price           Int
   maxGroup        Int      @default(15)
+  /// Comma-separated language codes
+  languages       String
+  /// Comma-separated emoji "photos" (demo)
+  photos          String   @default("")
+  rating          Float    @default(0)
+  reviewCount     Int      @default(0)
+  /// Catalog impressions and detail opens (Pro Guide dashboard)
+  views           Int      @default(0)
+  opens           Int      @default(0)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
 
-  bookings AgencyBooking[]
+  slots           TourSlot[]
+  bookings        Booking[]
+  recommendations TourRecommendation[]
+
+  @@index([city])
 }
 
-/// Paid booking of an agency tour through our platform (payment simulated in the demo).
-model AgencyBooking {
-  id         String     @id @default(cuid())
-  tourId     String
-  tour       AgencyTour @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  touristId  String
-  tourist    User       @relation(fields: [touristId], references: [id], onDelete: Cascade)
-  date       DateTime
-  groupSize  Int
-  totalPrice Int
+model TourSlot {
+  id       String   @id @default(cuid())
+  tourId   String
+  tour     Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  startsAt DateTime
+  capacity Int
+
+  bookings Booking[]
+
+  @@index([tourId, startsAt])
+}
+
+/// Guided booking. Payment simulated. PENDING (paid, waiting for Pro Guide) -> CONFIRMED | REJECTED (refunded).
+model Booking {
+  id          String   @id @default(cuid())
+  tourId      String
+  tour        Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  slotId      String
+  slot        TourSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  explorerId  String
+  explorer    User     @relation(fields: [explorerId], references: [id], onDelete: Cascade)
+  groupSize   Int
+  totalPrice  Int
   /// Our commission, snapshot at booking time
-  commission Int
-  status     String     @default("CONFIRMED")
-  createdAt  DateTime   @default(now())
+  commission  Int
+  /// City Pass partner discount applied (EUR)
+  discount    Int      @default(0)
+  status      String   @default("PENDING")
+  /// Insider who recommended the tour (+5 points when paid)
+  referrerId  String?
+  code        String   @unique
+  createdAt   DateTime @default(now())
+  respondedAt DateTime?
 
-  @@index([touristId])
+  @@index([explorerId])
 }
 
-/// Travel voucher from a partner agency that locals buy with points.
+/// An Insider recommends a Pro Guide tour (badge "Preporučuju Insideri" at 5+).
+model TourRecommendation {
+  id        String   @id @default(cuid())
+  insiderId String
+  insider   User     @relation(fields: [insiderId], references: [id], onDelete: Cascade)
+  tourId    String
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([insiderId, tourId])
+}
+
+/// Travel voucher from a partner agency, bought with Insider Points.
 model Voucher {
   id          String   @id @default(cuid())
   agencyId    String
   agency      Agency   @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   title       String
-  /// Value in EUR
   value       Int
   pointsCost  Int
   active      Boolean  @default(true)
@@ -219,29 +455,26 @@ model Voucher {
 }
 
 model Redemption {
-  id         String   @id @default(cuid())
-  voucherId  String
-  voucher    Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  code       String   @unique
+  id          String   @id @default(cuid())
+  voucherId   String
+  voucher     Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code        String   @unique
   pointsSpent Int
-  createdAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
 
   @@index([userId])
 }
 
-/// A local's answers to a city survey (structured, so it can be aggregated anonymously).
-model SurveyResponse {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  surveyId  String
-  city      String
-  /// JSON: question id -> answer
-  answers   String
-  createdAt DateTime @default(now())
-
-  @@unique([userId, surveyId, city])
-  @@index([city, surveyId])
+/// Escalations from the AI assistant (reports, SOS, safety). Always a human.
+model SupportTicket {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Question with contact details already masked
+  question   String
+  topic      String
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
 }

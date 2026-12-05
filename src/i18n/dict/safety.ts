@@ -1,0 +1,83 @@
+const sr = {
+  title: "Bezbednost i pravila",
+  subtitle: "Sedam pravila koja važe za sve. Svako ima jasan okidač i posledicu.",
+  rules: {
+    levels: { t: "Nivoi verifikacije", d: "Nivo 1: email i telefon. Nivo 2: dokument i selfi preko servisa za proveru, potreban za svaki zahtev u {goLocal} modu. Nivo 3: licenca {proGuide}a, odobrava admin." },
+    contact: { t: "Kontakt i chat", d: "Pre dogovora se vide samo ime, slika, jezici, interesovanja, nivo i ocene. Chat blokira telefon, email i linkove dok obe strane ne potvrde termin. Telefon se vidi 2 sata pre susreta i sakriva 24 sata posle." },
+    place: { t: "Mesto susreta", d: "Prvi susret je uvek na javnom mestu sa mape (trgovi, kafići, znamenitosti, Safe Spot partneri), između 8 i 23 časa. Privatna adresa nije opcija." },
+    safeMeet: { t: "Safe Meet", d: "Obe strane potvrđuju „Sreli smo se“. SOS dugme zove 192 i obaveštava osobu od poverenja. 30 minuta posle kraja stiže pitanje „Je li sve u redu?“, a bez odgovora za još 30 minuta obaveštavamo osobu od poverenja." },
+    reviews: { t: "Ocene sa obe strane", d: "Ocenjuje samo onaj ko je potvrdio susret. Rok je 7 dana, a ocene se objavljuju istovremeno. Četiri stavke: tačnost, komunikacija, osećaj sigurnosti, poklapanje sa profilom. Sigurnost ispod 3 ide na proveru." },
+    report: { t: "Prijava i blokiranje", d: "Svaki profil i poruka imaju dugme „Prijavi“. Blokiranje je trenutno i obostrano. Dve nezavisne prijave privremeno suspenduju profil do provere. Uznemiravanje ili nasilje znači trajno isključenje." },
+    reliability: { t: "Pouzdanost", d: "Otkazivanje manje od 12 sati pre susreta i nedolazak se beleže. 3 nedolaska za 90 dana znače suspenziju na 30 dana. Na profilu se vidi broj održanih susreta, vreme odgovora i procenat održanih dogovora." },
+  },
+  trustTitle: "Poverenje pre prvih recenzija",
+  trust: {
+    founding: "Founding {insiders}: prve {insider}e tim lično bira posle video razgovora i dobijaju trajnu značku.",
+    video: "Video predstavljanje na profilu {insider}a.",
+    safeSpots: "Safe Spot partneri: kafići gde osoblje zna za aplikaciju, označeni na mapi.",
+    filter: "Filter: samo {insiders} istog pola ili samo Founding {insiders}.",
+    guided: "{guided} ture imaju proverenu licencu od prvog dana, dobra polazna tačka.",
+  },
+  guaranteeTitle: "Garancija",
+  guarantee: "Ako {insider} ne dođe na dogovoren susret, dobijaš besplatan Weekend Pass. Za {guided} ture novac se vraća ako tura ne bude održana.",
+  conductTitle: "Pravila ponašanja",
+  conduct: {
+    respect: "Poštovanje: bez pritiska, uvreda i neprijatnih komentara.",
+    public: "Prvi susret samo na javnom mestu sa mape.",
+    noPressure: "„Ne“ je odgovor. Svako može da prekine susret u bilo kom trenutku.",
+    noMoney: "{insiders} ne naplaćuju susrete. Bez novca i poklona kao uslova.",
+    honest: "Profil i fotografija su tvoji i istiniti.",
+  },
+  conductBreach: "Kršenje pravila znači isključenje.",
+  privacyTitle: "Privatnost",
+  privacy: {
+    min: "Minimizacija: ime, email, telefon (privatno), grad, jezici i odgovori iz upitnika. Bez adrese, datuma rođenja i slike dokumenta.",
+    kyc: "Provera identiteta: kod nas ostaje samo status, datum i ID provere. Pristanak možeš da povučeš.",
+    partners: "Partneri dobijaju samo anonimne zbirne podatke, uz tvoju saglasnost, za grupe od najmanje 20 osoba. Nikad ime, kontakt ili istorija pojedinca.",
+    ai: "AI asistentu se ne šalju lični podaci: samo pitanje i naziv ekrana. Kontakt podaci se automatski sakrivaju.",
+    law: "Okvir: Zakon o zaštiti podataka o ličnosti (Sl. glasnik RS 87/2018) i GDPR. Pre lansiranja: procena uticaja i konsultacija sa pravnikom.",
+  },
+};
+
+const en: typeof sr = {
+  title: "Safety and rules",
+  subtitle: "Seven rules that apply to everyone. Each has a clear trigger and consequence.",
+  rules: {
+    levels: { t: "Verification levels", d: "Level 1: email and phone. Level 2: ID and selfie via a verification provider, required for every {goLocal} request. Level 3: {proGuide} license, approved by an admin." },
+    contact: { t: "Contact and chat", d: "Before a meetup is agreed you only see first name, photo, languages, interests, level and reviews. Chat blocks phone numbers, emails and links until both confirm the slot. The phone becomes visible 2 hours before and is hidden 24 hours after." },
+    place: { t: "Meeting place", d: "The first meetup is always in a public place from the map (squares, cafés, landmarks, Safe Spot partners), between 8:00 and 23:00. A private address is not an option." },
+    safeMeet: { t: "Safe Meet", d: "Both confirm \"We met\". The SOS button calls 192 and notifies your trusted contact. 30 minutes after the end we ask \"Is everything OK?\"; with no answer for 30 more minutes we notify your trusted contact." },
+    reviews: { t: "Two-sided reviews", d: "Only people who confirmed the meetup can review. The window is 7 days and reviews are published at the same time. Four criteria: punctuality, communication, feeling safe, matched the profile. Safety below 3 is sent for review." },
+    report: { t: "Report and block", d: "Every profile and message has a \"Report\" button. Blocking is instant and mutual. Two independent reports suspend a profile until reviewed. Harassment or violence means a permanent ban." },
+    reliability: { t: "Reliability", d: "Cancellations less than 12 hours before and no-shows are recorded. 3 no-shows in 90 days mean a 30-day suspension. Profiles show held meetups, response time and the share of agreed meetups that happened." },
+  },
+  trustTitle: "Trust before the first reviews",
+  trust: {
+    founding: "Founding {insiders}: the team hand-picks the first {insiders} after a video call; they keep a permanent badge.",
+    video: "Video intro on {insider} profiles.",
+    safeSpots: "Safe Spot partners: cafés whose staff know the app, marked on the map.",
+    filter: "Filter: only {insiders} of the same gender, or only Founding {insiders}.",
+    guided: "{guided} tours have a verified license from day one, a good place to start.",
+  },
+  guaranteeTitle: "Guarantee",
+  guarantee: "If an {insider} doesn't show up to an agreed meetup, you get a free Weekend Pass. For {guided} tours you get a refund if the tour doesn't happen.",
+  conductTitle: "Code of conduct",
+  conduct: {
+    respect: "Respect: no pressure, insults or uncomfortable comments.",
+    public: "First meetup only in a public place from the map.",
+    noPressure: "\"No\" is an answer. Anyone can end a meetup at any time.",
+    noMoney: "{insiders} don't charge for meetups. No money or gifts as a condition.",
+    honest: "Your profile and photo are yours and truthful.",
+  },
+  conductBreach: "Breaking the rules means removal from the platform.",
+  privacyTitle: "Privacy",
+  privacy: {
+    min: "Minimisation: first name, email, phone (private), city, languages and quiz answers. No address, date of birth or ID images.",
+    kyc: "Identity check: we keep only the status, date and check ID. You can withdraw consent.",
+    partners: "Partners only get anonymous aggregates, with your consent, for groups of at least 20 people. Never a name, contact or individual history.",
+    ai: "The AI assistant never receives personal data: only the question and the screen name. Contact details are masked automatically.",
+    law: "Framework: Serbian Personal Data Protection Act (Official Gazette 87/2018) and GDPR. Before launch: impact assessment and legal review.",
+  },
+};
+
+export default { sr, en };

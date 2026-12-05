@@ -1,38 +1,68 @@
 ﻿import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { Languages, VerifiedBadge } from "@/components/ui";
-import { simulateVerification } from "../actions/host";
+import { getT } from "@/i18n/server";
+import { FoundingBadge, Languages, LevelBadge } from "@/components/ui";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
   const user = await requireUser();
+  const { t } = await getT();
+  const canMeet = user.role === "EXPLORER" || user.role === "INSIDER";
+
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <div className="card flex items-center gap-4">
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="card flex flex-wrap items-center gap-4">
         <span className="text-5xl">{user.avatar}</span>
-        <div className="flex-1">
+        <div className="flex-1 space-y-1">
           <h1 className="h2">{user.name}</h1>
-          <div className="text-sm text-muted">{user.role === "LOCAL" ? "Lokalac" : "Turista"} · 📍 {user.city} · {user.email}</div>
-          <VerifiedBadge verified={user.verified} /> <Languages value={user.languages} />
+          <div className="text-sm text-muted">
+            {t(`common.roles.${user.role as "EXPLORER"}`)} · 📍 {user.city}
+            {user.neighborhood ? `, ${user.neighborhood}` : ""} · {user.email}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <LevelBadge level={user.verificationLevel} />
+            {user.foundingInsider && <FoundingBadge short />}
+            <Languages value={user.languages} />
+          </div>
         </div>
-        {user.role === "LOCAL" && <div className="text-right"><div className="text-xs text-muted">bodovi</div><div className="text-2xl font-bold text-brand">{user.points}</div></div>}
-      </div>
-
-      <ProfileForm bio={user.bio} phone={user.phone ?? ""} dataConsent={user.dataConsent} />
-
-      <div className="card flex flex-wrap gap-3">
-        <Link href="/quiz" className="btn-ghost">🎲 Ponovi igru interesovanja</Link>
-        {!user.verified && (
-          <form action={simulateVerification}><button className="btn-ok">Verifikuj identitet (demo)</button></form>
+        {user.role === "INSIDER" && (
+          <div className="text-right">
+            <div className="text-xs text-muted">{t("common.nav.points")}</div>
+            <div className="text-2xl font-bold text-brand">{user.points}</div>
+          </div>
         )}
       </div>
 
+      <ProfileForm
+        role={user.role}
+        values={{
+          bio: user.bio,
+          phone: user.phone ?? "",
+          trustedContact: user.trustedContact ?? "",
+          gender: user.gender ?? "",
+          videoIntroUrl: user.videoIntroUrl ?? "",
+          dataConsent: user.dataConsent,
+          acceptsNewExplorers: user.acceptsNewExplorers,
+          allowTwinSuggestion: user.allowTwinSuggestion,
+          linkedProfile: user.linkedProfile,
+        }}
+      />
+
+      <div className="card space-y-2">
+        <h2 className="font-semibold">{t("profile.links")}</h2>
+        <div className="flex flex-wrap gap-2">
+          {canMeet && <Link href="/quiz" className="btn-ghost">{t("profile.retake")}</Link>}
+          {canMeet && user.profile && <Link href="/wrapped" className="btn-ghost">{t("profile.wrapped")}</Link>}
+          <Link href="/verify" className="btn-ghost">{t("profile.verification")}</Link>
+        </div>
+      </div>
+
       <div className="card space-y-1 text-xs text-muted">
-        <p className="font-semibold text-ink">Tvoji podaci</p>
-        <p>Javno: ime, avatar, opis, jezici, interesovanja (samo kao % poklapanja), ocene.</p>
-        <p>Privatno: email i telefon. Vidi ih samo lokalac/gost sa kojim imaš prihvaćen zahtev.</p>
-        <p>Zbirna analitika za partnere: samo uz tvoju saglasnost, anonimno, u grupama od najmanje 3 osobe.</p>
-        <p>Ne prikupljamo: adresu, datum rođenja, dokumenta. Lozinka se čuva samo kao bcrypt heš.</p>
+        <p className="font-semibold text-ink">{t("profile.dataTitle")}</p>
+        <p>{t("profile.dataPublic")}</p>
+        <p>{t("profile.dataPrivate")}</p>
+        <p>{t("profile.dataPartners")}</p>
+        <p>{t("profile.dataNot")}</p>
       </div>
     </div>
   );

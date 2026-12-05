@@ -1,0 +1,167 @@
+import Link from "next/link";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { DIMENSIONS, DIMENSION_EMOJI, parseProfile, parseTags, tourMatch } from "@/lib/matching";
+import { hasPass } from "@/lib/pass";
+import { POINTS } from "@/lib/rules";
+import { getT } from "@/i18n/server";
+import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
+import { CategoryChip, ForYouBadge, Languages, Stars } from "@/components/ui";
+import { recommendTour } from "../../actions/guided";
+import { BookingForm } from "./booking-form";
+
+function now() {
+  return new Date();
+}
+
+export default async function TourPage({ params, searchParams }: PageProps<"/guided/[id]">) {
+  const user = await requireUser("EXPLORER", "INSIDER");
+  const { t, lang } = await getT();
+  const { id } = await params;
+  const sp = await searchParams;
+  const ref = typeof sp.ref === "string" ? sp.ref : undefined;
+
+  const tour = await db.tour.findUnique({
+    where: { id },
+    include: {
+      agency: { select: { name: true, logo: true, status: true, licenseNo: true, description: true } },
+      slots: {
+        where: { startsAt: { gt: now() } },
+        orderBy: { startsAt: "asc" },
+        include: { bookings: { where: { status: { not: "REJECTED" } }, select: { groupSize: true } } },
+      },
+      _count: { select: { recommendations: true } },
+    },
+  });
+  if (!tour || !tour.active || tour.agency.status !== "APPROVED") notFound();
+
+  after(async () => {
+    await db.tour.update({ where: { id: tour.id }, data: { opens: { increment: 1 } } });
+  });
+
+  const slots = tour.slots
+    .map((s) => ({ id: s.id, startsAt: s.startsAt, free: s.capacity - s.bookings.reduce((n, b) => n + b.groupSize, 0) }))
+    .filter((s) => s.free > 0);
+  const tags = parseTags(tour.tags);
+  const match = tourMatch(parseProfile(user.profile), tour.tags);
+  const description = lang === "en" && tour.descriptionEn ? tour.descriptionEn : tour.description;
+
+  let refInsider: { name: string } | null = null;
+  if (ref && user.role === "EXPLORER") {
+    refInsider = await db.user.findFirst({ where: { id: ref, role: "INSIDER" }, select: { name: true } });
+  }
+  const recommended =
+    user.role === "INSIDER" &&
+    (await db.tourRecommendation.count({ where: { insiderId: user.id, tourId: tour.id } })) > 0;
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
+
+  return (
+    <div className="space-y-6">
+      <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="space-y-4 md:col-span-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="h1">{tour.title}</h1>
+            <ForYouBadge pct={match} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
+            <CategoryChip category={tour.category} />
+            <span>⏱ {formatDuration(tour.durationMinutes, lang)}</span>
+            <Stars avg={tour.rating} count={tour.reviewCount} />
+            <span>{t("guided.detail.maxGroup", { n: tour.maxGroup })}</span>
+          </div>
+          {refInsider && <p className="chip">🧭 {t("guided.detail.refNote")}</p>}
+
+          <div className="flex gap-2">
+            {(tour.photos ? tour.photos.split(",") : [tour.agency.logo]).map((p, i) => (
+              <div key={i} className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-soft text-4xl">{p}</div>
+            ))}
+          </div>
+
+          <div className="card space-y-2">
+            <p className="whitespace-pre-line text-sm leading-relaxed">{description}</p>
+          </div>
+
+          <div className="card space-y-2">
+            <h2 className="font-semibold">{t("guided.detail.tags")}</h2>
+            <div className="flex flex-wrap gap-2">
+              {DIMENSIONS.filter((d) => tags[d] > 0).map((d) => (
+                <span key={d} className="chip">
+                  {DIMENSION_EMOJI[d]} {t(`common.cat.${d}`)} {"●".repeat(tags[d])}
+                </span>
+              ))}
+            </div>
+            <div className="text-sm">
+              <span className="font-semibold">{t("guided.detail.languages")}: </span>
+              <Languages value={tour.languages} />
+            </div>
+          </div>
+
+          <div className="card flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-green-50 text-2xl">{tour.agency.logo}</div>
+            <div className="space-y-1">
+              <div className="text-xs text-muted">{t("guided.detail.by")}</div>
+              <div className="font-semibold">{tour.agency.name}</div>
+              <div className="text-xs font-medium text-ok">
+                ✔ {t("common.badge.licensed")} · {tour.agency.licenseNo} · {t("guided.detail.licensedNote")}
+              </div>
+              {tour.agency.description && <p className="text-sm text-muted">{tour.agency.description}</p>}
+            </div>
+          </div>
+        </div>
+
+        <aside className="space-y-4">
+          <div className="card space-y-3">
+            <div className="text-2xl font-bold">
+              {formatEur(tour.price)}
+              <span className="text-sm font-normal text-muted">{t("common.perPerson")}</span>
+            </div>
+            <h2 className="font-semibold">{t("guided.detail.slots")}</h2>
+            <ul className="space-y-1 text-sm">
+              {slots.slice(0, 6).map((s) => (
+                <li key={s.id} className="flex justify-between gap-2">
+                  <span>{formatDateTime(s.startsAt, lang)}</span>
+                  <span className="text-muted">{t("guided.detail.seatsFree", { n: s.free })}</span>
+                </li>
+              ))}
+              {slots.length === 0 && <li className="text-muted">{t("guided.noSlots")}</li>}
+            </ul>
+          </div>
+
+          {user.role === "EXPLORER" ? (
+            <BookingForm
+              tourId={tour.id}
+              price={tour.price}
+              maxGroup={tour.maxGroup}
+              withPass={hasPass(user)}
+              refId={refInsider ? ref : undefined}
+              slots={slots.map((s) => ({ id: s.id, label: formatDateTime(s.startsAt, lang), free: s.free }))}
+            />
+          ) : (
+            <div className="card space-y-3">
+              <h2 className="font-semibold">{t("guided.recommend.title")}</h2>
+              <p className="text-xs text-muted">{t("guided.recommendations", { n: tour._count.recommendations })}</p>
+              {recommended ? (
+                <>
+                  <p className="text-sm text-ok">{t("guided.recommend.done")}</p>
+                  <p className="text-xs text-muted">{t("guided.recommend.shareLink", { n: POINTS.tourReferral })}</p>
+                  <input readOnly className="input text-xs" value={`${origin}/guided/${tour.id}?ref=${user.id}`} />
+                </>
+              ) : (
+                <form action={recommendTour}>
+                  <input type="hidden" name="tourId" value={tour.id} />
+                  <button className="btn-primary w-full">👍 {t("guided.recommend.button")}</button>
+                </form>
+              )}
+            </div>
+          )}
+          <p className="text-xs text-muted">🛡️ {t("guided.detail.guarantee")}</p>
+        </aside>
+      </div>
+    </div>
+  );
+}

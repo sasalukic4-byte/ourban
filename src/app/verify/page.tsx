@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { requireUser, nextStepFor } from "@/lib/auth";
+import { getT } from "@/i18n/server";
+import { LevelBadge, Notice } from "@/components/ui";
+import { withdrawIdentity } from "../actions/profile";
+import { PhoneForm, IdentityForm } from "./forms";
+
+function safeNext(v: string | string[] | undefined) {
+  return typeof v === "string" && v.startsWith("/") && !v.startsWith("//") ? v : "";
+}
+
+export default async function VerifyPage({ searchParams }: PageProps<"/verify">) {
+  const user = await requireUser();
+  const { t } = await getT();
+  const next = safeNext((await searchParams).next);
+  const level = user.verificationLevel;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div>
+        <h1 className="h1">{t("verify.title")}</h1>
+        <p className="text-muted">{t("verify.subtitle")}</p>
+      </div>
+
+      <div className="card space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="font-semibold">{t("verify.current")}</span>
+          <LevelBadge level={level} />
+        </div>
+        <ol className="space-y-1 text-sm">
+          {(["l1", "l2", "l3"] as const).map((k, i) => (
+            <li key={k} className={level >= i + 1 ? "text-ok" : "text-muted"}>
+              {level >= i + 1 ? "✔" : "○"} <b>{i + 1}.</b> {t(`verify.${k}`)}
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {level < 1 && <PhoneForm defaultPhone={user.phone ?? ""} />}
+
+      {level >= 1 && level < 2 && (user.role === "EXPLORER" || user.role === "INSIDER") && <IdentityForm next={next} />}
+
+      {level >= 2 && user.role !== "PRO_GUIDE" && (
+        <div className="space-y-3">
+          <Notice tone="ok">{t("verify.done")}</Notice>
+          <div className="flex flex-wrap gap-3">
+            <Link href={next || nextStepFor(user)} className="btn-primary">{t("verify.continue")} →</Link>
+            <form action={withdrawIdentity}>
+              <button className="btn-ghost text-red-700">{t("verify.withdraw")}</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {user.role === "PRO_GUIDE" && level >= 1 && (
+        <div className="card space-y-2">
+          <h2 className="h2">{t("verify.proTitle")}</h2>
+          <p className="text-sm text-muted">{t("verify.proText")}</p>
+          <Link href="/pro" className="btn-primary">{t("verify.continue")} →</Link>
+        </div>
+      )}
+    </div>
+  );
+}

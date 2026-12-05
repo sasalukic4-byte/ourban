@@ -1,349 +1,644 @@
 /**
- * Demo data: locals in three cities, verified partner agencies with tours and vouchers,
- * city survey answers, demo tourists and finished meetups with reviews.
- * All accounts use the password "demo1234". Agencies and license numbers are fictional.
+ * Demo data for all three sides (Explorer, Insider, Pro Guide) plus an admin.
+ * Insiders get a history of held meetups with two-sided reviews, so levels,
+ * badges, reliability stats and the monthly leaderboard have something to show.
+ * All accounts use the password "demo1234". Businesses and license numbers are fictional.
  * Run with: npm run db:seed  (it wipes the database first)
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { agencyQuote, POINTS } from "../src/lib/pricing";
-import type { InterestVector } from "../src/lib/matching";
+import type { Interests, Profile, MeetupStyle, GroupSize } from "../src/lib/matching";
+import { bookingQuote } from "../src/lib/pass";
 
 const db = new PrismaClient();
 const PASSWORD = "demo1234";
-const DAY = 86400000;
+const H = 3600_000;
+const DAY = 24 * H;
+const now = new Date();
 
-const v = (p: Partial<InterestVector>): InterestVector => ({
-  food: 0, nightlife: 0, history: 0, nature: 0, art: 0, active: 0, slow: 0, budget: 0, ...p,
-});
+function at(daysFromNow: number, hour: number, minute = 0) {
+  const d = new Date(now.getTime() + daysFromNow * DAY);
+  d.setHours(hour, minute, 0, 0);
+  return d;
+}
 
-type Exp = { title: string; description: string; category: keyof InterestVector; durationMinutes: number; maxGroup: number; area: string };
-type HostSeed = {
-  email: string; name: string; avatar: string; city: string; bio: string; languages: string;
-  verified: boolean; phone: string; interests: InterestVector; experiences: Exp[];
+function prof(
+  i: Partial<Interests>,
+  s: { tempo?: number; timeOfDay?: number; budget?: number; classicHidden?: number; spontaneity?: number; styles: MeetupStyle[]; group?: GroupSize },
+): string {
+  const interests: Interests = { food: 0, nightlife: 0, history: 0, art: 0, nature: 0, sport: 0, shopping: 0, hidden: 0, ...i };
+  const p: Profile = {
+    interests,
+    tempo: s.tempo ?? 3,
+    timeOfDay: s.timeOfDay ?? 3,
+    budget: s.budget ?? 2,
+    classicHidden: s.classicHidden ?? 3,
+    spontaneity: s.spontaneity ?? 3,
+    styles: s.styles,
+    group: s.group ?? "solo",
+  };
+  return JSON.stringify(p);
+}
+
+const avail = (days: number[], times: string[], maxPerWeek = 3) => JSON.stringify({ days, times, maxPerWeek });
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+type InsiderSeed = {
+  email: string;
+  name: string;
+  avatar: string;
+  city: string;
+  neighborhood: string;
+  gender: string;
+  bio: string;
+  languages: string;
+  level: number;
+  founding?: boolean;
+  acceptsNew?: boolean;
+  video?: string;
+  phone: string;
+  profile: string;
+  availability: string;
+  /** points earned before the demo history (older than 90 days) */
+  pastPoints: number;
 };
 
-const HOSTS: HostSeed[] = [
+const INSIDERS: InsiderSeed[] = [
   // ---- Beograd ----
   {
-    email: "marko@demo.rs", name: "Marko", avatar: "🧔", city: "Beograd", verified: true, phone: "+381 64 111 2233",
+    email: "marko@demo.rs", name: "Marko", avatar: "🧔", city: "Beograd", neighborhood: "Dorćol", gender: "M", level: 2, founding: true,
     bio: "Rođen na Dorćolu, kuvar po zanimanju. Znam gde se jede najbolja sarma i koja kafana ima pravu tamburu.",
-    languages: "sr,en,de", interests: v({ food: 9, slow: 4, budget: 3, history: 2 }),
-    experiences: [
-      { title: "Kafanska tura po Skadarliji i Dorćolu", description: "Tri kafane, tri priče: rakija, ajvar i sarma, uz istoriju boemskog Beograda.", category: "food", durationMinutes: 180, maxGroup: 4, area: "Dorćol" },
-      { title: "Pijaca i burek u zoru", description: "Zeleni venac u 7h, najbolja pekara u gradu i kafa sa prodavcima.", category: "budget", durationMinutes: 120, maxGroup: 3, area: "Zeleni venac" },
-    ],
+    languages: "sr,en,de", phone: "+381 64 111 2233", video: "https://example.com/video/marko",
+    profile: prof({ food: 3, nightlife: 2, history: 2, hidden: 2, shopping: 1 }, { tempo: 2, timeOfDay: 4, budget: 2, classicHidden: 4, spontaneity: 3, styles: ["streetfood", "walk", "bar"], group: "pair" }),
+    availability: avail(ALL_DAYS, ["afternoon", "evening"], 4), pastPoints: 40,
   },
   {
-    email: "jelena@demo.rs", name: "Jelena", avatar: "👩‍🎨", city: "Beograd", verified: true, phone: "+381 63 222 3344",
+    email: "jelena@demo.rs", name: "Jelena", avatar: "👩‍🎨", city: "Beograd", neighborhood: "Savamala", gender: "F", level: 2, founding: true,
     bio: "Istoričarka umetnosti. Vodim kroz murale Savamale i dvorišta koja ne piše nijedan vodič.",
-    languages: "sr,en,fr", interests: v({ art: 9, history: 5, slow: 3, nightlife: 2 }),
-    experiences: [
-      { title: "Street art Savamale", description: "Murali, skrivena dvorišta i ateljei mladih umetnika. Završavamo u galeriji-kafiću.", category: "art", durationMinutes: 150, maxGroup: 6, area: "Savamala" },
-    ],
+    languages: "sr,en,fr", phone: "+381 63 222 3344", video: "https://example.com/video/jelena",
+    profile: prof({ art: 3, history: 3, hidden: 2, food: 1 }, { tempo: 2, timeOfDay: 3, budget: 1, classicHidden: 4, spontaneity: 2, styles: ["walk", "coffee"], group: "solo" }),
+    availability: avail(ALL_DAYS, ["morning", "afternoon"], 3), pastPoints: 130,
   },
   {
-    email: "stefan@demo.rs", name: "Stefan", avatar: "🎧", city: "Beograd", verified: true, phone: "+381 65 333 4455",
+    email: "stefan@demo.rs", name: "Stefan", avatar: "🎧", city: "Beograd", neighborhood: "Savamala", gender: "M", level: 2,
     bio: "DJ i barmen. Ako želiš da vidiš Beograd posle ponoći kao lokalac, a ne kao turista, ja sam tvoj čovek.",
-    languages: "sr,en,ru", interests: v({ nightlife: 9, active: 4, budget: 3, food: 2 }),
-    experiences: [
-      { title: "Noć po beogradskim splavovima", description: "Od klupske scene u Cetinjskoj do splavova na Savi.", category: "nightlife", durationMinutes: 300, maxGroup: 5, area: "Cetinjska / Savski kej" },
-    ],
+    languages: "sr,en,ru", phone: "+381 65 333 4455",
+    profile: prof({ nightlife: 3, food: 2, hidden: 2, sport: 1 }, { tempo: 4, timeOfDay: 5, budget: 2, classicHidden: 5, spontaneity: 5, styles: ["bar", "streetfood"], group: "group" }),
+    availability: avail([4, 5, 6], ["evening"], 2), pastPoints: 10,
   },
   {
-    email: "milica@demo.rs", name: "Milica", avatar: "☕", city: "Beograd", verified: true, phone: "+381 60 666 7788",
+    email: "milica@demo.rs", name: "Milica", avatar: "☕", city: "Beograd", neighborhood: "Vračar", gender: "F", level: 2, acceptsNew: false,
     bio: "Pišem o kafićima i knjižarama. Spora šetnja, dobra kafa i razgovor o životu u Beogradu.",
-    languages: "sr,en,es", interests: v({ slow: 9, art: 4, food: 4, history: 2 }),
-    experiences: [
-      { title: "Kafe i knjižare Vračara", description: "Četiri omiljena kafića, dve antikvarnice i Hram Svetog Save za kraj.", category: "slow", durationMinutes: 150, maxGroup: 4, area: "Vračar" },
-    ],
+    languages: "sr,en,es", phone: "+381 60 666 7788",
+    profile: prof({ art: 2, food: 2, shopping: 2, history: 1 }, { tempo: 1, timeOfDay: 2, budget: 2, classicHidden: 3, spontaneity: 2, styles: ["coffee", "walk"], group: "solo" }),
+    availability: avail([1, 2, 3, 6], ["morning", "afternoon"], 2), pastPoints: 0,
+  },
+  {
+    email: "petar@demo.rs", name: "Petar", avatar: "🚣", city: "Beograd", neighborhood: "Ada Ciganlija", gender: "M", level: 1,
+    bio: "Veslač sa Ade. Kajak, bicikl i najbolji roštilj na Savi. (Još nije prošao proveru identiteta.)",
+    languages: "sr,en", phone: "+381 64 999 0000",
+    profile: prof({ sport: 3, nature: 3, food: 1 }, { tempo: 5, timeOfDay: 2, budget: 1, styles: ["activity"], group: "group" }),
+    availability: avail(ALL_DAYS, ["morning"], 3), pastPoints: 0,
   },
   // ---- Novi Sad ----
   {
-    email: "ana@demo.rs", name: "Ana", avatar: "🚴‍♀️", city: "Novi Sad", verified: true, phone: "+381 62 444 5566",
+    email: "ana@demo.rs", name: "Ana", avatar: "🚴‍♀️", city: "Novi Sad", neighborhood: "Štrand", gender: "F", level: 2, founding: true,
     bio: "Biciklistkinja. Pokazaću ti Novi Sad sa Dunava: Štrand, Ribarac i put do Sremskih Karlovaca.",
-    languages: "sr,en,it", interests: v({ nature: 9, active: 7, slow: 2, budget: 2 }),
-    experiences: [
-      { title: "Biciklom od Štranda do Karlovaca", description: "25 km uz Dunav, vinarija u Karlovcima i riblja čorba na povratku.", category: "nature", durationMinutes: 240, maxGroup: 6, area: "Štrand" },
-    ],
+    languages: "sr,en,it", phone: "+381 62 444 5566",
+    profile: prof({ nature: 3, sport: 3, food: 1, hidden: 2 }, { tempo: 5, timeOfDay: 2, budget: 1, classicHidden: 4, spontaneity: 4, styles: ["activity", "walk"], group: "group" }),
+    availability: avail(ALL_DAYS, ["morning", "afternoon"], 4), pastPoints: 30,
   },
   {
-    email: "teodora@demo.rs", name: "Teodora", avatar: "🎭", city: "Novi Sad", verified: true, phone: "+381 63 888 9900",
+    email: "teodora@demo.rs", name: "Teodora", avatar: "🎭", city: "Novi Sad", neighborhood: "Stari grad", gender: "F", level: 2,
     bio: "Glumica u Srpskom narodnom pozorištu. Pozorišta, džez i noćni Novi Sad sa malo više kulture.",
-    languages: "sr,en,de", interests: v({ art: 7, nightlife: 6, food: 3, history: 2 }),
-    experiences: [
-      { title: "Pozorište i džez veče", description: "Predstava sa titlovima na engleskom, pa džez klub u Laze Telečkog.", category: "art", durationMinutes: 240, maxGroup: 4, area: "Centar" },
-    ],
+    languages: "sr,en,de", phone: "+381 63 888 9900",
+    profile: prof({ art: 3, nightlife: 3, food: 1, history: 1 }, { tempo: 3, timeOfDay: 5, budget: 2, classicHidden: 3, spontaneity: 3, styles: ["bar", "walk"], group: "pair" }),
+    availability: avail([3, 4, 5, 6], ["evening"], 2), pastPoints: 0,
   },
   {
-    email: "vuk@demo.rs", name: "Vuk", avatar: "🏰", city: "Novi Sad", verified: false, phone: "+381 64 121 3434",
+    email: "vuk@demo.rs", name: "Vuk", avatar: "🏰", city: "Novi Sad", neighborhood: "Petrovaradin", gender: "M", level: 1,
     bio: "Student arhitekture. Petrovaradinska tvrđava i podzemni hodnici su moj drugi dom.",
-    languages: "sr,en", interests: v({ history: 8, art: 4, active: 3, budget: 4 }),
-    experiences: [
-      { title: "Podzemni hodnici Petrovaradina", description: "Sat na kuli, lavirinti ispod tvrđave i najlepši pogled na Dunav.", category: "history", durationMinutes: 150, maxGroup: 6, area: "Petrovaradin" },
-    ],
+    languages: "sr,en", phone: "+381 64 121 3434",
+    profile: prof({ history: 3, art: 2, hidden: 3 }, { tempo: 3, timeOfDay: 3, budget: 1, classicHidden: 5, spontaneity: 4, styles: ["walk"], group: "group" }),
+    availability: avail(ALL_DAYS, ["afternoon"], 3), pastPoints: 0,
   },
   // ---- Niš ----
   {
-    email: "nikola@demo.rs", name: "Nikola", avatar: "📜", city: "Niš", verified: true, phone: "+381 61 555 6677",
+    email: "nikola@demo.rs", name: "Nikola", avatar: "📜", city: "Niš", neighborhood: "Tvrđava", gender: "M", level: 2, founding: true,
     bio: "Istoričar. Niš je grad Konstantina Velikog. Pokazaću ti Medijanu, Ćele kulu i tvrđavu.",
-    languages: "sr,en", interests: v({ history: 9, slow: 3, art: 3, budget: 4 }),
-    experiences: [
-      { title: "Od Medijane do Ćele kule", description: "2000 godina Niša kroz priče koje se ne uče u školi.", category: "history", durationMinutes: 180, maxGroup: 8, area: "Tvrđava" },
-    ],
+    languages: "sr,en", phone: "+381 61 555 6677",
+    profile: prof({ history: 3, art: 1, food: 1, hidden: 1 }, { tempo: 2, timeOfDay: 2, budget: 1, classicHidden: 2, spontaneity: 2, styles: ["walk", "coffee"], group: "group" }),
+    availability: avail(ALL_DAYS, ["morning", "afternoon"], 4), pastPoints: 30,
   },
   {
-    email: "luka@demo.rs", name: "Luka", avatar: "🏀", city: "Niš", verified: true, phone: "+381 64 777 8899",
+    email: "luka@demo.rs", name: "Luka", avatar: "🏀", city: "Niš", neighborhood: "Medijana", gender: "M", level: 2,
     bio: "Košarkaški trener. Basket, šetnja uz Nišavu, a posle toga pravi niški burek i pljeskavica.",
-    languages: "sr,en,tr", interests: v({ active: 9, food: 4, nightlife: 3, budget: 4 }),
-    experiences: [
-      { title: "Aktivni Niš: basket, Nišava i pljeskavica", description: "Pickup basket, trčanje uz reku i ručak u Kazandžijskom sokačetu.", category: "active", durationMinutes: 180, maxGroup: 6, area: "Kej Nišave" },
-    ],
+    languages: "sr,en,tr", phone: "+381 64 777 8899",
+    profile: prof({ sport: 3, food: 2, nightlife: 1, nature: 1 }, { tempo: 5, timeOfDay: 3, budget: 1, styles: ["activity", "streetfood"], group: "group" }),
+    availability: avail([1, 3, 5, 6], ["afternoon"], 2), pastPoints: 0,
   },
   {
-    email: "jovana@demo.rs", name: "Jovana", avatar: "🌶️", city: "Niš", verified: true, phone: "+381 65 343 5656",
+    email: "jovana@demo.rs", name: "Jovana", avatar: "🌶️", city: "Niš", neighborhood: "Kopitareva", gender: "F", level: 2,
     bio: "Food blogerka. Južnjačka kuhinja, kafanska muzika i Kazandžijsko sokače do kasno u noć.",
-    languages: "sr,en,ru", interests: v({ food: 8, nightlife: 5, budget: 4, slow: 2 }),
-    experiences: [
-      { title: "Ukusi juga: Kazandžijsko sokače", description: "Burek, ajvar, pečenje i rakija uz priče o niškoj kafanskoj tradiciji.", category: "food", durationMinutes: 180, maxGroup: 5, area: "Kazandžijsko sokače" },
-    ],
+    languages: "sr,en,ru", phone: "+381 65 343 5656",
+    profile: prof({ food: 3, nightlife: 2, shopping: 1, hidden: 1 }, { tempo: 3, timeOfDay: 4, budget: 1, classicHidden: 3, spontaneity: 3, styles: ["streetfood", "bar"], group: "pair" }),
+    availability: avail(ALL_DAYS, ["afternoon", "evening"], 3), pastPoints: 20,
   },
 ];
 
-const AGENCIES = [
-  {
-    name: "Beogradske priče Travel", city: "Beograd", logo: "🏛️", licenseNo: "OTP 101/2024", rating: 4.8, commissionRate: 0.12,
-    checks: "licenca,osiguranje,recenzije,licencirani vodiči",
-    description: "Licencirani vodiči i klasične ture po Beogradu: Kalemegdan, Zemun, Dedinje i krstarenja.",
-    tours: [
-      { title: "Kalemegdan i Knez Mihailova", description: "Klasična tura sa licenciranim vodičem kroz tvrđavu i centar grada.", category: "history", durationMinutes: 150, price: 15 },
-      { title: "Zalazak sunca: krstarenje Savom i Dunavom", description: "Dva sata brodom uz piće dobrodošlice i pogled na ušće.", category: "nature", durationMinutes: 120, price: 25 },
-    ],
-    vouchers: [
-      { title: "Vaučer 20 € za bilo koju turu", value: 20, pointsCost: 200 },
-      { title: "Krstarenje za dvoje", value: 50, pointsCost: 450 },
-    ],
-  },
-  {
-    name: "Dunav Explorer", city: "Beograd", logo: "⛵", licenseNo: "OTP 233/2023", rating: 4.6, commissionRate: 0.1,
-    checks: "licenca,osiguranje,recenzije",
-    description: "Izleti iz Beograda: Đerdap, Smederevo, Fruška gora i vinarije.",
-    tours: [
-      { title: "Celodnevni izlet na Đerdap", description: "Lepenski vir, Golubačka tvrđava i vožnja brodom kroz klisuru.", category: "nature", durationMinutes: 720, price: 65 },
-    ],
-    vouchers: [{ title: "50% popusta na izlet na Đerdap", value: 32, pointsCost: 300 }],
-  },
-  {
-    name: "Petrovaradin Tours", city: "Novi Sad", logo: "🏰", licenseNo: "OTP 054/2024", rating: 4.7, commissionRate: 0.12,
-    checks: "licenca,osiguranje,recenzije",
-    description: "Novi Sad, Petrovaradin, Fruškogorski manastiri i Sremski Karlovci.",
-    tours: [
-      { title: "Fruškogorski manastiri i vinarija", description: "Tri manastira i degustacija vina u Sremskim Karlovcima.", category: "history", durationMinutes: 420, price: 45 },
-      { title: "Novi Sad u jednom danu", description: "Centar, Dunavski park, Petrovaradinska tvrđava i podzemni hodnici.", category: "art", durationMinutes: 240, price: 20 },
-    ],
-    vouchers: [{ title: "Vaučer 25 € za ture po Vojvodini", value: 25, pointsCost: 250 }],
-  },
-  {
-    name: "Niš Heritage Travel", city: "Niš", logo: "⚔️", licenseNo: "OTP 078/2024", rating: 4.5, commissionRate: 0.12,
-    checks: "licenca,osiguranje,recenzije",
-    description: "Rimski Niš, Sićevačka klisura i Soko Banja.",
-    tours: [
-      { title: "Rimski Niš: Medijana i tvrđava", description: "Konstantinov grad sa licenciranim vodičem i ulaznicama.", category: "history", durationMinutes: 180, price: 18 },
-      { title: "Sićevačka klisura i Soko Banja", description: "Celodnevni izlet u prirodu sa ručkom.", category: "nature", durationMinutes: 600, price: 40 },
-    ],
-    vouchers: [{ title: "Vaučer 15 € za ture po jugu Srbije", value: 15, pointsCost: 150 }],
-  },
-];
-
-const TIPS = [
-  { author: "marko@demo.rs", city: "Beograd", title: "Pekara bez imena u Dobračinoj", description: "Radi od 5h, burek sa sirom je bolji nego u bilo kojoj poznatoj pekari. Nema natpis, traži red ljudi.", category: "food", area: "Dorćol" },
-  { author: "jelena@demo.rs", city: "Beograd", title: "Kosančićev venac pred zalazak", description: "Kaldrma, pogled na Savu i najmirnije mesto u centru.", category: "history", area: "Kosančićev venac" },
-  { author: "ana@demo.rs", city: "Novi Sad", title: "Ribarac umesto Štranda", description: "Leti je Štrand pun, a Ribarac ima mir, senku i riblje restorane na vodi.", category: "nature", area: "Ribarsko ostrvo" },
-  { author: "vuk@demo.rs", city: "Novi Sad", title: "Pogled sa Ludvigovog bastiona", description: "Malo ko zna za ovaj deo tvrđave. Najbolji pogled na grad, bez gužve.", category: "history", area: "Petrovaradin" },
-  { author: "jovana@demo.rs", city: "Niš", title: "Pljeskavica kod Kalče", description: "Mala radnja iza tržnog centra, radi do 2h. Lokalci tvrde da je to najbolja u gradu.", category: "food", area: "Centar" },
-];
-
-// Structured survey answers (all hosts consented). Enough per city to pass the k-anonymity threshold.
-const SURVEY_ANSWERS: Record<string, { visitors: Record<string, string | number>; season: Record<string, string | number> }[]> = {
+const PLACES: Record<string, { name: string; kind: string; area: string; lat: number; lng: number; safeSpot?: boolean }[]> = {
   Beograd: [
-    { visitors: { safety: 4, transport: 3, dinner: "20–40 €", missed: "lokalnu hranu" }, season: { bestSeason: "proleće", welcome: 5, problem: "prevoz", events: "muzički festivali" } },
-    { visitors: { safety: 4, transport: 2, dinner: "20–40 €", missed: "umetnost i kulturu" }, season: { bestSeason: "jesen", welcome: 4, problem: "manjak informacija", events: "kulturni događaji" } },
-    { visitors: { safety: 5, transport: 3, dinner: "do 20 €", missed: "noćni život" }, season: { bestSeason: "leto", welcome: 5, problem: "prevoz", events: "muzički festivali" } },
-    { visitors: { safety: 4, transport: 3, dinner: "20–40 €", missed: "lokalnu hranu" }, season: { bestSeason: "proleće", welcome: 4, problem: "jezička barijera", events: "gastro događaji" } },
+    { name: "Trg Republike (spomenik)", kind: "square", area: "Stari grad", lat: 44.8163, lng: 20.4601 },
+    { name: "Kalemegdan, ulaz kod Zoo vrta", kind: "landmark", area: "Stari grad", lat: 44.8247, lng: 20.4515 },
+    { name: "Kafe Supermarket Dorćol", kind: "partner", area: "Dorćol", lat: 44.8225, lng: 20.4632, safeSpot: true },
+    { name: "Kafeterija Magazin 1907", kind: "partner", area: "Stari grad", lat: 44.8151, lng: 20.4579, safeSpot: true },
+    { name: "Hram Svetog Save (plato)", kind: "landmark", area: "Vračar", lat: 44.7981, lng: 20.4689 },
+    { name: "Zemunski kej, Gardoš", kind: "landmark", area: "Zemun", lat: 44.8464, lng: 20.4097 },
+    { name: "Bistro Mikser, Savamala", kind: "cafe", area: "Savamala", lat: 44.8118, lng: 20.4508 },
   ],
   "Novi Sad": [
-    { visitors: { safety: 5, transport: 4, dinner: "20–40 €", missed: "prirodu" }, season: { bestSeason: "leto", welcome: 5, problem: "manjak informacija", events: "muzički festivali" } },
-    { visitors: { safety: 5, transport: 4, dinner: "do 20 €", missed: "istoriju" }, season: { bestSeason: "leto", welcome: 4, problem: "prevoz", events: "muzički festivali" } },
-    { visitors: { safety: 4, transport: 3, dinner: "20–40 €", missed: "umetnost i kulturu" }, season: { bestSeason: "proleće", welcome: 5, problem: "manjak informacija", events: "kulturni događaji" } },
+    { name: "Trg slobode", kind: "square", area: "Stari grad", lat: 45.2551, lng: 19.8452 },
+    { name: "Sat na Petrovaradinskoj tvrđavi", kind: "landmark", area: "Petrovaradin", lat: 45.2522, lng: 19.8628 },
+    { name: "Kafe Loft, Laze Telečkog", kind: "partner", area: "Stari grad", lat: 45.2569, lng: 19.8436, safeSpot: true },
+    { name: "Štrand, glavni ulaz", kind: "landmark", area: "Štrand", lat: 45.2452, lng: 19.8530 },
+    { name: "Dunavski park", kind: "square", area: "Stari grad", lat: 45.2554, lng: 19.8505 },
   ],
   Niš: [
-    { visitors: { safety: 4, transport: 3, dinner: "do 20 €", missed: "istoriju" }, season: { bestSeason: "jesen", welcome: 5, problem: "manjak informacija", events: "gastro događaji" } },
-    { visitors: { safety: 4, transport: 3, dinner: "do 20 €", missed: "lokalnu hranu" }, season: { bestSeason: "leto", welcome: 5, problem: "jezička barijera", events: "muzički festivali" } },
-    { visitors: { safety: 5, transport: 4, dinner: "do 20 €", missed: "lokalnu hranu" }, season: { bestSeason: "jesen", welcome: 5, problem: "manjak informacija", events: "gastro događaji" } },
+    { name: "Trg kralja Milana", kind: "square", area: "Centar", lat: 43.3209, lng: 21.8954 },
+    { name: "Niška tvrđava, Stambol kapija", kind: "landmark", area: "Tvrđava", lat: 43.3236, lng: 21.8955 },
+    { name: "Kafe Kazandžijsko sokače", kind: "partner", area: "Centar", lat: 43.3196, lng: 21.8968, safeSpot: true },
+    { name: "Kej Nišave kod mosta", kind: "landmark", area: "Centar", lat: 43.3222, lng: 21.8990 },
   ],
 };
 
-async function main() {
-  console.log("Wiping database…");
+type TourSeed = {
+  title: string; description: string; descriptionEn: string; category: string; tags: Partial<Interests>;
+  durationMinutes: number; price: number; maxGroup: number; languages: string; photos: string;
+  rating: number; reviewCount: number; views: number; opens: number; slotHours: number[];
+};
+
+type AgencySeed = {
+  owner: string; ownerName: string; name: string; city: string; logo: string; licenseNo: string; status: string;
+  avgResponseMin: number; commissionRate: number; description: string; tours: TourSeed[];
+  vouchers: { title: string; value: number; pointsCost: number }[];
+};
+
+const AGENCIES: AgencySeed[] = [
+  {
+    owner: "beogradske@demo.rs", ownerName: "Beogradske priče", name: "Beogradske priče Travel", city: "Beograd", logo: "🏛️",
+    licenseNo: "OTP 101/2024", status: "APPROVED", avgResponseMin: 35, commissionRate: 0.12,
+    description: "Licencirani vodiči i klasične ture po Beogradu: Kalemegdan, Zemun, Dedinje i krstarenja.",
+    tours: [
+      {
+        title: "Kalemegdan i Knez Mihailova", category: "history", tags: { history: 3, art: 1 }, durationMinutes: 150, price: 15, maxGroup: 15,
+        description: "Klasična tura sa licenciranim vodičem kroz Beogradsku tvrđavu, Pobednika i Knez Mihailovu. Saznaćeš zašto je grad rušen 44 puta i gde se kriju rimski bunari. Ulaznice za Rimski bunar su uključene.",
+        descriptionEn: "Classic walk with a licensed guide through Belgrade Fortress and Knez Mihailova street. Includes the Roman Well entrance.",
+        languages: "sr,en,de", photos: "🏰,🗿,🌇,🚶", rating: 4.8, reviewCount: 214, views: 820, opens: 240, slotHours: [10, 16],
+      },
+      {
+        title: "Zalazak sunca: krstarenje Savom i Dunavom", category: "nature", tags: { nature: 3, nightlife: 1 }, durationMinutes: 120, price: 25, maxGroup: 30,
+        description: "Dva sata brodom uz piće dobrodošlice i pogled na ušće, Kalemegdan i Zemun.",
+        descriptionEn: "",
+        languages: "sr,en", photos: "⛴️,🌅", rating: 4.6, reviewCount: 98, views: 640, opens: 150, slotHours: [18],
+      },
+      {
+        title: "Gastro šetnja: od pijace do kafane", category: "food", tags: { food: 3, history: 1, shopping: 2 }, durationMinutes: 210, price: 39, maxGroup: 10,
+        description: "Kalenić pijaca, degustacija sireva i kajmaka, burek u pravoj pekari i ručak u kafani starijoj od sto godina. Vodič je licencirani sommelier i zna priču iza svakog jela. Uključeno šest degustacija i jedno piće.",
+        descriptionEn: "Kalenić market, cheese and kajmak tasting, real burek and lunch in a century-old kafana. Six tastings and a drink included.",
+        languages: "sr,en,de,fr", photos: "🧀,🥐,🍷,🥘", rating: 4.9, reviewCount: 156, views: 590, opens: 230, slotHours: [11],
+      },
+    ],
+    vouchers: [
+      { title: "Vaučer 20 € za bilo koju turu", value: 20, pointsCost: 30 },
+      { title: "Krstarenje za dvoje", value: 50, pointsCost: 70 },
+    ],
+  },
+  {
+    owner: "dunav@demo.rs", ownerName: "Dunav Explorer", name: "Dunav Explorer", city: "Beograd", logo: "⛵",
+    licenseNo: "OTP 233/2023", status: "APPROVED", avgResponseMin: 180, commissionRate: 0.1,
+    description: "Izleti iz Beograda: Đerdap, Smederevo, Fruška gora i vinarije.",
+    tours: [
+      {
+        title: "Celodnevni izlet na Đerdap", category: "nature", tags: { nature: 3, history: 2 }, durationMinutes: 720, price: 65, maxGroup: 20,
+        description: "Lepenski vir, Golubačka tvrđava i vožnja brodom kroz najveću klisuru u Evropi. Polazak iz centra Beograda u 7h, povratak oko 19h. Uključen prevoz, vodič i ulaznice.",
+        descriptionEn: "Lepenski Vir, Golubac fortress and a boat ride through Europe's largest gorge. Transport, guide and tickets included.",
+        languages: "sr,en", photos: "🏞️,🏰,🚤", rating: 4.7, reviewCount: 61, views: 410, opens: 120, slotHours: [7],
+      },
+      {
+        title: "Fruška gora: vino i manastiri (2 dana)", category: "nature", tags: { nature: 2, food: 2, history: 2 }, durationMinutes: 2 * 1440, price: 149, maxGroup: 12,
+        description: "Dva dana po Fruškoj gori: tri manastira, dve vinarije sa degustacijom, noćenje u etno kući i šetnja do Stražilova.",
+        descriptionEn: "Two days on Fruška Gora: monasteries, wineries with tastings, a night in an ethno house.",
+        languages: "sr,en", photos: "🍇,⛪,🌲", rating: 4.5, reviewCount: 22, views: 210, opens: 70, slotHours: [8],
+      },
+    ],
+    vouchers: [{ title: "50% popusta na izlet na Đerdap", value: 32, pointsCost: 45 }],
+  },
+  {
+    owner: "petrovaradin@demo.rs", ownerName: "Petrovaradin Tours", name: "Petrovaradin Tours", city: "Novi Sad", logo: "🏰",
+    licenseNo: "OTP 054/2024", status: "APPROVED", avgResponseMin: 50, commissionRate: 0.12,
+    description: "Novi Sad, Petrovaradin, fruškogorski manastiri i Sremski Karlovci.",
+    tours: [
+      {
+        title: "Novi Sad u jednom danu", category: "history", tags: { history: 3, art: 2, hidden: 1 }, durationMinutes: 240, price: 20, maxGroup: 15,
+        description: "Centar, Dunavski park, Petrovaradinska tvrđava i podzemni hodnici sa licenciranim vodičem. Završetak uz pogled na Dunav sa sata koji ide unazad.",
+        descriptionEn: "Old town, Danube park, Petrovaradin fortress and its underground tunnels with a licensed guide.",
+        languages: "sr,en,de", photos: "🏰,🕰️,🌉", rating: 4.7, reviewCount: 88, views: 380, opens: 130, slotHours: [10],
+      },
+      {
+        title: "Sremski Karlovci i degustacija bermeta", category: "food", tags: { food: 3, history: 2 }, durationMinutes: 300, price: 35, maxGroup: 12,
+        description: "Barokni Karlovci, Stražilovo i degustacija bermeta u porodičnoj vinariji.",
+        descriptionEn: "Baroque Sremski Karlovci and a bermet wine tasting at a family winery.",
+        languages: "sr,en", photos: "🍷,⛪", rating: 4.6, reviewCount: 40, views: 260, opens: 90, slotHours: [13],
+      },
+    ],
+    vouchers: [{ title: "Vaučer 25 € za ture po Vojvodini", value: 25, pointsCost: 40 }],
+  },
+  {
+    owner: "nisheritage@demo.rs", ownerName: "Niš Heritage", name: "Niš Heritage Travel", city: "Niš", logo: "⚔️",
+    licenseNo: "OTP 078/2024", status: "APPROVED", avgResponseMin: 90, commissionRate: 0.12,
+    description: "Rimski Niš, Sićevačka klisura i Soko Banja.",
+    tours: [
+      {
+        title: "Rimski Niš: Medijana i tvrđava", category: "history", tags: { history: 3, art: 1 }, durationMinutes: 180, price: 18, maxGroup: 15,
+        description: "Konstantinov grad sa licenciranim vodičem: Medijana, tvrđava i Ćele kula, sa ulaznicama.",
+        descriptionEn: "Constantine's city with a licensed guide: Mediana, the fortress and Skull Tower, tickets included.",
+        languages: "sr,en", photos: "🏛️,💀", rating: 4.5, reviewCount: 35, views: 190, opens: 60, slotHours: [10],
+      },
+    ],
+    vouchers: [{ title: "Vaučer 15 € za ture po jugu Srbije", value: 15, pointsCost: 25 }],
+  },
+  {
+    owner: "savawalks@demo.rs", ownerName: "Sava Walks", name: "Sava Walks (licencirani vodič)", city: "Beograd", logo: "🚶",
+    licenseNo: "LV 3312/2025", status: "PENDING", avgResponseMin: 120, commissionRate: 0.12,
+    description: "Samostalna licencirana vodičica: Zemun i Gardoš na tri jezika. Čeka odobrenje licence.",
+    tours: [
+      {
+        title: "Zemun i Gardoš", category: "history", tags: { history: 2, nature: 1, food: 1 }, durationMinutes: 150, price: 12, maxGroup: 10,
+        description: "Šetnja kroz stari Zemun, kula Sibinjanin Janka i riba na keju.",
+        descriptionEn: "", languages: "sr,en,it", photos: "🗼", rating: 0, reviewCount: 0, views: 0, opens: 0, slotHours: [15],
+      },
+    ],
+    vouchers: [],
+  },
+];
+
+const SPOTS = [
+  { author: "marko@demo.rs", city: "Beograd", area: "Dorćol", title: "Pekara bez imena u Dobračinoj", category: "food", photo: "🥐", lat: 44.8234, lng: 20.4640, saves: 7,
+    description: "Radi od pet ujutru i nema natpis, samo red ljudi ispred. Burek sa sirom je bolji nego u bilo kojoj poznatoj pekari." },
+  { author: "jelena@demo.rs", city: "Beograd", area: "Stari grad", title: "Kosančićev venac pred zalazak", category: "history", photo: "🌇", lat: 44.8172, lng: 20.4522, saves: 4,
+    description: "Kaldrma, pogled na Savu i najmirnije mesto u centru. Dođi pola sata pre zalaska i sedi na zidić kod Narodne biblioteke." },
+  { author: "jelena@demo.rs", city: "Beograd", area: "Savamala", title: "Dvorište sa muralima u Karađorđevoj", category: "art", photo: "🎨", lat: 44.8109, lng: 20.4502, saves: 3,
+    description: "Iza neupadljive kapije krije se dvorište oslikano od zemlje do krova. Kapija je otvorena radnim danima do 18h." },
+  { author: "stefan@demo.rs", city: "Beograd", area: "Savamala", title: "Splav bez reklame na Savi", category: "nightlife", photo: "🎶", lat: 44.8075, lng: 20.4440, saves: 5,
+    description: "Mali splav gde dolaze lokalni DJ-evi utorkom. Nema ga na mapama, traži zeleno svetlo na keju posle Brankovog mosta." },
+  { author: "marko@demo.rs", city: "Beograd", area: "Zemun", title: "Riblja čorba kod ribara na keju", category: "food", photo: "🐟", lat: 44.8440, lng: 20.4120, saves: 2,
+    description: "Ribari kuvaju čorbu u kotliću vikendom od podneva. Plati koliko misliš da vredi, a priča o Dunavu je besplatna." },
+  { author: "ana@demo.rs", city: "Novi Sad", area: "Štrand", title: "Ribarac umesto Štranda", category: "nature", photo: "🌿", lat: 45.2390, lng: 19.8600, saves: 3,
+    description: "Leti je Štrand pun, a Ribarac ima mir, senku i riblje restorane na vodi. Do njega se stiže biciklom za deset minuta." },
+  { author: "jovana@demo.rs", city: "Niš", area: "Centar", title: "Pljeskavica kod Kalče", category: "food", photo: "🍔", lat: 43.3180, lng: 21.8930, saves: 6,
+    description: "Mala radnja iza tržnog centra radi do dva posle ponoći. Lokalci tvrde da je to najbolja pljeskavica u gradu." },
+  { author: "nikola@demo.rs", city: "Niš", area: "Tvrđava", title: "Tajni ulaz u tvrđavu sa Nišave", category: "history", photo: "🏰", lat: 43.3245, lng: 21.8940, saves: 2,
+    description: "Uska kapija sa strane reke vodi direktno do hamama. Turisti uvek ulaze na Stambol kapiju i propuste ovaj deo." },
+];
+
+const PENDING_SPOTS = [
+  { author: "milica@demo.rs", city: "Beograd", area: "Vračar", title: "Antikvarnica sa kafom u Njegoševoj", category: "shopping", photo: "📚", lat: 44.8030, lng: 20.4720, autoFlags: "",
+    description: "Antikvarnica u kojoj možeš da popiješ kafu između polica. Vlasnik preporučuje knjige o Beogradu na pet jezika." },
+  { author: "stefan@demo.rs", city: "Beograd", area: "Savamala", title: "Klub sa najjeftinijim pićem", category: "nightlife", photo: "🍹", lat: 44.8090, lng: 20.4470, autoFlags: "advertising,contact",
+    description: "Najbolja akcija u gradu, kupi dva pića a treće dobijaš. Piši mi na instagram @stefan.bg za listu. Radi do jutra." },
+];
+
+const COUNTRIES = ["Turska", "Nemačka", "Kina", "Velika Britanija", "SAD", "BiH", "Italija", "Francuska"];
+
+async function wipe() {
+  // Order matters only for readability; relations cascade.
+  await db.supportTicket.deleteMany();
   await db.redemption.deleteMany();
   await db.voucher.deleteMany();
-  await db.agencyBooking.deleteMany();
-  await db.agencyTour.deleteMany();
+  await db.tourRecommendation.deleteMany();
+  await db.booking.deleteMany();
+  await db.tourSlot.deleteMany();
+  await db.tour.deleteMany();
   await db.agency.deleteMany();
-  await db.surveyResponse.deleteMany();
+  await db.pointsEntry.deleteMany();
+  await db.questionnaireResponse.deleteMany();
+  await db.savedSpot.deleteMany();
+  await db.hiddenSpot.deleteMany();
+  await db.safetyIncident.deleteMany();
+  await db.reliabilityEvent.deleteMany();
+  await db.block.deleteMany();
+  await db.report.deleteMany();
   await db.review.deleteMany();
   await db.message.deleteMany();
-  await db.tourRequest.deleteMany();
-  await db.tip.deleteMany();
-  await db.experience.deleteMany();
+  await db.meetup.deleteMany();
+  await db.publicPlace.deleteMany();
   await db.user.deleteMany();
+}
 
+async function main() {
+  console.log("Wiping database…");
+  await wipe();
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
 
-  // ---- Locals ----
-  const hosts: Record<string, { id: string; city: string; experienceIds: string[] }> = {};
-  for (const h of HOSTS) {
-    const user = await db.user.create({
-      data: {
-        email: h.email, name: h.name, avatar: h.avatar, city: h.city, bio: h.bio, languages: h.languages,
-        verified: h.verified, phone: h.phone, role: "LOCAL", passwordHash, dataConsent: true,
-        interests: JSON.stringify(h.interests),
-        experiences: { create: h.experiences },
-      },
-      include: { experiences: true },
-    });
-    hosts[h.email] = { id: user.id, city: h.city, experienceIds: user.experiences.map((e) => e.id) };
+  // ---- Admin ----
+  await db.user.create({
+    data: { email: "admin@demo.rs", name: "Tim moderacije", role: "ADMIN", city: "Beograd", passwordHash, verificationLevel: 2, avatar: "🛡️" },
+  });
+
+  // ---- Public places ----
+  const places: Record<string, { id: string; name: string }[]> = {};
+  for (const [city, list] of Object.entries(PLACES)) {
+    places[city] = [];
+    for (const p of list) places[city].push(await db.publicPlace.create({ data: { city, ...p, safeSpot: !!p.safeSpot } }));
   }
 
-  // ---- Agencies ----
-  const agencyTours: Record<string, { id: string; price: number; rate: number }[]> = {};
+  // ---- Insiders ----
+  const insiders: Record<string, { id: string; city: string }> = {};
+  for (const s of INSIDERS) {
+    const u = await db.user.create({
+      data: {
+        email: s.email, name: s.name, role: "INSIDER", city: s.city, passwordHash, neighborhood: s.neighborhood, gender: s.gender,
+        bio: s.bio, languages: s.languages, profile: s.profile, availability: s.availability, phone: s.phone, avatar: s.avatar,
+        verificationLevel: s.level, identityConsentAt: s.level >= 2 ? new Date(now.getTime() - 120 * DAY) : null,
+        foundingInsider: !!s.founding, acceptsNewExplorers: s.acceptsNew ?? true, videoIntroUrl: s.video ?? null,
+        trustedContact: "Sestra, +381 6x xxx xxxx", dataConsent: true, createdAt: new Date(now.getTime() - 200 * DAY),
+      },
+    });
+    insiders[s.email] = { id: u.id, city: s.city };
+    if (s.pastPoints > 0) {
+      await db.pointsEntry.create({ data: { userId: u.id, amount: s.pastPoints, reason: "HISTORY", createdAt: new Date(now.getTime() - 150 * DAY) } });
+    }
+  }
+
+  // ---- Past guests (history for reviews, badges, reliability) ----
+  const guests: string[] = [];
+  for (let i = 1; i <= 6; i++) {
+    const g = await db.user.create({
+      data: {
+        email: `guest${i}@demo.com`, name: ["Lena", "Kerem", "Wei", "James", "Sofia", "Luca"][i - 1], role: "EXPLORER", city: "Beograd",
+        country: ["Nemačka", "Turska", "Kina", "Velika Britanija", "Španija", "Italija"][i - 1], passwordHash,
+        languages: ["de,en", "tr,en", "zh,en", "en", "es,en", "it,en,fr"][i - 1],
+        profile: prof({ food: 2, history: 2, art: 1, nightlife: 1 }, { styles: ["walk", "coffee"] }),
+        verificationLevel: 2, identityConsentAt: new Date(now.getTime() - 90 * DAY), conductAcceptedAt: new Date(now.getTime() - 90 * DAY),
+        avatar: ["👩", "🧑", "👨", "🧑‍🦰", "👩‍🦱", "🧔‍♂️"][i - 1], dataConsent: true,
+      },
+    });
+    guests.push(g.id);
+  }
+
+  /** Completed meetup with two published reviews, ledger entries for the Insider. */
+  async function heldMeetup(insiderEmail: string, guestIdx: number, daysAgo: number, hour: number, topic: string, language: string, ratingE: number[], ratingI: number[], responseMin: number) {
+    const ins = insiders[insiderEmail];
+    const startsAt = at(-daysAgo, hour);
+    const endsAt = new Date(startsAt.getTime() + 2.5 * H);
+    const createdAt = new Date(startsAt.getTime() - 3 * DAY);
+    const place = places[ins.city][guestIdx % places[ins.city].length];
+    const avgE = ratingE.reduce((a, b) => a + b, 0) / 4;
+    const points = 10 + (avgE >= 4.5 ? 2 : 0) + (responseMin < 120 ? 1 : 0);
+    const m = await db.meetup.create({
+      data: {
+        explorerId: guests[guestIdx], insiderId: ins.id, requestedDate: startsAt, style: "walk", topic, language, groupSize: 1,
+        message: "Zdravo! Prvi put sam u gradu i volim da upoznam lokalnu kuhinju i priče. Biće mi drago da se vidimo.",
+        status: "COMPLETED", matchScore: 70 + ((guestIdx * 7) % 25), placeId: place.id, startsAt, endsAt,
+        respondedAt: new Date(createdAt.getTime() + responseMin * 60_000), confirmedAt: new Date(createdAt.getTime() + DAY),
+        explorerCheckIn: startsAt, insiderCheckIn: startsAt, endCheckOkAt: endsAt, pointsAwarded: points, createdAt,
+      },
+    });
+    const [p1, c1, s1, m1] = ratingE;
+    const [p2, c2, s2, m2] = ratingI;
+    await db.review.create({ data: { meetupId: m.id, authorId: guests[guestIdx], targetId: ins.id, punctuality: p1, communication: c1, safety: s1, profileMatch: m1, flagged: s1 < 3, comment: s1 < 3 ? "He kept pushing to go somewhere else after dinner. I felt uneasy." : "Odlično iskustvo, preporuka!", createdAt: new Date(endsAt.getTime() + H) } });
+    await db.review.create({ data: { meetupId: m.id, authorId: ins.id, targetId: guests[guestIdx], punctuality: p2, communication: c2, safety: s2, profileMatch: m2, comment: "Prijatna osoba, tačna i zainteresovana.", createdAt: new Date(endsAt.getTime() + 2 * H) } });
+    const reviewedAt = new Date(endsAt.getTime() + 2 * H);
+    await db.pointsEntry.create({ data: { userId: ins.id, amount: 10, reason: "MEETUP", refId: m.id, createdAt: reviewedAt } });
+    if (avgE >= 4.5) await db.pointsEntry.create({ data: { userId: ins.id, amount: 2, reason: "HIGH_RATING", refId: m.id, createdAt: reviewedAt } });
+    if (responseMin < 120) await db.pointsEntry.create({ data: { userId: ins.id, amount: 1, reason: "FAST_REPLY", refId: m.id, createdAt: m.respondedAt! } });
+    return m;
+  }
+
+  const great = [5, 5, 5, 5];
+  const good = [5, 4, 5, 4];
+  // Marko: 6 food meetups, avg >= 4.5 -> Gurman; this month too -> leaderboard
+  for (let g = 0; g < 6; g++) await heldMeetup("marko@demo.rs", g, [2, 4, 12, 25, 40, 60][g], 18, "food", g % 2 ? "en" : "de", g === 3 ? good : great, great, 90);
+  // Jelena: 5 meetups in en/fr/sr -> Poliglota
+  for (let g = 0; g < 5; g++) await heldMeetup("jelena@demo.rs", g, [3, 9, 20, 33, 50][g], 11, g < 3 ? "art" : "history", ["en", "fr", "sr", "en", "fr"][g], great, great, 150);
+  // Stefan: 5 evening meetups, fast replies -> Noćna ptica + Munjevit
+  for (let g = 0; g < 5; g++) await heldMeetup("stefan@demo.rs", g, [1, 6, 15, 28, 45][g], 22, "nightlife", "en", good, good, 20);
+  // Milica: 1 meetup
+  await heldMeetup("milica@demo.rs", 0, 18, 10, "art", "es", great, great, 300);
+  // Nikola: 5 history meetups -> Istoričar
+  for (let g = 0; g < 5; g++) await heldMeetup("nikola@demo.rs", g, [4, 11, 22, 35, 55][g], 10, "history", "en", great, great, 100);
+  // Jovana: 4 food meetups
+  for (let g = 0; g < 4; g++) await heldMeetup("jovana@demo.rs", g, [3, 14, 30, 47][g], 19, "food", g === 2 ? "ru" : "en", great, great, 60);
+  // Ana: 3 meetups
+  for (let g = 0; g < 3; g++) await heldMeetup("ana@demo.rs", g, [5, 19, 38][g], 9, "nature", g === 1 ? "it" : "en", great, good, 80);
+  // Teodora: 2 meetups
+  for (let g = 0; g < 2; g++) await heldMeetup("teodora@demo.rs", g, [8, 26][g], 20, "art", "de", good, great, 200);
+  // Luka: 2 meetups, one with an unsafe rating (flagged for the admin)
+  await heldMeetup("luka@demo.rs", 0, 10, 17, "sport", "tr", good, great, 140);
+  await heldMeetup("luka@demo.rs", 1, 2, 17, "sport", "en", [3, 3, 2, 3], good, 140);
+  // Reliability: one late cancellation for Teodora
+  await db.reliabilityEvent.create({ data: { userId: insiders["teodora@demo.rs"].id, kind: "LATE_CANCEL", createdAt: at(-12, 12) } });
+
+  // ---- Hidden spots ----
+  const spotIds: string[] = [];
+  for (const s of SPOTS) {
+    const spot = await db.hiddenSpot.create({
+      data: {
+        authorId: insiders[s.author].id, city: s.city, area: s.area, title: s.title, description: s.description, category: s.category,
+        lat: s.lat, lng: s.lng, photo: s.photo, status: "APPROVED", reviewedAt: at(-20, 12), saveBonusPaid: s.saves >= 5, createdAt: at(-25, 12),
+      },
+    });
+    spotIds.push(spot.id);
+    await db.pointsEntry.create({ data: { userId: insiders[s.author].id, amount: 3, reason: "SPOT", refId: spot.id, createdAt: at(-20, 12) } });
+    if (s.saves >= 5) await db.pointsEntry.create({ data: { userId: insiders[s.author].id, amount: 2, reason: "SPOT_SAVES", refId: spot.id, createdAt: at(-3, 12) } });
+  }
+  for (const s of PENDING_SPOTS) {
+    await db.hiddenSpot.create({
+      data: { authorId: insiders[s.author].id, city: s.city, area: s.area, title: s.title, description: s.description, category: s.category, lat: s.lat, lng: s.lng, photo: s.photo, autoFlags: s.autoFlags, createdAt: at(-1, 15) },
+    });
+  }
+
+  // ---- Questionnaires: approved (with points) and one pending for the moderator ----
+  const qa = [
+    { email: "marko@demo.rs", id: "food", points: 3, answers: { burek: "Pekara u Dobračinoj 2, radi od 5h, burek sa sirom i jogurt za 250 dinara.", price: "20to40", touristTrap: 4 } },
+    { email: "jelena@demo.rs", id: "visitors", points: 2, answers: { safety: 4, transport: 3, missed: "art" } },
+    { email: "stefan@demo.rs", id: "visitors", points: 2, answers: { safety: 4, transport: 2, missed: "nightlife" } },
+    { email: "nikola@demo.rs", id: "visitors", points: 2, answers: { safety: 5, transport: 3, missed: "history" } },
+    { email: "jovana@demo.rs", id: "food", points: 3, answers: { burek: "Burek kod Bate u Obrenovićevoj, sa mesom, posle 10h ga nema.", price: "lt20", touristTrap: 2 } },
+  ];
+  for (const q of qa) {
+    await db.questionnaireResponse.create({
+      data: { userId: insiders[q.email].id, questionnaireId: q.id, city: insiders[q.email].city, answers: JSON.stringify(q.answers), status: "APPROVED", points: q.points, createdAt: at(-15, 10), reviewedAt: at(-14, 10) },
+    });
+    await db.pointsEntry.create({ data: { userId: insiders[q.email].id, amount: q.points, reason: "QUESTIONNAIRE", createdAt: at(-14, 10) } });
+  }
+  await db.questionnaireResponse.create({
+    data: {
+      userId: insiders["jelena@demo.rs"].id, questionnaireId: "events", city: "Beograd", status: "PENDING", points: 5, createdAt: at(0, 9),
+      answers: JSON.stringify({ event: "U subotu od 19h otvaranje izložbe mladih ilustratora u dvorištu Kvake 22, ulaz slobodan, dolaze uglavnom studenti.", kind: "culture" }),
+    },
+  });
+
+  // ---- Pro Guides, tours, slots, vouchers ----
+  const tourIds: Record<string, string> = {};
+  const slotIds: Record<string, string[]> = {};
   for (const a of AGENCIES) {
+    const owner = await db.user.create({
+      data: { email: a.owner, name: a.ownerName, role: "PRO_GUIDE", city: a.city, passwordHash, verificationLevel: a.status === "APPROVED" ? 3 : 1, avatar: a.logo, languages: "sr,en" },
+    });
     const agency = await db.agency.create({
       data: {
-        name: a.name, city: a.city, logo: a.logo, licenseNo: a.licenseNo, rating: a.rating, checks: a.checks,
-        commissionRate: a.commissionRate, description: a.description,
-        verifiedAt: new Date(Date.now() - 60 * DAY),
-        tours: { create: a.tours },
+        ownerId: owner.id, name: a.name, city: a.city, logo: a.logo, licenseNo: a.licenseNo, status: a.status, description: a.description,
+        avgResponseMin: a.avgResponseMin, commissionRate: a.commissionRate, approvedAt: a.status === "APPROVED" ? at(-180, 12) : null,
         vouchers: { create: a.vouchers },
       },
-      include: { tours: true },
     });
-    agencyTours[a.city] = [
-      ...(agencyTours[a.city] ?? []),
-      ...agency.tours.map((t) => ({ id: t.id, price: t.price, rate: a.commissionRate })),
-    ];
+    for (const t of a.tours) {
+      const { slotHours, tags, ...rest } = t;
+      const tour = await db.tour.create({ data: { ...rest, agencyId: agency.id, city: a.city, tags: JSON.stringify(tags) } });
+      tourIds[t.title] = tour.id;
+      slotIds[t.title] = [];
+      for (let d = 0; d <= 9; d++) {
+        for (const h of slotHours) {
+          if (t.durationMinutes >= 1440 && d % 3 !== 1) continue;
+          const slot = await db.tourSlot.create({ data: { tourId: tour.id, startsAt: at(d, h), capacity: t.maxGroup } });
+          slotIds[t.title].push(slot.id);
+        }
+      }
+    }
   }
 
-  // ---- Tourists ----
+  // Insiders recommend a tour (5+ -> "Insiders' pick")
+  for (const email of ["marko@demo.rs", "jelena@demo.rs", "stefan@demo.rs", "milica@demo.rs", "jovana@demo.rs"]) {
+    await db.tourRecommendation.create({ data: { insiderId: insiders[email].id, tourId: tourIds["Gastro šetnja: od pijace do kafane"] } });
+  }
+
+  // ---- Demo Explorers ----
   const emma = await db.user.create({
     data: {
-      email: "emma@demo.com", name: "Emma", avatar: "👩", country: "Nemačka", city: "Beograd", languages: "en,de",
-      phone: "+49 151 1234567", role: "TOURIST", passwordHash, dataConsent: true,
-      bio: "Prvi put u Srbiji, 4 dana. Volim hranu i lagane šetnje.",
-      interests: JSON.stringify(v({ food: 7, slow: 5, history: 3, art: 2 })),
+      email: "emma@demo.com", name: "Emma", role: "EXPLORER", city: "Beograd", country: "Nemačka", gender: "F", passwordHash, avatar: "🎒",
+      languages: "en,de", tripStart: at(0, 0), tripEnd: at(4, 23), verificationLevel: 2, identityConsentAt: at(-1, 10),
+      phone: "+49 151 0000 1111", trustedContact: "Anna (sestra), +49 151 0000 2222", dataConsent: true,
+      profile: prof({ food: 3, nightlife: 2, history: 2, hidden: 2, art: 1 }, { tempo: 3, timeOfDay: 4, budget: 2, classicHidden: 4, spontaneity: 3, styles: ["streetfood", "walk", "bar"], group: "solo" }),
     },
   });
   await db.user.create({
     data: {
-      email: "tom@demo.com", name: "Tom", avatar: "🧑", country: "Velika Britanija", city: "Novi Sad", languages: "en",
-      phone: "+44 7700 900123", role: "TOURIST", passwordHash,
-      bio: "Dolazim na festival u Novi Sad sa drugom.",
+      email: "tom@demo.com", name: "Tom", role: "EXPLORER", city: "Novi Sad", country: "Velika Britanija", gender: "M", passwordHash, avatar: "🧳",
+      languages: "en", verificationLevel: 1, phone: "+44 7700 900000",
     },
   });
-
-  // Past guests (consented): completed meetups + verified reviews, and agency bookings for demand stats.
-  const pastGuests = [
-    { name: "Sofia", avatar: "👱‍♀️", country: "Italija", languages: "en,it" },
-    { name: "Lukas", avatar: "🧔‍♂️", country: "Nemačka", languages: "en,de" },
-    { name: "Giulia", avatar: "👩‍🦱", country: "Italija", languages: "en,it" },
-    { name: "Hannah", avatar: "👩‍🦰", country: "Nemačka", languages: "en,de" },
-    { name: "Marco", avatar: "🧑‍🦱", country: "Italija", languages: "en,it" },
-    { name: "Eva", avatar: "👧", country: "Austrija", languages: "en,de" },
-  ];
-  const guestIds: string[] = [];
-  for (const [i, g] of pastGuests.entries()) {
-    const u = await db.user.create({
-      data: {
-        email: `guest${i + 1}@demo.com`, ...g, role: "TOURIST", passwordHash, dataConsent: true,
-        interests: JSON.stringify(v({ food: 5, art: 4, nature: 3, history: 2 })),
-      },
-    });
-    guestIds.push(u.id);
-  }
-
-  const reviews: [string, number, string][] = [
-    ["marko@demo.rs", 5, "Marko je legenda! Hrana fantastična, a priče još bolje."],
-    ["jelena@demo.rs", 5, "Videla sam Beograd koji ne bih nikad sama pronašla."],
-    ["stefan@demo.rs", 5, "Best night out in years."],
-    ["milica@demo.rs", 5, "Opušteno, toplo, kao šetnja sa prijateljicom."],
-    ["ana@demo.rs", 4, "Super tura, malo naporno po vrućini, ali vredi."],
-    ["teodora@demo.rs", 5, "Predstava sa titlovima i džez posle. Savršeno veče."],
-    ["nikola@demo.rs", 5, "Nikola zna svaki kamen u Nišu."],
-    ["luka@demo.rs", 4, "Pljeskavica na kraju je bila zaslužena nagrada."],
-    ["jovana@demo.rs", 5, "Najbolja hrana na celom putovanju po Srbiji."],
-    ["marko@demo.rs", 5, "Najbolja sarma u mom životu."],
-  ];
-  let day = 40;
-  for (const [i, [hostEmail, rating, comment]] of reviews.entries()) {
-    const host = hosts[hostEmail];
-    const guestId = guestIds[i % guestIds.length];
-    const points = POINTS.confirmedTour + (rating === 5 ? POINTS.fiveStarBonus : 0);
-    const req = await db.tourRequest.create({
-      data: {
-        touristId: guestId, localId: host.id, experienceId: host.experienceIds[0],
-        date: new Date(Date.now() - day-- * DAY), groupSize: 2, status: "COMPLETED", matchScore: 60 + (i % 4) * 8,
-        pointsAwarded: points,
-      },
-    });
-    await db.review.create({ data: { requestId: req.id, authorId: guestId, targetId: host.id, rating, comment } });
-    await db.user.update({ where: { id: host.id }, data: { points: { increment: points } } });
-  }
-
-  for (const [i, guestId] of guestIds.entries()) {
-    const city = ["Beograd", "Novi Sad", "Niš"][i % 3];
-    const tour = agencyTours[city][i % agencyTours[city].length];
-    const q = agencyQuote(tour.price, 2, tour.rate);
-    await db.agencyBooking.create({
-      data: { tourId: tour.id, touristId: guestId, date: new Date(Date.now() - (20 + i) * DAY), groupSize: 2, totalPrice: q.total, commission: q.commission },
-    });
-  }
-
-  // One open request so a host dashboard is not empty in the demo.
-  const milica = hosts["milica@demo.rs"];
-  const pending = await db.tourRequest.create({
+  const sara = await db.user.create({
     data: {
-      touristId: guestIds[0], localId: milica.id, experienceId: milica.experienceIds[0],
-      date: new Date(Date.now() + 3 * DAY), groupSize: 1, status: "PENDING", matchScore: 64,
-      note: "Ćao! Volim knjige, da li možemo da svratimo i u neku antikvarnicu?",
+      email: "sara@demo.com", name: "Sara", role: "EXPLORER", city: "Beograd", country: "SAD", gender: "F", passwordHash, avatar: "📸",
+      languages: "en,fr", tripStart: at(-3, 0), tripEnd: at(3, 23), verificationLevel: 2, identityConsentAt: at(-4, 10), conductAcceptedAt: at(-4, 10),
+      phone: "+1 202 555 0147", trustedContact: "Mia (cimerka), +1 202 555 0199", passPlan: "week", passUntil: at(4, 23), dataConsent: true, linkedProfile: true,
+      profile: prof({ art: 3, history: 2, food: 2, hidden: 3 }, { tempo: 2, timeOfDay: 3, budget: 2, classicHidden: 5, spontaneity: 3, styles: ["walk", "coffee"], group: "solo" }),
     },
   });
-  await db.message.create({ data: { requestId: pending.id, senderId: guestIds[0], body: pending.note } });
 
-  // ---- Tips ----
-  for (const t of TIPS) {
-    const { author, ...rest } = t;
-    await db.tip.create({ data: { ...rest, authorId: hosts[author].id } });
-    await db.user.update({ where: { id: hosts[author].id }, data: { points: { increment: POINTS.localTip } } });
+  // Sara + Jelena: agreed meetup happening right now (Safe Meet: check-in, phone visible, SOS)
+  const startNow = new Date(now.getTime() - 20 * 60_000);
+  startNow.setSeconds(0, 0);
+  await db.meetup.create({
+    data: {
+      explorerId: sara.id, insiderId: insiders["jelena@demo.rs"].id, requestedDate: startNow, style: "walk", topic: "art", language: "en", groupSize: 1,
+      message: "Hi Jelena! I'm a photographer from Washington and I love street art. I'd love to see the Savamala murals with someone who knows the stories behind them.",
+      status: "CONFIRMED", matchScore: 91, placeId: places.Beograd[6].id, startsAt: startNow, endsAt: new Date(startNow.getTime() + 2 * H),
+      respondedAt: at(-2, 13), confirmedAt: at(-2, 15), insiderCheckIn: new Date(now.getTime() - 15 * 60_000), createdAt: at(-2, 11),
+      messages: {
+        create: [
+          { senderId: sara.id, body: "Hi Jelena! I'm a photographer from Washington and I love street art. I'd love to see the Savamala murals with someone who knows the stories behind them.", createdAt: at(-2, 11) },
+          { senderId: insiders["jelena@demo.rs"].id, body: "Hi Sara! Happy to show you around. I proposed Mikser, it's a public café right next to the first mural.", createdAt: at(-2, 13) },
+          { senderId: sara.id, body: "Perfect, see you there!", createdAt: at(-2, 15) },
+        ],
+      },
+    },
+  });
+  // Sara + Stefan: held yesterday. Stefan already reviewed, Sara not yet -> reviews stay hidden until she does.
+  const yStart = at(-1, 21);
+  const yEnd = new Date(yStart.getTime() + 3 * H);
+  const sm = await db.meetup.create({
+    data: {
+      explorerId: sara.id, insiderId: insiders["stefan@demo.rs"].id, requestedDate: yStart, style: "bar", topic: "nightlife", language: "en", groupSize: 1,
+      message: "Hey Stefan! I want to see real Belgrade nightlife, not the tourist version. I'm fine with late nights and small places.",
+      status: "CONFIRMED", matchScore: 74, placeId: places.Beograd[0].id, startsAt: yStart, endsAt: yEnd,
+      respondedAt: at(-3, 12), confirmedAt: at(-3, 14), explorerCheckIn: yStart, insiderCheckIn: yStart, endCheckOkAt: yEnd, createdAt: at(-3, 11),
+    },
+  });
+  await db.review.create({ data: { meetupId: sm.id, authorId: insiders["stefan@demo.rs"].id, targetId: sara.id, punctuality: 5, communication: 5, safety: 5, profileMatch: 5, comment: "Great company, on time, lots of fun." } });
+
+  // Emma + Milica? No: Emma starts fresh. A pending request for Marko comes from guest Lena (Insider inbox demo).
+  await db.meetup.create({
+    data: {
+      explorerId: guests[5], insiderId: insiders["marko@demo.rs"].id, requestedDate: at(2, 18), style: "streetfood", topic: "food", language: "en", groupSize: 2,
+      message: "Ciao Marko! My partner and I are food lovers from Milan. We want to try real Serbian food, not the tourist menus. Burek, kajmak, everything!",
+      status: "PENDING", matchScore: 83, createdAt: new Date(now.getTime() - 40 * 60_000),
+      messages: { create: [{ senderId: guests[5], body: "Ciao Marko! My partner and I are food lovers from Milan. We want to try real Serbian food, not the tourist menus. Burek, kajmak, everything!", createdAt: new Date(now.getTime() - 40 * 60_000) }] },
+    },
+  });
+
+  // Guided bookings: past confirmed ones and one pending for the Pro Guide to confirm
+  let codeN = 1000;
+  async function book(explorerId: string, title: string, slotIdx: number, groupSize: number, status: string, withPass = false) {
+    const tour = await db.tour.findUniqueOrThrow({ where: { id: tourIds[title] }, include: { agency: true } });
+    const q = bookingQuote(tour.price, groupSize, tour.agency.commissionRate, withPass);
+    await db.booking.create({
+      data: {
+        tourId: tour.id, slotId: slotIds[title][slotIdx], explorerId, groupSize, totalPrice: q.total, commission: q.commission, discount: q.discount,
+        status, code: `BK-${codeN++}`, respondedAt: status === "PENDING" ? null : now, createdAt: new Date(now.getTime() - (slotIdx + 1) * H),
+      },
+    });
+  }
+  await book(sara.id, "Gastro šetnja: od pijace do kafane", 1, 1, "PENDING", true);
+  for (let g = 0; g < 4; g++) await book(guests[g], "Kalemegdan i Knez Mihailova", g, 2, "CONFIRMED");
+  await book(guests[4], "Gastro šetnja: od pijace do kafane", 2, 2, "CONFIRMED");
+  await book(guests[1], "Celodnevni izlet na Đerdap", 1, 1, "CONFIRMED");
+
+  // ---- Reports: one open report (a second one would auto-suspend) ----
+  await db.report.create({ data: { reporterId: guests[3], targetId: insiders["luka@demo.rs"].id, reason: "unsafe", details: "Insisted on changing the meeting place to his flat. I said no and we stayed at the café." } });
+
+  // ---- Anonymous Explorers with consent, for partner aggregates (k >= 20 in Beograd only) ----
+  const CITY_SPLIT = [...Array(26).fill("Beograd"), ...Array(12).fill("Novi Sad"), ...Array(8).fill("Niš")];
+  const P = [
+    { food: 3, nightlife: 2, history: 1 },
+    { history: 3, art: 2, food: 1 },
+    { nightlife: 3, food: 2, hidden: 1 },
+    { nature: 3, sport: 2, food: 1 },
+    { art: 3, hidden: 2, history: 1 },
+    { food: 3, shopping: 2, history: 2 },
+  ];
+  for (let i = 0; i < CITY_SPLIT.length; i++) {
+    const month = (now.getMonth() + (i % 4)) % 12;
+    await db.user.create({
+      data: {
+        email: `anon${i + 1}@demo.com`, name: `Guest ${i + 1}`, role: "EXPLORER", city: CITY_SPLIT[i], country: COUNTRIES[i % COUNTRIES.length], passwordHash,
+        languages: "en", dataConsent: i % 9 !== 0, verificationLevel: 1,
+        tripStart: new Date(now.getFullYear(), month, 5 + (i % 20)), tripEnd: new Date(now.getFullYear(), month, 8 + (i % 20)),
+        profile: prof(P[i % P.length], { styles: ["walk"], tempo: 1 + (i % 5), timeOfDay: 1 + ((i * 3) % 5) }),
+      },
+    });
   }
 
-  // ---- City surveys ----
-  for (const [city, answers] of Object.entries(SURVEY_ANSWERS)) {
-    const cityHosts = HOSTS.filter((h) => h.city === city);
-    for (const [i, a] of answers.entries()) {
-      const host = hosts[cityHosts[i].email];
-      for (const surveyId of ["visitors", "season"] as const) {
-        await db.surveyResponse.create({ data: { userId: host.id, surveyId, city, answers: JSON.stringify(a[surveyId]) } });
-      }
-      await db.user.update({ where: { id: host.id }, data: { points: { increment: POINTS.survey * 2 } } });
-    }
+  // ---- Balances: points = lifetime - spent ----
+  const sums = await db.pointsEntry.groupBy({ by: ["userId"], _sum: { amount: true } });
+  for (const s of sums) {
+    const total = s._sum.amount ?? 0;
+    await db.user.update({ where: { id: s.userId }, data: { lifetimePoints: total, points: total } });
   }
+  // Jelena already redeemed a voucher
+  const v = await db.voucher.findFirstOrThrow({ where: { pointsCost: 30 } });
+  await db.redemption.create({ data: { voucherId: v.id, userId: insiders["jelena@demo.rs"].id, code: "LOK-DEMO0001", pointsSpent: 30 } });
+  await db.user.update({ where: { id: insiders["jelena@demo.rs"].id }, data: { points: { decrement: 30 } } });
+  await db.pointsEntry.create({ data: { userId: insiders["jelena@demo.rs"].id, amount: -30, reason: "VOUCHER", refId: v.id, createdAt: at(-5, 12) } });
 
-  // Marko leaves his 2nd survey for the live demo
-  const marko = hosts["marko@demo.rs"];
-  await db.surveyResponse.deleteMany({ where: { userId: marko.id, surveyId: "season" } });
-  await db.user.update({ where: { id: marko.id }, data: { points: { decrement: POINTS.survey } } });
-
-  console.log(`Seeded ${HOSTS.length} locals, ${AGENCIES.length} agencies, demo tourist ${emma.email}. Password for all: ${PASSWORD}`);
+  const counts = {
+    users: await db.user.count(),
+    meetups: await db.meetup.count(),
+    tours: await db.tour.count(),
+    spots: await db.hiddenSpot.count(),
+  };
+  console.log("Seed done:", counts, "· password for all accounts:", PASSWORD, "· emma:", emma.email);
 }
 
 main()

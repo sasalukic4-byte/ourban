@@ -1,0 +1,176 @@
+import Link from "next/link";
+import { after } from "next/server";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { catalog, type CatalogFilters } from "@/lib/guided";
+import { DIMENSIONS, DIMENSION_EMOJI, LANGUAGES, type Dimension } from "@/lib/matching";
+import type { DurationBucket } from "@/lib/catalog";
+import { bookingQuote, hasPass } from "@/lib/pass";
+import { getT } from "@/i18n/server";
+import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
+import { CityPicker } from "@/components/city-picker";
+import { ForYouBadge, Languages, Stars } from "@/components/ui";
+import type { TKey } from "@/i18n/dictionaries";
+
+const DURATIONS: DurationBucket[] = ["short", "half", "full", "multi"];
+const SORTS = ["recommended", "price", "rating"] as const;
+
+function first(v: string | string[] | undefined) {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+export default async function GuidedPage({ searchParams }: PageProps<"/guided">) {
+  const user = await requireUser("EXPLORER", "INSIDER");
+  const { t, lang } = await getT();
+  const sp = await searchParams;
+
+  const category = first(sp.category);
+  const duration = first(sp.duration);
+  const language = first(sp.language);
+  const sort = first(sp.sort);
+  const date = first(sp.date);
+  const maxPrice = Number(first(sp.maxPrice));
+  const filters: CatalogFilters = {
+    category: (DIMENSIONS as readonly string[]).includes(category ?? "") ? (category as Dimension) : undefined,
+    duration: (DURATIONS as string[]).includes(duration ?? "") ? (duration as DurationBucket) : undefined,
+    language: (LANGUAGES as readonly string[]).includes(language ?? "") ? language : undefined,
+    sort: (SORTS as readonly string[]).includes(sort ?? "") ? (sort as CatalogFilters["sort"]) : "recommended",
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? date : undefined,
+    maxPrice: Number.isFinite(maxPrice) && maxPrice > 0 ? maxPrice : undefined,
+  };
+
+  const tours = await catalog(user.city, user.profile, filters);
+  const pass = hasPass(user);
+
+  // Catalog impressions for the Pro Guide dashboard, counted after the response is sent.
+  const shownIds = tours.map((x) => x.id);
+  if (shownIds.length > 0) {
+    after(async () => {
+      await db.tour.updateMany({ where: { id: { in: shownIds } }, data: { views: { increment: 1 } } });
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="h1">{t("guided.title", { city: user.city })}</h1>
+          <p className="text-muted">{t("guided.subtitle")}</p>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          {user.role === "EXPLORER" && <CityPicker current={user.city} />}
+          {user.role === "EXPLORER" && (
+            <Link href="/bookings" className="text-sm text-muted underline">{t("guided.bookings.title")}</Link>
+          )}
+        </div>
+      </div>
+
+      <form method="get" className="card grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div>
+          <label className="label" htmlFor="date">{t("guided.filters.date")}</label>
+          <input id="date" name="date" type="date" defaultValue={filters.date ?? ""} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="maxPrice">{t("guided.filters.maxPrice")}</label>
+          <input id="maxPrice" name="maxPrice" type="number" min={1} defaultValue={filters.maxPrice ?? ""} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor="duration">{t("guided.filters.duration")}</label>
+          <select id="duration" name="duration" defaultValue={filters.duration ?? ""} className="input">
+            <option value="">{t("guided.filters.any")}</option>
+            {DURATIONS.map((d) => (
+              <option key={d} value={d}>{t(`guided.durations.${d}`)}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="category">{t("guided.filters.category")}</label>
+          <select id="category" name="category" defaultValue={filters.category ?? ""} className="input">
+            <option value="">{t("guided.filters.any")}</option>
+            {DIMENSIONS.map((d) => (
+              <option key={d} value={d}>{DIMENSION_EMOJI[d]} {t(`common.cat.${d}`)}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="language">{t("guided.filters.language")}</label>
+          <select id="language" name="language" defaultValue={filters.language ?? ""} className="input">
+            <option value="">{t("guided.filters.any")}</option>
+            {LANGUAGES.map((l) => (
+              <option key={l} value={l}>{t(`common.lang.${l}`)}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="sort">{t("guided.filters.sort")}</label>
+          <select id="sort" name="sort" defaultValue={filters.sort} className="input">
+            {SORTS.map((s) => (
+              <option key={s} value={s}>{t(`guided.sorts.${s}`)}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-3 lg:col-span-6">
+          <button className="btn-primary">{t("guided.filters.apply")}</button>
+          <Link href="/guided" className="text-sm text-muted underline">{t("guided.filters.reset")}</Link>
+          <span className="text-xs text-muted">{t("guided.sortHint")}</span>
+        </div>
+      </form>
+
+      <form action="/guided/compare" method="get" className="space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted">{t("guided.count", { n: tours.length })}</span>
+          {tours.length > 1 && <button className="btn-ghost py-1.5!">⚖️ {t("guided.compareButton")}</button>}
+        </div>
+        {tours.length === 0 && <p className="card text-muted">{t("guided.empty")}</p>}
+        {tours.map((tour) => {
+          const next = tour.freeSlots[0];
+          return (
+            <div key={tour.id} className="card flex flex-col gap-3 sm:flex-row">
+              <Link href={`/guided/${tour.id}`} className="flex h-20 w-full shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-4xl sm:w-28">
+                {tour.photos.split(",")[0] || tour.agency.logo}
+              </Link>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href={`/guided/${tour.id}`} className="text-lg font-semibold hover:underline">{tour.title}</Link>
+                  <ForYouBadge pct={tour.match} />
+                </div>
+                <div className="text-sm text-muted">
+                  {tour.agency.logo} {tour.agency.name} · {formatDuration(tour.durationMinutes, lang)} · <Stars avg={tour.rating} count={tour.reviewCount} />
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {tour.badges.map((b) => (
+                    <span key={b} className={`rounded-full px-2 py-0.5 text-xs font-medium ${b === "licensed" ? "bg-green-50 text-ok" : "bg-amber-50 text-amber-900"}`}>
+                      {b === "licensed" ? "✔ " : "★ "}
+                      {t(`common.badge.${b}` as TKey)}
+                    </span>
+                  ))}
+                  {tour._count.recommendations > 0 && (
+                    <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs">{t("guided.recommendations", { n: tour._count.recommendations })}</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
+                  <Languages value={tour.languages} />
+                  <span>{next ? t("guided.nextSlot", { date: formatDateTime(next.startsAt, lang) }) : t("guided.noSlots")}</span>
+                </div>
+              </div>
+              <div className="flex flex-row items-center justify-between gap-2 sm:flex-col sm:items-end">
+                <div className="text-right">
+                  <div className="text-xl font-bold">
+                    {formatEur(tour.price)}
+                    <span className="text-xs font-normal text-muted">{t("common.perPerson")}</span>
+                  </div>
+                  {pass ? (
+                    <div className="text-xs font-semibold text-ok">⭐ {t("guided.passPrice", { price: formatEur(bookingQuote(tour.price, 1, 0, true).total) })}</div>
+                  ) : null}
+                </div>
+                <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+                  <input type="checkbox" name="ids" value={tour.id} /> {t("guided.compareSelect")}
+                </label>
+              </div>
+            </div>
+          );
+        })}
+      </form>
+    </div>
+  );
+}
