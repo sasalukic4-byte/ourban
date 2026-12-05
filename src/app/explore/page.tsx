@@ -68,7 +68,7 @@ export default async function ExplorePage() {
 
       <section className="appear space-y-6">
         <h2 className="h2">{t("explore.chooseMode")}</h2>
-        <div className="grid gap-12 md:grid-cols-2">
+        <div className="grid gap-12 md:grid-cols-2 [&>*]:min-w-0">
           <div className="space-y-3">
             <div className="flex items-end justify-between gap-4">
               <div>
@@ -123,7 +123,7 @@ export default async function ExplorePage() {
         </div>
       </section>
 
-      <div className="appear grid gap-12 border-t border-line pt-8 md:grid-cols-3">
+      <div className="appear grid gap-12 border-t border-line pt-8 md:grid-cols-3 [&>*]:min-w-0">
         <section className="space-y-3 md:col-span-2">
           <div className="flex items-baseline justify-between">
             <h2 className="h2">{t("explore.eventsTitle")}</h2>

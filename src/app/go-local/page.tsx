@@ -118,12 +118,13 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
           return (
             <div key={u.id} className="space-y-3">
               {/* Photo-led row: the photo morphs into the profile header on navigation. */}
-              <Link href={`/insiders/${u.id}`} className="card flex flex-col gap-5 p-6 hover:bg-brand-tint sm:flex-row sm:items-start">
+              <Link href={`/insiders/${u.id}`} className="card relative flex flex-col gap-4 p-5 hover:bg-brand-tint sm:flex-row sm:items-start sm:gap-5 sm:p-6">
                 <ViewTransition name={`avatar-${u.id}`} share="morph" default="none">
                   <Avatar src={u.avatar} name={u.name} size={56} />
                 </ViewTransition>
                 <div className="min-w-0 flex-1 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
+                  {/* On phones the match circle sits top right, next to the photo, so keep this row clear of it */}
+                  <div className="flex flex-wrap items-center gap-2 pr-16 sm:pr-0">
                     <h3 className="h3">{u.name}</h3>
                     {u.neighborhood && <span className="text-sm text-muted">{u.neighborhood}</span>}
                     <VerifiedBadge level={u.verificationLevel} path={u.verificationPath} at={u.verifiedAt} />
@@ -149,15 +150,15 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
                     <Languages value={u.languages} />
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end">
+                <div className="absolute top-5 right-5 flex shrink-0 items-center gap-4 sm:static sm:flex-col sm:items-end">
                   <MatchBadge score={r.match.score} />
                   <span className="hidden text-sm font-semibold text-brand sm:block">{t("golocal.viewProfile")}</span>
                 </div>
               </Link>
               {i === 0 && sponsored && (
-                <div className="flex flex-wrap items-center gap-4 border-y border-line px-6 py-5">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-4 border-y border-line px-2 py-5 sm:px-6">
+                  <div className="min-w-48 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <b>{sponsored.name}</b>
                       <span className="chip">{t("common.badge.sponsored")}</span>
                     </div>

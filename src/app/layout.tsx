@@ -1,4 +1,5 @@
 import { PickerOpener } from "@/components/picker-opener";
+import { MobileNav } from "@/components/mobile-nav";
 import { isDual, MEET_ROLES } from "@/lib/roles";
 import { db } from "@/lib/db";
 import type { Metadata, Viewport } from "next";
@@ -76,7 +77,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               <Link href={user ? homeFor(user.role) : "/"} className="shrink-0 py-2" aria-label={NAMES[lang].app}>
                 <Logo width={96} title={NAMES[lang].app} />
               </Link>
-              <div className="flex flex-1 items-center gap-1 overflow-x-auto text-sm">
+              <div className="hidden flex-1 items-center gap-1 overflow-x-auto text-sm md:flex">
                 {links.map((l) => (
                   <Link key={l.href} href={l.href} className="flex min-h-11 items-center whitespace-nowrap rounded-pill px-3 text-muted hover:bg-raised hover:text-ink">
                     {t(l.key)}
@@ -89,13 +90,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                   </Link>
                 )}
               </div>
-              <form action={setLanguage}>
+              <span className="flex-1 md:hidden" aria-hidden />
+              <form action={setLanguage} className={user ? "hidden md:block" : ""}>
                 <input type="hidden" name="lang" value={lang === "sr" ? "en" : "sr"} />
                 <button className="flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-pill border border-line bg-raised px-2.5 text-xs font-semibold" title={t("common.langSwitch")}>
                   {lang === "sr" ? "EN" : "SR"}
                 </button>
               </form>
-              <form action={setTheme}>
+              <form action={setTheme} className={user ? "hidden md:block" : ""}>
                 <input type="hidden" name="theme" value={theme === "dark" ? "light" : "dark"} />
                 <button
                   className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-pill border border-line bg-raised text-ink"
@@ -120,7 +122,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                     <Avatar src={user.avatar} name={user.name} size={28} />
                     <span className="hidden sm:inline">{user.name}</span>
                   </Link>
-                  <form action={logout}>
+                  <form action={logout} className="hidden md:block">
                     <button className="min-h-11 cursor-pointer px-1 text-sm text-muted hover:text-ink">{t("common.nav.logout")}</button>
                   </form>
                 </div>
@@ -162,22 +164,51 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {user && isSuspended(user) && (
             <div role="alert" className="bg-error px-4 py-2 text-center text-sm font-semibold text-white">✕ {t("common.suspended")}</div>
           )}
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
+          <main className={`mx-auto w-full max-w-5xl flex-1 px-4 pt-6 md:py-10 ${user ? "pb-28" : "pb-10"}`}>
             {/* Every navigation is a transition: the page content crossfades and rises (see globals.css). */}
             <ViewTransition default="page">{children}</ViewTransition>
           </main>
           {user && user.role !== "ADMIN" && (
             <Link
               href="/assistant"
-              className="fixed right-4 bottom-4 z-20 flex items-center gap-2 min-h-11 rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90"
+              className="fixed right-4 bottom-4 z-20 hidden items-center gap-2 min-h-11 md:flex rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90"
             >
               {t("common.nav.assistant")}
             </Link>
           )}
-          <footer className="py-8 text-center text-xs text-muted">
+          <footer className={`px-4 py-8 text-center text-xs text-muted ${user ? "pb-24 md:pb-8" : ""}`}>
             {t("common.footer")} · <Link href="/safety" className="underline">{t("common.nav.safety")}</Link> ·{" "}
             <Link href="/partners" className="underline">{t("common.nav.partners")}</Link>
           </footer>
+          {user && (
+            <MobileNav
+              links={[
+                ...links.map((l) => ({ href: l.href, label: t(l.key) })),
+                ...(user.role === "EXPLORER" ? [{ href: "/pass", label: `${hasPass(user) ? "★ " : ""}${t("common.nav.pass")}` }] : []),
+              ]}
+              extraLinks={[
+                { href: "/profile", label: t("common.nav.profile") },
+                ...(user.role !== "ADMIN" ? [{ href: "/assistant", label: t("common.nav.assistant") }] : []),
+                { href: "/safety", label: t("common.nav.safety") },
+              ]}
+              moreLabel={t("common.nav.more")}
+              closeLabel={t("common.close")}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <form action={setLanguage}>
+                  <input type="hidden" name="lang" value={lang === "sr" ? "en" : "sr"} />
+                  <button className="btn-secondary h-11!">{lang === "sr" ? "English" : "Srpski"}</button>
+                </form>
+                <form action={setTheme}>
+                  <input type="hidden" name="theme" value={theme === "dark" ? "light" : "dark"} />
+                  <button className="btn-secondary h-11!">{t(theme === "dark" ? "common.themeLight" : "common.themeDark")}</button>
+                </form>
+                <form action={logout} className="ml-auto">
+                  <button className="btn-ghost h-11!">{t("common.nav.logout")}</button>
+                </form>
+              </div>
+            </MobileNav>
+          )}
         </I18nProvider>
       </body>
     </html>

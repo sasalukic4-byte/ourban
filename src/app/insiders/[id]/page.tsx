@@ -82,12 +82,13 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
           {viewer.role === "EXPLORER" && (
             <Link href="/go-local" className="inline-flex min-h-11 items-center text-sm text-muted underline">{t("common.back")}</Link>
           )}
-          <div className="flex flex-wrap items-start gap-6">
+          {/* Phones: photo and match side by side, name and details below; from sm up: one row */}
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
             {/* Same name as the photo in the Go Local list: the photo flies from the list into the profile. */}
             <ViewTransition name={`avatar-${insider.id}`} share="morph" default="none">
               <Avatar src={insider.avatar} name={insider.name} size={112} />
             </ViewTransition>
-            <div className="min-w-0 flex-1 space-y-2">
+            <div className="order-3 min-w-0 flex-1 basis-full space-y-2 sm:order-none sm:basis-0">
               <h1 className="display">{insider.name}</h1>
               <div className="flex flex-wrap items-center gap-2">
                 <VerifiedBadge level={insider.verificationLevel} path={insider.verificationPath} at={insider.verifiedAt} />
@@ -100,7 +101,11 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
               </div>
               <Languages value={insider.languages} />
             </div>
-            {m && <MatchBadge score={m.score} size="lg" />}
+            {m && (
+              <div className="order-2 ml-auto sm:order-none sm:ml-0">
+                <MatchBadge score={m.score} size="lg" />
+              </div>
+            )}
           </div>
           <p className="text-lg">{insider.bio}</p>
           <BadgeChips badges={stats.badges} />

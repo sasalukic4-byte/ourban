@@ -13,6 +13,7 @@ import { ForYouBadge, Languages, Stars, StatusIcon } from "@/components/ui";
 import type { TKey } from "@/i18n/dictionaries";
 import { toggleSaveTourId } from "../actions/favorite";
 import { TourPhoto, firstPhoto } from "@/components/tour-photo";
+import { MobileCollapse } from "@/components/mobile-collapse";
 
 const DAY = 86_400_000;
 
@@ -86,7 +87,9 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
         </div>
       </header>
 
-      <form method="get" className="appear grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="appear">
+      <MobileCollapse label={t("guided.filters.toggle")} defaultOpen={!!(filters.category || filters.duration || filters.language || filters.date || filters.maxPrice || filters.sort !== "recommended")}>
+      <form method="get" className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <div>
           <label className="label" htmlFor="date">{t("guided.filters.date")}</label>
           <input id="date" name="date" type="date" defaultValue={filters.date ?? ""} className="input" />
@@ -136,6 +139,8 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
           <span className="text-xs text-muted">{t("guided.sortHint")}</span>
         </div>
       </form>
+      </MobileCollapse>
+      </div>
 
       <form action="/guided/compare" method="get" className="appear space-y-3 border-t border-line pt-8">
         <div className="flex items-center justify-between">

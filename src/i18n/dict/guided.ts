@@ -3,6 +3,7 @@ const sr = {
   title: "{guided}, {city}",
   subtitle: "Ture licenciranih agencija i vodiča.",
   filters: {
+    toggle: "Filteri",
     date: "Datum",
     maxPrice: "Cena do (€)",
     duration: "Trajanje",
@@ -196,6 +197,7 @@ const en: typeof sr = {
   title: "{guided}, {city}",
   subtitle: "Tours by licensed agencies and guides.",
   filters: {
+    toggle: "Filters",
     date: "Date",
     maxPrice: "Max price (€)",
     duration: "Duration",

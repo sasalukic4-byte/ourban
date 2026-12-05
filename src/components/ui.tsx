@@ -63,7 +63,7 @@ function StatusPill({ tone, icon, children }: { tone: "success" | "warning" | "e
     neutral: "bg-muted text-surface",
   }[tone];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-pill px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap ${cls}`}>
+    <span className={`inline-flex max-w-full items-center gap-1 rounded-pill px-2.5 py-1 text-xs leading-4 font-semibold sm:whitespace-nowrap ${cls}`}>
       <StatusIcon name={icon} size={13} />
       {children}
     </span>
