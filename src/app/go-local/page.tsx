@@ -5,6 +5,7 @@ import { DIMENSIONS, DIMENSION_EMOJI, parseProfile } from "@/lib/matching";
 import { SPONSORED, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
 import { CityPicker } from "@/components/city-picker";
+import { AreaMap } from "@/components/city-art";
 import { BadgeChips, FoundingBadge, Languages, MatchBadge, Notice, VerifiedBadge } from "@/components/ui";
 import type { TKey } from "@/i18n/dictionaries";
 import { formatMinutes } from "./format";
@@ -88,6 +89,20 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
           {!user.gender && <span className="text-xs text-muted">{t("golocal.filters.genderMissing")}</span>}
           <span className="ml-auto text-xs text-muted">{t("golocal.count", { n: ranked.length })}</span>
         </form>
+      )}
+
+      {profile && ranked.length > 0 && (
+        <section className="space-y-1">
+          <AreaMap
+            city={user.city}
+            counts={ranked.reduce<Record<string, number>>((acc, r) => {
+              if (r.insider.neighborhood) acc[r.insider.neighborhood] = (acc[r.insider.neighborhood] ?? 0) + 1;
+              return acc;
+            }, {})}
+            label={(n) => t("golocal.mapCount", { n })}
+          />
+          <p className="text-xs text-muted">{t("golocal.mapNote")}</p>
+        </section>
       )}
 
       {profile && ranked.length === 0 && <p className="card text-muted">{t("golocal.empty")}</p>}

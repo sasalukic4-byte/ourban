@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CITY_INFO, isCity } from "@/lib/cities";
+import { CityBackdrop } from "./city-art";
 
 export type MapPoint = {
   id: string;
@@ -15,7 +16,7 @@ export type MapPoint = {
 };
 
 /**
- * Schematic city map without external tiles (works offline, no tracking):
+ * Schematic city map on a hand-drawn city illustration (CityBackdrop), without external tiles (works offline, no tracking):
  * points are placed by lat/lng inside the city's bounding box.
  * With `inputName` it works as a form field: clicking a point selects it (radio-like).
  * Production: Leaflet + OpenStreetMap tiles.
@@ -47,16 +48,9 @@ export function SchematicMap({
     <div className="space-y-2">
       <div
         className="relative w-full overflow-hidden rounded-2xl border border-line"
-        style={{
-          height,
-          background:
-            "linear-gradient(135deg, #eef6ee 0%, #f7f3ea 55%, #e6f0f7 100%), repeating-linear-gradient(0deg, transparent 0 39px, #00000008 39px 40px)",
-        }}
+        style={{ height }}
       >
-        <svg className="absolute inset-0 h-full w-full opacity-40" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden>
-          <path d="M0,70 C20,60 35,75 55,62 S85,40 100,48" stroke="#7fb3d5" strokeWidth="3" fill="none" />
-          <path d="M10,0 L18,100 M0,30 L100,22 M45,0 L52,100 M0,85 L100,80" stroke="#d6cbb8" strokeWidth="0.6" fill="none" />
-        </svg>
+        <CityBackdrop city={city} />
         {points.map((p) => {
           const active = p.id === selected;
           return (

@@ -18,6 +18,8 @@ const sr = {
   viewProfile: "Pogledaj profil →",
   responds: "odgovara za ~{time}",
   count: "{n} {n:rezultat|rezultata|rezultata}",
+  mapCount: "{n}",
+  mapNote: "Ilustrovana mapa: prikazujemo samo kvart u kom {insider} živi, nikad adresu. Tačno mesto susreta dogovarate u chatu i uvek je javno.",
   sponsored: {
     text: "Odgovara tvom interesovanju: {cat}. Sa {cityPass} karticom dobijaš popust kod ovog partnera i nema reklama.",
     cta: "Saznaj više o {cityPass}",
@@ -135,6 +137,8 @@ const en: typeof sr = {
   viewProfile: "View profile →",
   responds: "replies in ~{time}",
   count: "{n} {n:result|results}",
+  mapCount: "{n}",
+  mapNote: "Illustrated map: we show only the neighbourhood an {insider} lives in, never an address. Exact meeting places are agreed in the chat and are always public.",
   sponsored: {
     text: "Matches your interest: {cat}. With {cityPass} you get a discount here and no ads.",
     cta: "Learn about {cityPass}",
