@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { proposeMeetup, sendMessage, submitReview } from "@/app/actions/meetups";
 import { useT } from "@/i18n/client";
 import { SchematicMap, type MapPoint } from "@/components/schematic-map";
+import { FormError } from "@/components/form-message";
 
 /** Insider: time (8-23h), estimated end and a public place from the map. */
 export function ProposeForm({
@@ -44,7 +45,7 @@ export function ProposeForm({
         <SchematicMap city={city} points={places} inputName="placeId" />
         <p className="mt-1 text-xs text-muted">{t("meetups.propose.placeHint")}</p>
       </div>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
       <button className="btn-primary" disabled={pending}>{t("meetups.propose.submit")}</button>
     </form>
   );
@@ -62,9 +63,9 @@ export function ChatForm({ meetupId }: { meetupId: string }) {
       <input type="hidden" name="meetupId" value={meetupId} />
       <div className="flex gap-2">
         <input name="body" required maxLength={1000} placeholder={t("meetups.chat.placeholder")} className="input" autoComplete="off" />
-        <button className="btn-primary" disabled={pending}>{t("common.send")}</button>
+        <button className="btn-secondary" disabled={pending}>{t("common.send")}</button>
       </div>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
     </form>
   );
 }
@@ -84,7 +85,7 @@ export function ReviewForm({ meetupId }: { meetupId: string }) {
           {[1, 2, 3, 4, 5].map((n) => (
             <label key={n} className="cursor-pointer">
               <input type="radio" name={c} value={n} required className="peer sr-only" />
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-sm peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white">
+              <span className="tabular flex h-11 w-11 items-center justify-center rounded-pill border border-line bg-raised text-sm text-ink peer-checked:border-brand peer-checked:bg-brand peer-checked:text-on-brand">
                 {n}
               </span>
             </label>
@@ -93,7 +94,7 @@ export function ReviewForm({ meetupId }: { meetupId: string }) {
       ))}
       <textarea name="comment" maxLength={500} placeholder={t("meetups.review.comment")} className="input min-h-16" />
       <p className="text-xs text-muted">{t("meetups.review.hint")}</p>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
       <button className="btn-primary" disabled={pending}>{t("meetups.review.submit")}</button>
     </form>
   );

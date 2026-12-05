@@ -6,6 +6,7 @@ import { useT } from "@/i18n/client";
 import { DIMENSIONS, MEETUP_STYLES } from "@/lib/matching";
 import { MIN_INTRO_CHARS, introValid } from "@/lib/rules";
 import type { TKey } from "@/i18n/dictionaries";
+import { FormError, FormMessage } from "@/components/form-message";
 
 export function RequestForm({
   insiderId,
@@ -41,7 +42,12 @@ export function RequestForm({
         <div>
           <label className="label" htmlFor="date">{t("golocal.request.date")}</label>
           <input id="date" name="date" type="date" required min={minDate} max={maxDate} value={date} onChange={(e) => setDate(e.target.value)} className="input" />
-          {dayNames && <p className={`mt-1 text-xs ${dayOk ? "text-muted" : "text-red-700"}`}>{t("golocal.request.dateHint", { days: dayNames })}</p>}
+          {dayNames &&
+            (dayOk ? (
+              <p className="mt-1 text-xs text-muted">{t("golocal.request.dateHint", { days: dayNames })}</p>
+            ) : (
+              <FormError className="mt-1 text-xs">{t("golocal.request.dateHint", { days: dayNames })}</FormError>
+            ))}
         </div>
         <div>
           <label className="label" htmlFor="language">{t("golocal.request.language")}</label>
@@ -80,11 +86,17 @@ export function RequestForm({
       <div>
         <label className="label" htmlFor="message">{t("golocal.request.message")}</label>
         <textarea id="message" name="message" required maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} className="input min-h-28" />
-        <p className={`mt-1 text-xs ${message && !introValid(message) ? "text-amber-700" : "text-muted"}`}>
-          {t("golocal.request.messageHint")} ({message.trim().length}/{MIN_INTRO_CHARS}+)
-        </p>
+        {message && !introValid(message) ? (
+          <FormMessage tone="warning" className="mt-1 text-xs">
+            {t("golocal.request.messageHint")} (<span className="tabular">{message.trim().length}/{MIN_INTRO_CHARS}+</span>)
+          </FormMessage>
+        ) : (
+          <p className="mt-1 text-xs text-muted">
+            {t("golocal.request.messageHint")} (<span className="tabular">{message.trim().length}/{MIN_INTRO_CHARS}+</span>)
+          </p>
+        )}
       </div>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
       <button className="btn-primary w-full" disabled={pending || !dayOk}>{t("golocal.request.submit")}</button>
     </form>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { LEVELS, RECIPROCITY_MIN_HOSTED, type LevelId } from "@/lib/rules";
 import type { getT } from "@/i18n/server";
+import { StatusIcon } from "@/components/ui";
 
 type T = Awaited<ReturnType<typeof getT>>["t"];
 
@@ -16,14 +17,19 @@ export async function hostedGuests(userId: string) {
 export function ExchangeCard({ hosted, t, compact = false }: { hosted: number; t: T; compact?: boolean }) {
   const left = Math.max(0, RECIPROCITY_MIN_HOSTED - hosted);
   return (
-    <section className="card space-y-2 border-brand bg-brand-soft">
+    <section className="card space-y-2 border-brand bg-brand-tint">
       <h2 className={compact ? "font-semibold" : "h2"}>{t("insider.exchange.title")}</h2>
       <p className="text-sm">{t("insider.exchange.text")}</p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="chip">{t("insider.exchange.hosted", { n: hosted })}</span>
-        <span className={`chip ${left === 0 ? "border-ok text-ok" : ""}`}>
-          {left === 0 ? t("insider.exchange.priorityOn") : t("insider.exchange.priorityOff", { n: left })}
-        </span>
+        {left === 0 ? (
+          <span className="inline-flex items-center gap-1 rounded-pill bg-success px-2.5 py-1 text-xs leading-4 font-semibold text-white">
+            <StatusIcon name="check" size={13} />
+            {t("insider.exchange.priorityOn")}
+          </span>
+        ) : (
+          <span className="chip">{t("insider.exchange.priorityOff", { n: left })}</span>
+        )}
       </div>
       {compact && (
         <Link href="/insider/points" className="text-xs text-brand underline">
@@ -52,9 +58,14 @@ export function OurRewards({ levelId, held, t }: { levelId: LevelId; held: numbe
         {items.map((i) => (
           <li key={i.key} className="flex items-start justify-between gap-3 border-b border-line py-1 last:border-0">
             <span>{t(`insider.ours.${i.key}`)}</span>
-            <span className={`whitespace-nowrap text-xs ${i.ok ? "font-semibold text-ok" : "text-muted"}`}>
-              {i.ok ? t("insider.ours.unlocked") : t("insider.ours.locked")}
-            </span>
+            {i.ok ? (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-success px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap text-white">
+                <StatusIcon name="check" size={13} />
+                {t("insider.ours.unlocked")}
+              </span>
+            ) : (
+              <span className="whitespace-nowrap text-xs text-muted">{t("insider.ours.locked")}</span>
+            )}
           </li>
         ))}
       </ul>

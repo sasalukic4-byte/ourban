@@ -3,7 +3,7 @@ import { getT } from "@/i18n/server";
 import { formatDate } from "@/i18n/format";
 import { NAMES } from "@/i18n/names";
 import type { TKey } from "@/i18n/dictionaries";
-import { BadgeChips } from "@/components/ui";
+import { BadgeChips, Notice } from "@/components/ui";
 import { certFacts, findByCertCode } from "../cert-data";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function CertCheckPage({ params }: { params: Promise<{ code
     return (
       <div className="mx-auto max-w-xl space-y-3">
         <h1 className="h1">{t("insider.cert.publicTitle")}</h1>
-        <div className="card border-red-300 bg-red-50 text-red-800">{t("insider.cert.notFound", { code: code.toUpperCase() })}</div>
+        <Notice tone="danger">{t("insider.cert.notFound", { code: code.toUpperCase() })}</Notice>
       </div>
     );
   }
@@ -30,7 +30,9 @@ export default async function CertCheckPage({ params }: { params: Promise<{ code
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1 className="h1">{t("insider.cert.publicTitle")}</h1>
-      <div className="card border-ok bg-green-50 font-semibold text-ok">{t("insider.cert.valid", { code: code.toUpperCase() })}</div>
+      <Notice tone="ok">
+        <span className="font-semibold">{t("insider.cert.valid", { code: code.toUpperCase() })}</span>
+      </Notice>
       <article className="card space-y-4">
         <div className="flex items-center gap-3">
           <span className="text-4xl">{user.avatar}</span>
@@ -43,21 +45,21 @@ export default async function CertCheckPage({ params }: { params: Promise<{ code
         </div>
         <p>{t("insider.cert.intro", { name: user.name, city: user.city })}</p>
         <dl className="grid grid-cols-2 gap-3 text-center">
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.hosted")}</dt>
-            <dd className="text-2xl font-bold">{facts.explorers}</dd>
+            <dd className="text-2xl font-bold tabular">{facts.explorers}</dd>
           </div>
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.hours")}</dt>
-            <dd className="text-2xl font-bold">{facts.hours}</dd>
+            <dd className="text-2xl font-bold tabular">{facts.hours}</dd>
           </div>
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.languages")}</dt>
             <dd className="font-semibold">{parseLanguages(user.languages).map((l) => t(`common.lang.${l}` as TKey)).join(", ")}</dd>
           </div>
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.rating")}</dt>
-            <dd className="text-2xl font-bold">{facts.rating === null ? "–" : facts.rating.toFixed(1)}</dd>
+            <dd className="text-2xl font-bold tabular">{facts.rating === null ? "–" : facts.rating.toFixed(1)}</dd>
           </div>
         </dl>
         {facts.badges.length > 0 && (

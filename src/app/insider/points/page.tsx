@@ -73,7 +73,7 @@ export default async function PointsPage() {
               const next = LEVELS[i + 1];
               const current = l.id === lp.level.id;
               return (
-                <tr key={l.id} className={`border-t border-line ${current ? "bg-brand-soft font-semibold" : ""}`}>
+                <tr key={l.id} className={`border-t border-line ${current ? "bg-brand-tint font-semibold" : ""}`}>
                   <td className="py-2 pr-3 whitespace-nowrap">
                     {t(`insider.levels.${l.id}`)} {current && <span className="chip ml-1">{t("insider.points.current")}</span>}
                   </td>
@@ -93,7 +93,7 @@ export default async function PointsPage() {
           {EARN.map((e) => (
             <li key={e.key} className="flex justify-between gap-3 border-b border-line py-1 last:border-0">
               <span>{t(`insider.points.earn.${e.key}` as TKey)}</span>
-              <b className="whitespace-nowrap text-brand">{e.pts}</b>
+              <b className="tabular whitespace-nowrap text-brand">{e.pts}</b>
             </li>
           ))}
         </ul>
@@ -135,7 +135,7 @@ export default async function PointsPage() {
               <span>
                 {r.voucher.title} <span className="text-xs text-muted">· {r.voucher.agency.name}</span>
               </span>
-              <code className="rounded bg-stone-100 px-2 py-0.5 font-mono text-xs">{r.code}</code>
+              <code className="rounded-sm bg-surface px-2 py-0.5 font-mono text-xs">{r.code}</code>
             </div>
           ))}
         </section>
@@ -147,7 +147,7 @@ export default async function PointsPage() {
               <span>
                 {t(`insider.points.reason.${e.reason}` as TKey)} <span className="text-xs text-muted">· {formatDate(e.createdAt, lang)}</span>
               </span>
-              <b className={e.amount < 0 ? "text-red-700" : "text-ok"}>{e.amount > 0 ? `+${e.amount}` : e.amount}</b>
+              <b className="tabular font-semibold text-ink">{e.amount > 0 ? `+${e.amount}` : e.amount}</b>
             </div>
           ))}
         </section>

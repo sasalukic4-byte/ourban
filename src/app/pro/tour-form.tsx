@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useT } from "@/i18n/client";
 import { DIMENSIONS, LANGUAGES, parseLanguages, parseTags } from "@/lib/matching";
 import { saveTour } from "../actions/pro";
+import { FormError, FormOk } from "@/components/form-message";
 
 export type TourInitial = {
   id?: string;
@@ -77,9 +78,9 @@ export function TourForm({ initial }: { initial: TourInitial }) {
         <p className="text-xs text-muted">{t("pro.form.tagsHint")}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {DIMENSIONS.map((d) => (
-            <label key={d} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-1.5 text-sm">
+            <label key={d} className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-line px-3 py-1.5 text-sm">
               <span>{t(`common.cat.${d}`)}</span>
-              <select name={`tag_${d}`} defaultValue={tags[d]} className="rounded-lg border border-line bg-white px-2 py-1">
+              <select name={`tag_${d}`} defaultValue={tags[d]} className="min-h-9 rounded-sm border border-line bg-raised px-2 py-1 text-ink">
                 {[0, 1, 2, 3].map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
@@ -93,7 +94,7 @@ export function TourForm({ initial }: { initial: TourInitial }) {
         <legend className="label">{t("pro.form.languages")}</legend>
         <div className="flex flex-wrap gap-2">
           {LANGUAGES.map((l) => (
-            <label key={l} className="flex items-center gap-1 rounded-full border border-line px-3 py-1 text-sm">
+            <label key={l} className="flex min-h-11 items-center gap-1 rounded-pill border border-line bg-raised px-4 text-sm">
               <input type="checkbox" name="languages" value={l} defaultChecked={langs.includes(l)} /> {t(`common.lang.${l}`)}
             </label>
           ))}
@@ -104,11 +105,11 @@ export function TourForm({ initial }: { initial: TourInitial }) {
         <label className="label" htmlFor="photos">{t("pro.form.photos")}</label>
         <input id="photos" name="photos" defaultValue={initial.photos} placeholder="🏰,🌇,🍷" className="input" />
       </div>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" name="active" defaultChecked={initial.active} /> {t("pro.form.active")}
       </label>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
-      {state?.ok && <p className="text-sm text-ok">{t("pro.form.saved")}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
+      {state?.ok && <FormOk>{t("pro.form.saved")}</FormOk>}
       <button className="btn-primary" disabled={pending}>{t("pro.form.save")}</button>
     </form>
   );

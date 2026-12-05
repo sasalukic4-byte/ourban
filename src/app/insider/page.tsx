@@ -64,8 +64,8 @@ export default async function InsiderDashboard() {
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Link href="/meetups" className={`card transition hover:shadow-md ${pendingCount > 0 ? "border-brand bg-brand-soft" : ""}`}>
-          <div className="text-3xl font-bold">{pendingCount}</div>
+        <Link href="/meetups" className={`card transition hover:border-brand ${pendingCount > 0 ? "border-brand bg-brand-tint" : ""}`}>
+          <div className="tabular text-3xl font-bold">{pendingCount}</div>
           <div className="text-sm">{pendingCount > 0 ? t("insider.dash.pending", { n: pendingCount }) : t("insider.dash.noPending")}</div>
           <div className="mt-2 text-xs text-brand underline">{t("insider.dash.openMeetups")} →</div>
         </Link>
@@ -77,7 +77,7 @@ export default async function InsiderDashboard() {
             <span className="text-xs text-muted">{t("insider.dash.pointsBalance", { n: user.points })}</span>
           </div>
           <div className="text-2xl font-bold text-brand">{t(`insider.levels.${lp.level.id}`)}</div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-200">
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
             <div className="h-full bg-brand" style={{ width: `${lp.pct}%` }} />
           </div>
           <p className="mt-1 text-sm">
@@ -97,15 +97,15 @@ export default async function InsiderDashboard() {
           <h2 className="h2">{t("insider.dash.statsTitle")}</h2>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div>
-              <div className="text-2xl font-bold">{stats.held}</div>
+              <div className="tabular text-2xl font-bold">{stats.held}</div>
               <div className="text-xs text-muted">{t("insider.dash.held")}</div>
             </div>
             <div>
-              <div className="text-2xl font-bold">{respText}</div>
+              <div className="tabular text-2xl font-bold">{respText}</div>
               <div className="text-xs text-muted">{t("insider.dash.responseTime")}</div>
             </div>
             <div>
-              <div className="text-2xl font-bold">{stats.reliability === null ? "–" : `${Math.round(stats.reliability * 100)}%`}</div>
+              <div className="tabular text-2xl font-bold">{stats.reliability === null ? "–" : `${Math.round(stats.reliability * 100)}%`}</div>
               <div className="text-xs text-muted">{t("insider.dash.reliability")}</div>
             </div>
           </div>
@@ -123,7 +123,7 @@ export default async function InsiderDashboard() {
           <h2 className="h2">{t("insider.dash.upcoming")}</h2>
           {upcoming.length === 0 && <p className="text-sm text-muted">{t("insider.dash.noUpcoming")}</p>}
           {upcoming.map((m) => (
-            <Link key={m.id} href={`/meetups/${m.id}`} className="flex items-center gap-3 rounded-xl border border-line p-3 hover:border-brand">
+            <Link key={m.id} href={`/meetups/${m.id}`} className="flex items-center gap-3 rounded-md border border-line p-3 hover:border-brand">
               <span className="text-2xl">{m.explorer.avatar}</span>
               <div className="min-w-0 flex-1 text-sm">
                 <div className="font-semibold">{m.explorer.name}{m.explorer.country ? ` · ${m.explorer.country}` : ""}</div>

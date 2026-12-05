@@ -135,9 +135,12 @@ const ART: Record<string, Art> = {
   },
 };
 
-const LAND = "#f3eee3";
-const WATER = "#a9d0ea";
-const PARK = "#cfe3bf";
+// Only brand tokens: map tints are mixed from status colors and the raised surface, so they follow light and dark themes.
+const LAND = "color-mix(in srgb, var(--surface) 55%, var(--surface-raised))";
+const WATER = "color-mix(in srgb, var(--status-info) 38%, var(--surface-raised))";
+const PARK = "color-mix(in srgb, var(--status-success) 22%, var(--surface-raised))";
+const ROAD_EDGE = "var(--line)";
+const ROAD = "var(--surface-raised)";
 
 /** Background layer: fills its (relative) parent. */
 export function CityBackdrop({ city, showAreas = true, showLandmarks = true }: { city: string; showAreas?: boolean; showLandmarks?: boolean }) {
@@ -146,15 +149,15 @@ export function CityBackdrop({ city, showAreas = true, showLandmarks = true }: {
     <div className="pointer-events-none absolute inset-0 select-none" style={{ background: LAND }} aria-hidden>
       <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
         {/* faint street grid */}
-        <path d="M0,20 H100 M0,40 H100 M0,60 H100 M0,80 H100 M20,0 V100 M40,0 V100 M60,0 V100 M80,0 V100" stroke="#e7dfcf" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
+        <path d="M0,20 H100 M0,40 H100 M0,60 H100 M0,80 H100 M20,0 V100 M40,0 V100 M60,0 V100 M80,0 V100" stroke="var(--line)" strokeOpacity="0.5" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
         {art?.parks.map((p, i) => <ellipse key={`p${i}`} cx={p.c[0]} cy={p.c[1]} rx={p.r[0]} ry={p.r[1]} fill={PARK} />)}
         {art?.roads.map((d, i) => (
           <g key={`r${i}`}>
-            <path d={d} stroke="#e2d6bf" strokeWidth="5" fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-            <path d={d} stroke="#ffffff" strokeWidth="3" fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+            <path d={d} stroke={ROAD_EDGE} strokeWidth="5" fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+            <path d={d} stroke={ROAD} strokeWidth="3" fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
           </g>
         ))}
-        {art?.railway && <path d={art.railway} stroke="#9a9184" strokeWidth="2" strokeDasharray="6 4" fill="none" vectorEffect="non-scaling-stroke" />}
+        {art?.railway && <path d={art.railway} stroke="var(--ink-muted)" strokeWidth="2" strokeDasharray="6 4" fill="none" vectorEffect="non-scaling-stroke" />}
         {art?.rivers.map((r, i) => (
           <path key={`w${i}`} d={r.d} stroke={WATER} strokeWidth={r.w} fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
         ))}
@@ -166,7 +169,7 @@ export function CityBackdrop({ city, showAreas = true, showLandmarks = true }: {
         art &&
         Object.entries(art.areas).map(([name, at]) => (
           <Pin key={name} at={at}>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500/80">{name}</span>
+            <span className="text-xs font-semibold text-muted">{name}</span>
           </Pin>
         ))}
       {showLandmarks &&
@@ -174,7 +177,7 @@ export function CityBackdrop({ city, showAreas = true, showLandmarks = true }: {
           <Pin key={l.name} at={l.at}>
             <span className="flex flex-col items-center leading-none">
               <span className="text-sm">{l.emoji}</span>
-              <span className="mt-0.5 whitespace-nowrap text-[9px] font-medium text-stone-600/80">{l.name}</span>
+              <span className="mt-0.5 whitespace-nowrap text-xs font-medium text-muted">{l.name}</span>
             </span>
           </Pin>
         ))}
@@ -201,15 +204,15 @@ export function areaPosition(city: string, area: string): Xy | null {
  */
 export function AreaMap({ city, counts, label, height = 220 }: { city: string; counts: Record<string, number>; label: (n: number) => string; height?: number }) {
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-line" style={{ height }}>
+    <div className="relative w-full overflow-hidden rounded-lg border border-line" style={{ height }}>
       <CityBackdrop city={city} showAreas={false} />
       {Object.entries(ART[city]?.areas ?? {}).map(([name, at]) => {
         const n = counts[name] ?? 0;
         return (
           <Pin key={name} at={at}>
             <span
-              className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm ${
-                n ? "bg-brand text-white" : "bg-white/80 text-stone-500"
+              className={`whitespace-nowrap rounded-pill px-2 py-0.5 text-xs font-semibold ${
+                n ? "bg-brand text-on-brand" : "bg-raised/80 text-muted"
               }`}
             >
               {name}
@@ -218,7 +221,7 @@ export function AreaMap({ city, counts, label, height = 220 }: { city: string; c
           </Pin>
         );
       })}
-      <span className="absolute bottom-1 right-2 text-[10px] text-muted">{city}</span>
+      <span className="absolute bottom-1 right-2 text-xs text-muted">{city}</span>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { bookingQuote, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
 import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
 import { CityPicker } from "@/components/city-picker";
-import { ForYouBadge, Languages, Stars } from "@/components/ui";
+import { ForYouBadge, Languages, Stars, StatusIcon } from "@/components/ui";
 import type { TKey } from "@/i18n/dictionaries";
 import { toggleSaveTourId } from "../actions/favorite";
 
@@ -78,7 +78,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
             <Link href="/bookings" className="text-sm text-muted underline">{t("guided.bookings.title")}</Link>
           )}
           {user.role === "EXPLORER" && (
-            <Link href="/guided/favorite" className="text-sm font-medium text-brand-dark underline">
+            <Link href="/guided/favorite" className="text-sm font-medium text-brand underline">
               {t("guided.save.link", { n: savedIds.size })}
             </Link>
           )}
@@ -148,7 +148,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
           const saved = savedIds.has(tour.id);
           return (
             <div key={tour.id} className="card flex flex-col gap-3 sm:flex-row">
-              <Link href={`/guided/${tour.id}`} className="flex h-20 w-full shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-4xl sm:w-28">
+              <Link href={`/guided/${tour.id}`} className="flex h-20 w-full shrink-0 items-center justify-center rounded-lg bg-brand-tint text-4xl sm:w-28">
                 {tour.photos.split(",")[0] || tour.agency.logo}
               </Link>
               <div className="min-w-0 flex-1 space-y-1.5">
@@ -161,19 +161,22 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {tour.badges.map((b) => (
-                    <span key={b} className={`rounded-full px-2 py-0.5 text-xs font-medium ${b === "licensed" ? "bg-green-50 text-ok" : "bg-amber-50 text-amber-900"}`}>
-                      {b === "licensed" ? "✔ " : "★ "}
+                    <span
+                      key={b}
+                      className={b === "licensed" ? "inline-flex items-center gap-1 rounded-pill bg-success px-2.5 py-1 text-xs leading-4 font-semibold text-white" : "chip"}
+                    >
+                      {b === "licensed" ? <StatusIcon name="check" size={13} /> : "★ "}
                       {t(`common.badge.${b}` as TKey)}
                     </span>
                   ))}
                   {tour._count.recommendations > 0 && (
-                    <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs">{t("guided.recommendations", { n: tour._count.recommendations })}</span>
+                    <span className="chip">{t("guided.recommendations", { n: tour._count.recommendations })}</span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
                   <Languages value={tour.languages} />
                   {next ? (
-                    <span className={inDays !== null && inDays > 1 ? "font-medium text-amber-800" : "font-medium text-ink"}>
+                    <span className="tabular font-medium text-ink">
                       {t("guided.nextSlot", { date: formatDateTime(next.startsAt, lang) })} (
                       {inDays === 0 ? t("guided.nextSlotToday") : t("guided.nextSlotIn", { n: inDays ?? 0 })})
                     </span>
@@ -185,12 +188,12 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
               </div>
               <div className="flex flex-row items-center justify-between gap-2 sm:flex-col sm:items-end">
                 <div className="text-right">
-                  <div className="text-xl font-bold">
+                  <div className="tabular text-xl font-bold">
                     {formatEur(tour.price)}
                     <span className="text-xs font-normal text-muted">{t("common.perPerson")}</span>
                   </div>
                   {pass ? (
-                    <div className="text-xs font-semibold text-ok">{t("guided.passPrice", { price: formatEur(bookingQuote(tour.price, 1, 0, true).total) })}</div>
+                    <div className="tabular mt-1 inline-block rounded-pill bg-lime px-2.5 py-1 text-xs font-semibold text-on-lime">{t("guided.passPrice", { price: formatEur(bookingQuote(tour.price, 1, 0, true).total) })}</div>
                   ) : null}
                 </div>
                 {user.role === "EXPLORER" && (
@@ -198,12 +201,12 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
                   <button
                     formAction={toggleSaveTourId.bind(null, tour.id)}
                     aria-pressed={saved}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${saved ? "bg-brand-soft text-brand-dark" : "border border-line bg-white text-muted"}`}
+                    className={`min-h-11 rounded-pill px-3 py-1 text-sm font-semibold ${saved ? "bg-brand-tint text-on-brand-tint" : "border border-line bg-raised text-muted"}`}
                   >
                     {saved ? t("guided.save.saved") : t("guided.save.save")}
                   </button>
                 )}
-                <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
+                <label className="flex min-h-11 cursor-pointer items-center gap-1 text-xs text-muted">
                   <input type="checkbox" name="ids" value={tour.id} /> {t("guided.compareSelect")}
                 </label>
               </div>

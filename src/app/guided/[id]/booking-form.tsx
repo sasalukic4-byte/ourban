@@ -6,6 +6,7 @@ import { useT } from "@/i18n/client";
 import { formatEur } from "@/i18n/format";
 import { bookingQuote } from "@/lib/pass";
 import { bookTour } from "../../actions/guided";
+import { FormError } from "@/components/form-message";
 
 type Slot = { id: string; label: string; free: number };
 
@@ -68,17 +69,17 @@ export function BookingForm({
       <div className="space-y-1 border-t border-line pt-3 text-sm">
         <div className="flex justify-between">
           <span className="text-muted">{t("guided.booking.gross", { n: size, price: formatEur(price) })}</span>
-          <span>{formatEur(q.gross)}</span>
+          <span className="tabular">{formatEur(q.gross)}</span>
         </div>
         {q.discount > 0 && (
-          <div className="flex justify-between text-ok">
+          <div className="flex justify-between font-semibold text-ink">
             <span>{t("guided.booking.discount")}</span>
-            <span>−{formatEur(q.discount)}</span>
+            <span className="tabular">−{formatEur(q.discount)}</span>
           </div>
         )}
         <div className="flex justify-between text-base font-bold">
           <span>{t("guided.booking.total")}</span>
-          <span>{formatEur(q.total)}</span>
+          <span className="tabular">{formatEur(q.total)}</span>
         </div>
       </div>
       {!withPass && (
@@ -86,9 +87,9 @@ export function BookingForm({
           {t("guided.booking.passUpsell")}
         </Link>
       )}
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
       <button className="btn-primary w-full" disabled={pending}>
-        {t("guided.booking.pay")} · {formatEur(q.total)}
+        {t("guided.booking.pay")} · <span className="tabular">{formatEur(q.total)}</span>
       </button>
       <p className="text-xs text-muted">{t("guided.booking.stripeNote")}</p>
     </form>

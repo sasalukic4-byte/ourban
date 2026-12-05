@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { login } from "../actions/auth";
 import { useT } from "@/i18n/client";
+import { FormError } from "@/components/form-message";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(login, undefined);
@@ -20,7 +21,7 @@ export default function LoginPage() {
           <label className="label" htmlFor="password">{t("auth.password")}</label>
           <input id="password" name="password" type="password" required className="input" autoComplete="current-password" />
         </div>
-        {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+        {state?.error && <FormError>{state.error}</FormError>}
         <button className="btn-primary w-full" disabled={pending}>{t("auth.submitLogin")}</button>
         <p className="text-center text-sm text-muted">
           {t("auth.noAccount")} <Link href="/register" className="text-brand underline">{t("common.nav.register")}</Link>

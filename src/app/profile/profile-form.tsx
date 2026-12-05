@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { updateProfile } from "../actions/profile";
 import { useT } from "@/i18n/client";
+import { FormError, FormOk } from "@/components/form-message";
 
 type Values = {
   bio: string;
@@ -95,8 +96,8 @@ export function ProfileForm({ role, values }: { role: string; values: Values }) 
         <input type="checkbox" name="dataConsent" defaultChecked={values.dataConsent} className="mt-0.5" />
         <span>{t("profile.consent")}</span>
       </label>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
-      {state?.ok && <p className="text-sm text-ok">{t("common.saved")}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
+      {state?.ok && <FormOk>{t("common.saved")}</FormOk>}
       <button className="btn-primary" disabled={pending}>{t("profile.save")}</button>
     </form>
   );

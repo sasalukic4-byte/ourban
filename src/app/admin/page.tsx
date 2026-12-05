@@ -7,7 +7,7 @@ import { getT, type T } from "@/i18n/server";
 import { formatDate, formatDateTime } from "@/i18n/format";
 import type { Lang } from "@/i18n/names";
 import type { TKey } from "@/i18n/dictionaries";
-import { CategoryChip } from "@/components/ui";
+import { CategoryChip, Notice, StatusIcon } from "@/components/ui";
 import {
   decideAgency,
   decideQuestionnaire,
@@ -42,7 +42,10 @@ function ApproveReject({ action, id, t }: { action: (fd: FormData) => Promise<vo
       <form action={action}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="decision" value="approve" />
-        <button className="btn-ok py-1.5!">{t("admin.approve")}</button>
+        <button className="btn-ok py-1.5!">
+          <StatusIcon name="check" />
+          {t("admin.approve")}
+        </button>
       </form>
       <form action={action} className="flex flex-1 gap-2">
         <input type="hidden" name="id" value={id} />
@@ -60,7 +63,8 @@ function Penalize({ id, kind, t }: { id: string; kind: "spot" | "questionnaire";
     <form action={penalizeContent}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="kind" value={kind} />
-      <button className="btn py-1.5! bg-red-700 text-xs text-white hover:bg-red-800" title={t("admin.penaltyHint")}>
+      <button className="btn py-1.5! bg-error text-white hover:opacity-90" title={t("admin.penaltyHint")}>
+        <StatusIcon name="alert" />
         {t("admin.penalty")}
       </button>
     </form>
@@ -122,20 +126,27 @@ export default async function AdminPage() {
         <Link href="/admin/metrics" className="btn-primary">{t("admin.metricsLink")}</Link>
       </div>
 
-      <section className="card space-y-2 border-red-200 bg-red-50">
-        <h2 className="font-semibold text-red-900">{t("admin.procedure.title")}</h2>
-        <ol className="list-decimal space-y-1 pl-5 text-sm">
-          {(["contact", "suspend", "police", "note", "spokesperson"] as const).map((k) => (
-            <li key={k}>{t(`admin.procedure.${k}`)}</li>
-          ))}
-        </ol>
-      </section>
+      <Notice tone="danger">
+        <section className="space-y-2">
+          <h2 className="font-semibold">{t("admin.procedure.title")}</h2>
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            {(["contact", "suspend", "police", "note", "spokesperson"] as const).map((k) => (
+              <li key={k}>{t(`admin.procedure.${k}`)}</li>
+            ))}
+          </ol>
+        </section>
+      </Notice>
 
       <Section title={`${t("admin.sections.incidents")}`} count={incidents.length + missed.length} t={t}>
         {incidents.map((i) => (
-          <div key={i.id} className="card flex flex-wrap items-center justify-between gap-3 border-red-200">
+          <div key={i.id} className="card flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-semibold">{t(`admin.incidentKinds.${i.kind}` as TKey)}</div>
+              <div className="flex items-center gap-2 font-semibold">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-error text-white">
+                  <StatusIcon name="alert" size={14} />
+                </span>
+                {t(`admin.incidentKinds.${i.kind}` as TKey)}
+              </div>
               <div className="text-sm text-muted">
                 {i.user.avatar} {i.user.name}
                 {i.meetup && ` · ${t("admin.meetupBetween", { explorer: i.meetup.explorer.name, insider: i.meetup.insider.name })}`} · {formatDateTime(i.createdAt, lang)}
@@ -145,9 +156,14 @@ export default async function AdminPage() {
           </div>
         ))}
         {missed.map((m) => (
-          <div key={m.id} className="card flex flex-wrap items-center justify-between gap-3 border-amber-200">
+          <div key={m.id} className="card flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="font-semibold">{t("admin.missedCheck", { time: m.endsAt ? formatDateTime(m.endsAt, lang) : "" })}</div>
+              <div className="flex items-center gap-2 font-semibold">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-warning text-white">
+                  <StatusIcon name="clock" size={14} />
+                </span>
+                {t("admin.missedCheck", { time: m.endsAt ? formatDateTime(m.endsAt, lang) : "" })}
+              </div>
               <div className="text-sm text-muted">
                 {t("admin.meetupBetween", { explorer: m.explorer.name, insider: m.insider.name })} · {t("admin.trustedNotified")}
               </div>
@@ -162,10 +178,10 @@ export default async function AdminPage() {
           <div key={r.id} className="card space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold">{t("admin.report", { reporter: r.reporter.name, target: `${r.target.avatar} ${r.target.name}` })}</span>
-              {isSuspended(r.target) && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800">{t("admin.suspended")}</span>}
+              {isSuspended(r.target) && <span className="inline-flex items-center gap-1 rounded-pill bg-error px-2.5 py-1 text-xs leading-4 font-semibold text-white"><StatusIcon name="x" size={13} />{t("admin.suspended")}</span>}
             </div>
             <div className="text-sm">{t("admin.reportReason", { reason: r.reason })}</div>
-            {r.details && <p className="rounded-xl bg-cream p-2 text-sm text-muted">{r.details}</p>}
+            {r.details && <p className="rounded-sm bg-surface p-2 text-sm text-muted">{r.details}</p>}
             <div className="text-xs text-muted">{t("admin.openReports", { n: openByTarget.get(r.targetId) ?? 1 })}</div>
             <div className="flex gap-2">
               <form action={decideReport}>
@@ -176,7 +192,10 @@ export default async function AdminPage() {
               <form action={decideReport}>
                 <input type="hidden" name="id" value={r.id} />
                 <input type="hidden" name="decision" value="ban" />
-                <button className="btn py-1.5! bg-red-700 text-white hover:bg-red-800">{t("admin.ban")}</button>
+                <button className="btn py-1.5! bg-error text-white hover:opacity-90">
+                  <StatusIcon name="x" />
+                  {t("admin.ban")}
+                </button>
               </form>
             </div>
           </div>
@@ -211,7 +230,7 @@ export default async function AdminPage() {
             <div className="text-xs">
               {a.licenseExpiresAt ? t("admin.licenseExpires", { date: formatDate(a.licenseExpiresAt, lang) }) : t("admin.licenseNoExpiry")}
             </div>
-            <p className="rounded-xl bg-cream p-2 text-xs text-muted">{t("admin.aprHint")}</p>
+            <p className="rounded-sm bg-surface p-2 text-xs text-muted">{t("admin.aprHint")}</p>
             {a.description && <p className="text-sm">{a.description}</p>}
             <ApproveReject action={decideAgency} id={a.id} t={t} />
           </div>
@@ -229,7 +248,10 @@ export default async function AdminPage() {
             <div className="text-xs text-muted">{t("admin.author", { name: s.author.name, area: s.area, city: s.city })}</div>
             <p className="text-sm">{s.description}</p>
             {s.autoFlags && (
-              <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
+              <p className="flex items-start gap-2 rounded-sm bg-surface p-2 text-xs text-ink">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-warning text-white">
+                  <StatusIcon name="alert" size={12} />
+                </span>
                 {t("admin.autoFlags")}{" "}
                 {s.autoFlags
                   .split(",")
@@ -238,7 +260,7 @@ export default async function AdminPage() {
                   .join(", ")}
               </p>
             )}
-            <details className="rounded-xl border border-line p-2 text-sm">
+            <details className="rounded-md border border-line p-2 text-sm">
               <summary className="cursor-pointer font-semibold">{t("admin.edit")}</summary>
               <form action={editSpot} className="mt-2 space-y-2">
                 <input type="hidden" name="id" value={s.id} />

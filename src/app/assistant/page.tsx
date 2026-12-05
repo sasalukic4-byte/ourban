@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n/server";
 import { AssistantChat } from "./chat";
+import { Notice } from "@/components/ui";
 
 /** Screen the user came from: path only (no host, no query), used as context for the assistant. */
 async function screenContext(): Promise<string | undefined> {
@@ -26,7 +27,9 @@ export default async function AssistantPage() {
         <h1 className="h1">{t("assistant.title")}</h1>
         <p className="text-muted">{t("assistant.subtitle")}</p>
       </div>
-      <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-900">{t("assistant.emergency")}</p>
+      <Notice tone="danger">
+        <p className="font-semibold">{t("assistant.emergency")}</p>
+      </Notice>
       <AssistantChat context={context} />
       <p className="text-xs text-muted">{t("assistant.privacy")}</p>
     </div>

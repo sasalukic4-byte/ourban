@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import type { TKey } from "@/i18n/dictionaries";
 import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
-import { BookingStatusBadge, Notice } from "@/components/ui";
+import { BookingStatusBadge, Notice, StatusIcon } from "@/components/ui";
 import { ACTIVE_BOOKING_STATUSES, badDayCheck, canCancelFree, canMoveTo, canReportProblem, canReviewTour, tourEnd } from "@/lib/booking-rules";
 import { badDayContext, freeSeats } from "@/lib/guided";
 import { badDayCancel, badDayMove, cancelBooking, reportProblem, reviewTour } from "@/app/actions/guided";
@@ -106,8 +106,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         )}
         {b.badDay && b.status !== "CANCELLED" && m !== "badDayMoved" && <Notice tone="info">{t("guided.bookings.movedBadDay")}</Notice>}
 
-        <div className="rounded-2xl bg-brand-soft p-4 text-center">
-          <div className="text-xs text-muted">{t("guided.bookings.code")}</div>
+        <div className="rounded-lg bg-brand-tint p-4 text-center text-on-brand-tint">
+          <div className="text-xs">{t("guided.bookings.code")}</div>
           <div className="font-mono text-2xl font-bold tracking-widest">{b.code}</div>
         </div>
 
@@ -118,12 +118,12 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           <dd>{t("guided.bookings.group", { n: b.groupSize })}</dd>
           <dt className="text-muted">{t("guided.detail.by")}</dt>
           <dd>
-            {b.tour.agency.logo} {b.tour.agency.name} <span className="text-xs text-ok">✔ {t("common.badge.licensed")}</span>
+            {b.tour.agency.logo} {b.tour.agency.name} <span className="ml-1 inline-flex items-center gap-1 rounded-pill bg-success px-2.5 py-1 text-xs leading-4 font-semibold text-white"><StatusIcon name="check" size={13} />{t("common.badge.licensed")}</span>
           </dd>
           <dt className="text-muted">{t("guided.bookings.total")}</dt>
-          <dd className="font-semibold">
+          <dd className="tabular font-semibold">
             {amount}
-            {b.discount > 0 && <span className="ml-2 text-xs text-ok">{t("guided.bookings.discountApplied", { amount: formatEur(b.discount) })}</span>}
+            {b.discount > 0 && <span className="ml-2 rounded-pill bg-lime px-2.5 py-1 text-xs font-semibold text-on-lime">{t("guided.bookings.discountApplied", { amount: formatEur(b.discount) })}</span>}
           </dd>
         </dl>
         {paid && <p className="text-xs text-muted">{t("guided.bookings.escrow")}</p>}

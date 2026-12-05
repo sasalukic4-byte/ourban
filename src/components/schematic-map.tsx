@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CITY_INFO, isCity } from "@/lib/cities";
 import { CityBackdrop } from "./city-art";
+import { StatusIcon } from "./ui";
 
 export type MapPoint = {
   id: string;
@@ -10,7 +11,7 @@ export type MapPoint = {
   lng: number;
   label: string;
   emoji: string;
-  /** e.g. Safe Spot partner: drawn with a green ring */
+  /** e.g. Safe Spot partner: drawn on a filled verified (deep teal) pin */
   highlight?: boolean;
   sublabel?: string;
 };
@@ -47,7 +48,7 @@ export function SchematicMap({
   return (
     <div className="space-y-2">
       <div
-        className="relative w-full overflow-hidden rounded-2xl border border-line"
+        className="relative w-full overflow-hidden rounded-lg border border-line"
         style={{ height }}
       >
         <CityBackdrop city={city} />
@@ -59,8 +60,8 @@ export function SchematicMap({
               key={p.id}
               onClick={() => inputName && setSelected(p.id)}
               title={p.label}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-white px-1.5 py-0.5 text-base shadow transition ${
-                active ? "z-10 scale-125 border-brand" : p.highlight ? "border-ok" : "border-white"
+              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-pill border-2 px-1.5 py-0.5 text-base transition ${
+                active ? "z-10 scale-125 border-brand bg-raised" : p.highlight ? "border-verified bg-verified" : "border-line bg-raised"
               } ${inputName ? "cursor-pointer hover:scale-110" : "cursor-default"}`}
               style={pos(p)}
             >
@@ -68,7 +69,7 @@ export function SchematicMap({
             </button>
           );
         })}
-        <span className="absolute bottom-1 right-2 text-[10px] text-muted">{city}</span>
+        <span className="absolute right-2 bottom-1 text-xs text-muted">{city}</span>
       </div>
       {inputName && (
         <>
@@ -79,10 +80,14 @@ export function SchematicMap({
                 type="button"
                 key={p.id}
                 onClick={() => setSelected(p.id)}
-                className={`rounded-full border px-2.5 py-1 text-xs ${p.id === selected ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
+                className={`inline-flex min-h-11 items-center rounded-pill border px-3 text-xs ${p.id === selected ? "border-brand bg-brand-tint font-semibold text-on-brand-tint" : "border-line bg-raised text-ink"}`}
               >
                 {p.emoji} {p.label}
-                {p.highlight && <span className="ml-1 text-ok">●</span>}
+                {p.highlight && (
+                  <span className="ml-1 flex h-5 w-5 items-center justify-center rounded-pill bg-verified text-white">
+                    <StatusIcon name="shield" size={12} />
+                  </span>
+                )}
               </button>
             ))}
           </div>

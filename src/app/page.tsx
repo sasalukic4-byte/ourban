@@ -23,7 +23,7 @@ export default async function Home() {
       <section className="grid items-center gap-10 pt-6 md:grid-cols-2">
         <div className="space-y-5">
           <span className="chip">{t("landing.tagline")}</span>
-          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">{t("landing.heroTitle")}</h1>
+          <h1 className="display md:text-5xl md:leading-[56px]">{t("landing.heroTitle")}</h1>
           <p className="text-lg text-muted">{t("landing.heroText")}</p>
           <div className="flex flex-wrap gap-3">
             <Link href="/register" className="btn-primary">{t("landing.ctaStart")}</Link>
@@ -48,13 +48,13 @@ export default async function Home() {
           <ol className="space-y-2 text-sm">
             {(["step1", "step2", "step3", "step4"] as const).map((k, i) => (
               <li key={k} className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">{i + 1}</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-brand text-xs font-bold text-on-brand">{i + 1}</span>
                 {t(`landing.${k}`)}
               </li>
             ))}
           </ol>
         </div>
-        <div className="card space-y-3 bg-green-50">
+        <div className="card space-y-3 bg-brand-tint">
           <h2 className="h2">{t("landing.trustTitle")}</h2>
           <ul className="list-disc space-y-2 pl-5 text-sm">
             {(["trust1", "trust2", "trust3", "trust4"] as const).map((k) => (
@@ -83,7 +83,7 @@ export default async function Home() {
         <div className="grid gap-1 sm:grid-cols-2">
           {DEMO.map(([email, label]) => (
             <div key={email}>
-              <code className="rounded bg-cream px-1.5 py-0.5">{email}</code> <span className="text-muted">{label}</span>
+              <code className="rounded-sm bg-surface px-1.5 py-0.5">{email}</code> <span className="text-muted">{label}</span>
             </div>
           ))}
         </div>

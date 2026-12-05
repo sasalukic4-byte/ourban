@@ -23,6 +23,13 @@ export async function setLanguage(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+/** Light (default) or dark theme, kept in a cookie; the layout puts it on <html data-theme>. */
+export async function setTheme(formData: FormData) {
+  const theme = formData.get("theme") === "dark" ? "dark" : "light";
+  (await cookies()).set("theme", theme, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/", "layout");
+}
+
 /** Explorer picks the city they are travelling to. */
 export async function setDestination(formData: FormData) {
   const user = await requireUser("EXPLORER");

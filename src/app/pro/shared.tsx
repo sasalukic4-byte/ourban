@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/auth";
 import type { T } from "@/i18n/server";
 import type { listingQuality } from "@/lib/catalog";
+import { Notice } from "@/components/ui";
 
 export async function agencyOf(user: CurrentUser) {
   return db.agency.findUnique({ where: { ownerId: user.id } });
@@ -16,11 +17,11 @@ export function qualityText(t: T, q: ReturnType<typeof listingQuality>) {
 
 export function LicenseBanner({ t, status, license }: { t: T; status: string; license: string }) {
   if (status === "APPROVED") {
-    return <div className="rounded-2xl border border-green-200 bg-green-50 p-3 text-sm font-medium text-ok">{t("pro.statusApproved", { license })}</div>;
+    return (
+      <Notice tone="ok">
+        <span className="font-semibold">{t("pro.statusApproved", { license })}</span>
+      </Notice>
+    );
   }
-  return (
-    <div className={`rounded-2xl border p-3 text-sm ${status === "REJECTED" ? "border-red-200 bg-red-50 text-red-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
-      {t(status === "REJECTED" ? "pro.statusRejected" : "pro.statusPending", { license })}
-    </div>
-  );
+  return <Notice tone={status === "REJECTED" ? "danger" : "warn"}>{t(status === "REJECTED" ? "pro.statusRejected" : "pro.statusPending", { license })}</Notice>;
 }

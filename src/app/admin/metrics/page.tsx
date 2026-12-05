@@ -85,10 +85,10 @@ export default async function MetricsPage() {
       <Link href="/admin" className="text-sm text-muted underline">{t("admin.queuesLink")}</Link>
       <h1 className="h1">{t("admin.metrics.title")}</h1>
 
-      <div className="card space-y-3 border-brand bg-brand-soft">
-        <div className="text-xs font-semibold uppercase tracking-wide text-brand-dark">{t("admin.metrics.main")}</div>
+      <div className="card space-y-3 border-brand bg-brand-tint">
+        <div className="text-sm font-semibold text-on-brand-tint">{t("admin.metrics.main")}</div>
         <div className="flex flex-wrap items-end gap-4">
-          <div className="text-6xl font-bold text-brand">{main !== null ? `${main}%` : "—"}</div>
+          <div className="tabular font-display text-6xl font-bold text-on-brand-tint">{main !== null ? `${main}%` : "—"}</div>
           <div className="pb-2">
             <div className="font-semibold">{t("admin.metrics.mainLabel")}</div>
             <div className="text-sm text-muted">{t("admin.metrics.formula", { ok: success, total: matches })}</div>
@@ -103,9 +103,9 @@ export default async function MetricsPage() {
           {helpers.map((h) => (
             <div key={h.label} className="card space-y-1">
               <div className="text-sm text-muted">{h.label}</div>
-              <div className="text-3xl font-bold">{h.value !== null ? `${h.value}${h.unit}` : t("admin.metrics.noData")}</div>
+              <div className="tabular text-3xl font-bold">{h.value !== null ? `${h.value}${h.unit}` : t("admin.metrics.noData")}</div>
               <div className="text-xs text-muted">{h.detail}</div>
-              <div className="text-xs font-medium text-ok">{t("admin.metrics.target", { v: h.target })}</div>
+              <div className="text-xs font-semibold text-ink">{t("admin.metrics.target", { v: h.target })}</div>
             </div>
           ))}
         </div>

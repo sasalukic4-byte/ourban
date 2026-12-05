@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { verifyIdentity, verifyPhone } from "../actions/profile";
 import { useT } from "@/i18n/client";
 import { DEMO_SMS_CODE } from "@/lib/rules";
+import { FormError } from "@/components/form-message";
+import { Notice } from "@/components/ui";
 
 export function PhoneForm({ defaultPhone }: { defaultPhone: string }) {
   const [state, action, pending] = useActionState(verifyPhone, undefined);
@@ -21,15 +23,15 @@ export function PhoneForm({ defaultPhone }: { defaultPhone: string }) {
         <button type="button" className="btn-ghost" onClick={() => setSent(true)}>{t("verify.sendCode")}</button>
       ) : (
         <>
-          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t("verify.demoCode", { code: DEMO_SMS_CODE })}</p>
+          <Notice tone="info">{t("verify.demoCode", { code: DEMO_SMS_CODE })}</Notice>
           <div>
             <label className="label" htmlFor="code">{t("verify.codeLabel")}</label>
-            <input id="code" name="code" required inputMode="numeric" className="input w-40 tracking-widest" autoComplete="one-time-code" />
+            <input id="code" name="code" required inputMode="numeric" className="input tabular w-40 tracking-widest" autoComplete="one-time-code" />
           </div>
           <button className="btn-primary" disabled={pending}>{t("verify.confirmPhone")}</button>
         </>
       )}
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
     </form>
   );
 }
@@ -63,7 +65,7 @@ export function IdentityForm({ next }: { next: string }) {
         <h2 className="h2">{t("verify.identityTitle")}</h2>
         <p className="text-sm text-muted">{t("verify.law")}</p>
       </div>
-      <label className="flex cursor-pointer items-start gap-2 text-sm">
+      <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm">
         <input type="checkbox" name="adult" required className="mt-1" />
         <span>{t("verify.adult")}</span>
       </label>
@@ -71,12 +73,12 @@ export function IdentityForm({ next }: { next: string }) {
       <fieldset className="space-y-2">
         <legend className="h2">{t("verify.pathsTitle")}</legend>
         {PATHS.map((p) => (
-          <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${path === p.id ? "border-brand bg-cream" : "border-line"}`}>
+          <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm ${path === p.id ? "border-brand bg-brand-tint" : "border-line bg-raised"}`}>
             <input type="radio" name="path" value={p.id} checked={path === p.id} onChange={() => setPath(p.id)} className="mt-1" />
             <span className="space-y-0.5">
               <span className="flex flex-wrap items-center gap-2 font-semibold">
                 {t(p.title)}
-                {p.id !== "B" && <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-900">{t("verify.sandbox")}</span>}
+                {p.id !== "B" && <span className="chip">{t("verify.sandbox")}</span>}
               </span>
               <span className="block text-muted">{t(p.text)}</span>
             </span>
@@ -85,7 +87,7 @@ export function IdentityForm({ next }: { next: string }) {
       </fieldset>
 
       {path !== "B" ? (
-        <div className="space-y-3 rounded-xl border border-dashed border-amber-300 p-3">
+        <div className="space-y-3 rounded-md border border-dashed border-line p-3">
           <div>
             <label className="label" htmlFor="docCountry">{t("verify.docCountry")}</label>
             <select id="docCountry" name="docCountry" required defaultValue="" className="input w-auto">
@@ -95,18 +97,18 @@ export function IdentityForm({ next }: { next: string }) {
               ))}
             </select>
           </div>
-          <label className="flex cursor-pointer items-start gap-2 text-xs text-muted">
+          <label className="flex min-h-11 cursor-pointer items-start gap-2 text-xs text-muted">
             <input type="checkbox" name="simulateMinor" className="mt-0.5" />
             <span>{t("verify.simulateMinor")}</span>
           </label>
         </div>
       ) : (
-        <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">{t("verify.callDemo")}</p>
+        <Notice tone="info">{t("verify.callDemo")}</Notice>
       )}
 
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
       <p className="text-xs text-muted">{t("verify.consentNote")}</p>
-      <button className="btn-ok" disabled={pending}>{t("verify.startCheck")}</button>
+      <button className="btn-primary" disabled={pending}>{t("verify.startCheck")}</button>
       <p className="text-xs text-muted">{t("verify.simulated")}</p>
     </form>
   );

@@ -1,49 +1,158 @@
 @import "tailwindcss";
 
-@theme {
-  --color-cream: #faf6ef;
-  --color-ink: #1f1a17;
-  --color-muted: #6b625b;
-  --color-line: #e8e0d4;
-  --color-brand: #c2410c;
-  --color-brand-dark: #9a3412;
-  --color-brand-soft: #fff1e6;
-  --color-ok: #15803d;
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+/* Ourban brand tokens (Urban Playful 1.0). Light on :root, dark on [data-theme="dark"].
+   Components use only these variables; never hex values directly. */
+:root {
+  --brand-purple: #7050d0;
+  --on-brand: #ffffff;
+  --brand-purple-tint: #eae4fa;
+  --on-brand-tint: #7050d0;
+  --accent-lime: #d9ff54;
+  --on-lime: #29252f;
+  --accent-coral: #ef795f;
+  --surface: #f3eee8;
+  --surface-raised: #ffffff;
+  --surface-elevated: #ffffff;
+  --ink: #29252f;
+  --ink-muted: #625d65;
+  --line: #ddd6d0;
+  --status-success: #23845b;
+  --status-warning: #a96513;
+  --status-error: #c83d48;
+  --status-info: #3478b8;
+  --status-verified: #286c63;
+  --focus-ring: #7050d0;
+  --brand-font-display: var(--font-grotesk), "Space Grotesk", system-ui, sans-serif;
+  --brand-font-body: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgba(41, 37, 47, 0.06), 0 4px 16px rgba(41, 37, 47, 0.06);
+  /* The lime dot in the black logo gets a thin dark ring; in dark mode it needs none. */
+  --logo-dot-ring: var(--ink);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --brand-purple: #947cff;
+  --on-brand: #201d26;
+  --brand-purple-tint: #403a4c;
+  --on-brand-tint: #ffffff;
+  --surface: #201d26;
+  --surface-raised: #29252f;
+  --surface-elevated: #34303c;
+  --ink: #ffffff;
+  --ink-muted: #c7c1d0;
+  --line: #47414f;
+  --focus-ring: #d9ff54;
+  --shadow-card: none;
+  --logo-dot-ring: transparent;
+  color-scheme: dark;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-brand: var(--brand-purple);
+  --color-on-brand: var(--on-brand);
+  --color-brand-tint: var(--brand-purple-tint);
+  --color-on-brand-tint: var(--on-brand-tint);
+  --color-lime: var(--accent-lime);
+  --color-on-lime: var(--on-lime);
+  --color-coral: var(--accent-coral);
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-elevated: var(--surface-elevated);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-error: var(--status-error);
+  --color-info: var(--status-info);
+  --color-verified: var(--status-verified);
+  /* Older names kept as aliases of the tokens, so existing classes follow the brand. */
+  --color-cream: var(--surface);
+  --color-brand-soft: var(--brand-purple-tint);
+  --color-brand-dark: var(--on-brand-tint);
+  --color-ok: var(--status-success);
+  --font-sans: var(--brand-font-body);
+  --font-display: var(--brand-font-display);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --shadow-raised: var(--shadow-card);
+}
+
+html {
+  background: var(--surface);
 }
 
 body {
-  background: var(--color-cream);
-  color: var(--color-ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--brand-font-body);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--brand-font-display);
+}
+
+/* Keyboard focus: 2px gap in the background color, then a 2px focus-ring line. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 @utility btn {
-  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:opacity-50;
+  @apply inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-md px-5 text-[15px] leading-5 font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50;
 }
+/* Main action: at most one per screen. */
 @utility btn-primary {
-  @apply btn bg-brand text-white hover:bg-brand-dark;
+  @apply btn bg-brand text-on-brand hover:opacity-90;
 }
+@utility btn-secondary {
+  @apply btn bg-brand-tint text-on-brand-tint hover:opacity-90;
+}
+/* Short highlighted actions in onboarding and marketing only. */
+@utility btn-accent {
+  @apply btn bg-lime text-on-lime hover:opacity-90;
+}
+/* Tertiary action ("Otkaži"): outline in ink-muted. */
 @utility btn-ghost {
-  @apply btn border border-line bg-white text-ink hover:border-ink;
+  @apply btn border border-muted bg-transparent text-ink hover:bg-raised;
 }
 @utility btn-ok {
-  @apply btn bg-ok text-white hover:opacity-90;
+  @apply btn bg-success text-white hover:opacity-90;
 }
 @utility card {
-  @apply rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)];
+  @apply rounded-lg border border-line bg-raised p-4 shadow-raised;
 }
 @utility input {
-  @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20;
+  @apply min-h-11 w-full rounded-sm border border-line bg-raised px-3.5 py-2.5 text-sm text-ink outline-none focus:border-brand;
 }
 @utility label {
-  @apply mb-1 block text-sm font-medium text-ink;
+  @apply mb-1 block text-sm leading-5 font-semibold text-ink;
 }
+/* Neutral chip for interests and categories. */
 @utility chip {
-  @apply inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-dark;
+  @apply inline-flex items-center gap-1 rounded-pill border border-line bg-surface px-2.5 py-1 text-xs leading-4 font-semibold text-ink;
+}
+@utility display {
+  @apply font-display text-[32px] leading-[38px] font-bold;
 }
 @utility h1 {
-  @apply text-3xl font-bold tracking-tight;
+  @apply font-display text-[26px] leading-8 font-bold;
 }
 @utility h2 {
-  @apply text-xl font-semibold tracking-tight;
+  @apply font-display text-xl leading-[26px] font-bold;
+}
+@utility h3 {
+  @apply font-display text-[17px] leading-6 font-semibold;
 }

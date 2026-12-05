@@ -21,6 +21,7 @@ import { requestGate } from "@/app/go-local/gating";
 import { formatMinutes } from "@/app/go-local/format";
 import { RequestForm } from "./request-form";
 import { maxGroupFor } from "@/lib/golocal";
+import { FormOk } from "@/components/form-message";
 
 function isoDay(d: Date) {
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
@@ -83,7 +84,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
               <div className="flex flex-wrap items-center gap-2">
                 <VerifiedBadge level={insider.verificationLevel} path={insider.verificationPath} at={insider.verifiedAt} />
                 {insider.foundingInsider && <FoundingBadge />}
-                {insider.freeThisWeekend && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">{t("golocal.weekend")}</span>}
+                {insider.freeThisWeekend && <span className="rounded-pill bg-brand-tint px-2.5 py-1 text-xs leading-4 font-semibold text-on-brand-tint">{t("golocal.weekend")}</span>}
               </div>
               <div className="text-sm text-muted">
                 {insider.city}
@@ -112,7 +113,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
               <p className="text-sm">{t("golocal.profile.vouchList", { list: vouches.names.slice(0, 3).join(", "), n: vouches.count })}</p>
             )}
             <p className="text-xs text-muted">{t("golocal.profile.vouchHint")} {t("golocal.profile.vouchRules")}</p>
-            {vouches.already && <p className="text-sm text-ok">{t("golocal.profile.vouchDone")}</p>}
+            {vouches.already && <FormOk>{t("golocal.profile.vouchDone")}</FormOk>}
             {vouches.canVouch && (
               <form action={vouchFor}>
                 <input type="hidden" name="targetId" value={insider.id} />
@@ -124,15 +125,15 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
 
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="card p-3!">
-            <div className="text-2xl font-bold">{stats.held}</div>
+            <div className="tabular text-2xl font-bold">{stats.held}</div>
             <div className="text-xs text-muted">{t("golocal.profile.held")}</div>
           </div>
           <div className="card p-3!">
-            <div className="text-2xl font-bold">{response ?? t("golocal.profile.none")}</div>
+            <div className="tabular text-2xl font-bold">{response ?? t("golocal.profile.none")}</div>
             <div className="text-xs text-muted">{t("golocal.profile.response")}</div>
           </div>
           <div className="card p-3!">
-            <div className="text-2xl font-bold">{stats.reliability === null ? t("golocal.profile.none") : `${Math.round(stats.reliability * 100)}%`}</div>
+            <div className="tabular text-2xl font-bold">{stats.reliability === null ? t("golocal.profile.none") : `${Math.round(stats.reliability * 100)}%`}</div>
             <div className="text-xs text-muted">{t("golocal.profile.reliability")}</div>
           </div>
         </div>
@@ -141,7 +142,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
           <div className="card space-y-3">
             <h2 className="h2">{t("golocal.profile.interests")}</h2>
             {m && m.topShared.length > 0 && (
-              <p className="text-sm text-ok">{t("golocal.shared", { list: m.topShared.map((d) => t(`common.cat.${d}` as TKey)).join(" · ") })}</p>
+              <p className="text-sm font-semibold text-ink">{t("golocal.shared", { list: m.topShared.map((d) => t(`common.cat.${d}` as TKey)).join(" · ") })}</p>
             )}
             <div className="grid gap-2 sm:grid-cols-2">
               {DIMENSIONS.filter((d) => theirProfile.interests[d] > 0)
@@ -149,7 +150,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                 .map((d) => (
                   <div key={d} className="flex items-center gap-2 text-sm">
                     <span className="w-36 truncate">{t(`common.cat.${d}`)}</span>
-                    <div className="h-2 flex-1 rounded-full bg-stone-100">
+                    <div className="h-2 flex-1 rounded-full bg-line">
                       <div className="h-2 rounded-full bg-brand" style={{ width: `${(theirProfile.interests[d] / 3) * 100}%` }} />
                     </div>
                   </div>
@@ -179,7 +180,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
           {spots.length === 0 && <p className="text-sm text-muted">{t("golocal.profile.noSpots")}</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             {spots.map((s) => (
-              <div key={s.id} className="rounded-xl border border-line p-3">
+              <div key={s.id} className="rounded-md border border-line p-3">
                 <div className="font-medium">{s.title}</div>
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted">
                   <CategoryChip category={s.category} /> {s.area}
@@ -202,7 +203,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                 <b>{r.author.name}</b>
                 {r.author.country && <span className="text-xs text-muted">{r.author.country}</span>}
                 <span className="ml-auto">
-                  <span className="text-amber-500">★</span> {avgReview(r).toFixed(1)}
+                  <span className="tabular">★ {avgReview(r).toFixed(1)}</span>
                 </span>
                 <span className="text-xs text-muted">{formatDate(r.createdAt, lang)}</span>
               </div>
@@ -216,7 +217,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
             <ReportForm targetId={insider.id} />
             <form action={blockUser}>
               <input type="hidden" name="targetId" value={insider.id} />
-              <button className="cursor-pointer text-sm text-muted hover:text-red-700" title={t("meetups.block.confirm")}>
+              <button className="min-h-11 cursor-pointer text-sm text-muted underline hover:text-ink" title={t("meetups.block.confirm")}>
                 {t("meetups.block.button")}
               </button>
             </form>
@@ -250,7 +251,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                   <li>{t("golocal.gate.conduct3")}</li>
                   <li>{t("golocal.gate.conduct4")}</li>
                 </ul>
-                <label className="flex items-center gap-2">
+                <label className="flex min-h-11 items-center gap-2">
                   <input type="checkbox" name="accept" required /> {t("golocal.gate.conductAccept")}
                 </label>
                 <button className="btn-primary w-full">{t("golocal.gate.conductSubmit")}</button>
@@ -275,7 +276,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
               {hasPass(viewer) ? t("golocal.request.passNote") : t("golocal.request.freeNote", { n: FREE_REQUESTS_PER_TRIP })}
             </p>
             <p className="text-xs text-muted">{t("golocal.request.publicNote")}</p>
-            <p className="text-sm font-semibold text-green-900">{t("golocal.request.guarantee")}</p>
+            <p className="text-sm font-semibold text-ink">{t("golocal.request.guarantee")}</p>
           </div>
         </aside>
       )}

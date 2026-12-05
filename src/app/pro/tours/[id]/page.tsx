@@ -40,7 +40,7 @@ export default async function EditTourPage({ params }: PageProps<"/pro/tours/[id
       <div className="card space-y-1">
         <div className="text-sm font-semibold">{t("pro.stats.quality")}: {qualityText(t, q)}</div>
         <div className="h-2 overflow-hidden rounded-full bg-line">
-          <div className={`h-full ${q.pct >= 80 ? "bg-ok" : "bg-brand"}`} style={{ width: `${q.pct}%` }} />
+          <div className="h-full bg-brand" style={{ width: `${q.pct}%` }} />
         </div>
       </div>
       <TourForm initial={tour} />
@@ -53,14 +53,14 @@ export default async function EditTourPage({ params }: PageProps<"/pro/tours/[id
             const booked = s.bookings.reduce((n, b) => n + b.groupSize, 0);
             return (
               <li key={s.id} className="flex items-center justify-between gap-2 py-2">
-                <span>{formatDateTime(s.startsAt, lang)}</span>
+                <span className="tabular">{formatDateTime(s.startsAt, lang)}</span>
                 <span className="text-muted">
                   {t("pro.bookings.freeSeats", { free: s.capacity - booked, cap: s.capacity })} · {t("pro.slots.booked", { n: booked })}
                 </span>
                 {booked === 0 ? (
                   <form action={removeSlot}>
                     <input type="hidden" name="slotId" value={s.id} />
-                    <button className="text-xs text-red-700 underline">{t("pro.slots.remove")}</button>
+                    <button className="min-h-11 text-sm text-muted underline hover:text-ink">{t("pro.slots.remove")}</button>
                   </form>
                 ) : (
                   <span className="text-xs text-muted" title={t("pro.slots.cantRemove")}>🔒</span>

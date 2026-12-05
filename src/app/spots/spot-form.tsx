@@ -6,6 +6,8 @@ import { useT } from "@/i18n/client";
 import { CITY_INFO, isCity } from "@/lib/cities";
 import { DIMENSIONS } from "@/lib/matching";
 import type { TKey } from "@/i18n/dictionaries";
+import { FormError, FormMessage } from "@/components/form-message";
+import { CityBackdrop } from "@/components/city-art";
 
 const ICONS = ["📍", "🥐", "🍷", "🎶", "🎨", "🏰", "🌿", "🌅", "📚", "☕", "🛍️", "🗝️"];
 
@@ -60,7 +62,7 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
         <input type="hidden" name="photo" value={photo} />
         <div className="flex flex-wrap gap-1">
           {ICONS.map((i) => (
-            <button type="button" key={i} onClick={() => setPhoto(i)} className={`rounded-lg border px-2 py-1 text-lg ${photo === i ? "border-brand bg-brand-soft" : "border-line bg-white"}`}>
+            <button type="button" key={i} onClick={() => setPhoto(i)} aria-pressed={photo === i} className={`flex h-11 w-11 items-center justify-center rounded-sm border text-lg ${photo === i ? "border-brand bg-brand-tint" : "border-line bg-raised"}`}>
               {i}
             </button>
           ))}
@@ -76,12 +78,9 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
             const r = e.currentTarget.getBoundingClientRect();
             setPt({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
           }}
-          className="relative h-44 w-full cursor-crosshair overflow-hidden rounded-2xl border border-line"
-          style={{ background: "linear-gradient(135deg, #eef6ee 0%, #f7f3ea 55%, #e6f0f7 100%)" }}
+          className="relative h-44 w-full cursor-crosshair overflow-hidden rounded-lg border border-line"
         >
-          <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-40" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden>
-            <path d="M0,70 C20,60 35,75 55,62 S85,40 100,48" stroke="#7fb3d5" strokeWidth="3" fill="none" />
-          </svg>
+          <CityBackdrop city={city} showLandmarks={false} />
           <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-2xl" style={{ left: `${pt.x}%`, top: `${pt.y}%` }}>
             {photo}
           </span>
@@ -90,13 +89,13 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
         <input type="hidden" name="lat" value={lat.toFixed(5)} />
         <input type="hidden" name="lng" value={lng.toFixed(5)} />
       </div>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
       {state?.ok && (
-        <p className={`text-sm ${state.flags?.length ? "text-amber-800" : "text-ok"}`}>
+        <FormMessage tone={state.flags?.length ? "warning" : "success"}>
           {state.flags?.length
             ? t("spots.add.sentFlagged", { flags: state.flags.map((f) => t(`spots.add.flag.${f}` as TKey)).join(", ") })
             : t("spots.add.sent")}
-        </p>
+        </FormMessage>
       )}
       <button className="btn-primary" disabled={pending}>{t("spots.add.submit")}</button>
     </form>

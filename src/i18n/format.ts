@@ -44,6 +44,16 @@ export function locale(lang: Lang) {
   return lang === "sr" ? "sr-Latn-RS" : "en-GB";
 }
 
+const MONTHS: Record<Lang, string[]> = {
+  sr: ["januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+
+/** "avgust 2026" / "August 2026", identical on server and client (Intl output differs between Node and browsers). */
+export function formatMonthYear(d: Date, lang: Lang) {
+  return `${MONTHS[lang][d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function formatDate(d: Date, lang: Lang) {
   return d.toLocaleDateString(locale(lang), { weekday: "short", day: "numeric", month: "long" });
 }

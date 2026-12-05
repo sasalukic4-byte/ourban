@@ -9,12 +9,13 @@ import { hasPass } from "@/lib/pass";
 import { POINTS } from "@/lib/rules";
 import { getT } from "@/i18n/server";
 import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
-import { CategoryChip, ForYouBadge, Languages, Stars } from "@/components/ui";
+import { CategoryChip, ForYouBadge, Languages, Stars, StatusIcon } from "@/components/ui";
 import { recommendTour } from "../../actions/guided";
 import { toggleSaveTour } from "../../actions/favorite";
 import { ACTIVE_BOOKING_STATUSES } from "@/lib/booking-rules";
 import { visibleTourWhere } from "@/lib/guided";
 import { BookingForm } from "./booking-form";
+import { FormOk } from "@/components/form-message";
 
 function now() {
   return new Date();
@@ -78,7 +79,7 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
             {user.role === "EXPLORER" && (
               <form action={toggleSaveTour}>
                 <input type="hidden" name="tourId" value={tour.id} />
-                <button className={`chip ${saved ? "" : "bg-white ring-1 ring-line"}`} aria-pressed={saved}>
+                <button className={`chip min-h-11 px-3 text-sm ${saved ? "border-brand-tint bg-brand-tint text-on-brand-tint" : "bg-raised"}`} aria-pressed={saved}>
                   {saved ? t("guided.save.saved") : t("guided.save.save")}
                 </button>
               </form>
@@ -94,7 +95,7 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
 
           <div className="flex gap-2">
             {(tour.photos ? tour.photos.split(",") : [tour.agency.logo]).map((p, i) => (
-              <div key={i} className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-soft text-4xl">{p}</div>
+              <div key={i} className="flex h-20 w-20 items-center justify-center rounded-lg bg-brand-tint text-4xl">{p}</div>
             ))}
           </div>
 
@@ -118,13 +119,18 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
           </div>
 
           <div className="card flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-green-50 text-2xl">{tour.agency.logo}</div>
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand-tint text-2xl">{tour.agency.logo}</div>
             <div className="space-y-1">
               <div className="text-xs text-muted">{t("guided.detail.by")}</div>
               <div className="font-semibold">{tour.agency.name}</div>
-              <div className="text-xs font-medium text-ok">
-                ✔ {t(`guided.detail.licenseKind.${tour.agency.licenseKind as "ORGANIZER" | "INTERMEDIARY" | "GUIDE"}`)}, {tour.agency.licenseNo},{" "}
+              <div className="flex items-start gap-1.5 text-xs text-ink">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-success text-white">
+                  <StatusIcon name="check" size={12} />
+                </span>
+                <span>
+                {t(`guided.detail.licenseKind.${tour.agency.licenseKind as "ORGANIZER" | "INTERMEDIARY" | "GUIDE"}`)}, {tour.agency.licenseNo},{" "}
                 {t("guided.detail.licensedNote")}
+                </span>
               </div>
               {tour.agency.description && <p className="text-sm text-muted">{tour.agency.description}</p>}
             </div>
@@ -142,10 +148,15 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-semibold">{r.authorName}</span>
                     {r.country && <span className="text-muted">· {r.country}</span>}
-                    <span className="text-amber-500">{"★".repeat(r.rating)}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs ${r.source === "AGENCY" ? "bg-stone-100 text-stone-700" : "bg-green-50 text-green-800"}`}>
-                      {r.source === "AGENCY" ? t("guided.reviews.agency") : `✔ ${t("guided.reviews.app")}`}
-                    </span>
+                    <span className="text-ink">{"★".repeat(r.rating)}</span>
+                    {r.source === "AGENCY" ? (
+                      <span className="chip">{t("guided.reviews.agency")}</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-pill bg-verified px-2.5 py-1 text-xs leading-4 font-semibold text-white">
+                        <StatusIcon name="shield" size={13} />
+                        {t("guided.reviews.app")}
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm">{r.text}</p>
                 </li>
@@ -156,7 +167,7 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
 
         <aside className="space-y-4">
           <div className="card space-y-3">
-            <div className="text-2xl font-bold">
+            <div className="tabular text-2xl font-bold">
               {formatEur(tour.price)}
               <span className="text-sm font-normal text-muted">{t("common.perPerson")}</span>
             </div>
@@ -164,7 +175,7 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
             <ul className="space-y-1 text-sm">
               {slots.slice(0, 6).map((s) => (
                 <li key={s.id} className="flex justify-between gap-2">
-                  <span>{formatDateTime(s.startsAt, lang)}</span>
+                  <span className="tabular">{formatDateTime(s.startsAt, lang)}</span>
                   <span className="text-muted">{t("guided.detail.seatsFree", { n: s.free })}</span>
                 </li>
               ))}
@@ -187,7 +198,7 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               <p className="text-xs text-muted">{t("guided.recommendations", { n: tour._count.recommendations })}</p>
               {recommended ? (
                 <>
-                  <p className="text-sm text-ok">{t("guided.recommend.done")}</p>
+                  <FormOk>{t("guided.recommend.done")}</FormOk>
                   <p className="text-xs text-muted">{t("guided.recommend.shareLink", { n: POINTS.tourReferral })}</p>
                   <input readOnly className="input text-xs" value={`${origin}/guided/${tour.id}?ref=${user.id}`} />
                 </>

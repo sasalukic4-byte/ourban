@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser, homeFor } from "@/lib/auth";
 import { logout } from "./actions/auth";
-import { setLanguage } from "./actions/profile";
+import { setLanguage, setTheme } from "./actions/profile";
+import { Logo } from "@/components/logo";
 import { hasPass } from "@/lib/pass";
 import { isSuspended } from "@/lib/rules";
 import { getT } from "@/i18n/server";
@@ -15,6 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const { lang, t } = await getT();
   return { title: `${NAMES[lang].app}: ${t("landing.tagline")}`, description: t("landing.subtitle") };
 }
+
+// Brand fonts (both cover č, ć, š, ž, đ). Headings: Space Grotesk, everything else: Plus Jakarta Sans.
+const grotesk = Space_Grotesk({ subsets: ["latin", "latin-ext"], weight: ["600", "700"], variable: "--font-grotesk", display: "swap" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"], variable: "--font-jakarta", display: "swap" });
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
@@ -48,24 +55,25 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const { t, lang } = await getT();
   const links = user ? (NAV[user.role] ?? []) : [];
+  const theme = (await cookies()).get("theme")?.value === "dark" ? "dark" : "light";
 
   return (
-    <html lang={lang} className="h-full antialiased">
+    <html lang={lang} data-theme={theme} className={`h-full antialiased ${grotesk.variable} ${jakarta.variable}`}>
       <body className="flex min-h-full flex-col">
         <I18nProvider lang={lang}>
-          <header className="sticky top-0 z-20 border-b border-line bg-cream/90 backdrop-blur">
+          <header className="sticky top-0 z-20 border-b border-line bg-surface">
             <nav className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
-              <Link href={user ? homeFor(user.role) : "/"} className="text-lg font-bold whitespace-nowrap">
-                <span className="text-brand">●</span> {NAMES[lang].app}
+              <Link href={user ? homeFor(user.role) : "/"} className="shrink-0 py-2" aria-label={NAMES[lang].app}>
+                <Logo width={96} title={NAMES[lang].app} />
               </Link>
               <div className="flex flex-1 items-center gap-1 overflow-x-auto text-sm">
                 {links.map((l) => (
-                  <Link key={l.href} href={l.href} className="whitespace-nowrap rounded-full px-3 py-1.5 text-muted hover:bg-white hover:text-ink">
+                  <Link key={l.href} href={l.href} className="flex min-h-11 items-center whitespace-nowrap rounded-pill px-3 text-muted hover:bg-raised hover:text-ink">
                     {t(l.key)}
                   </Link>
                 ))}
                 {user?.role === "EXPLORER" && (
-                  <Link href="/pass" className="whitespace-nowrap rounded-full px-3 py-1.5 font-semibold text-brand hover:bg-white">
+                  <Link href="/pass" className="flex min-h-11 items-center whitespace-nowrap rounded-pill px-3 font-semibold text-brand hover:bg-raised">
                     {hasPass(user) ? "★ " : ""}
                     {t("common.nav.pass")}
                   </Link>
@@ -73,36 +81,55 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </div>
               <form action={setLanguage}>
                 <input type="hidden" name="lang" value={lang === "sr" ? "en" : "sr"} />
-                <button className="cursor-pointer rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold" title={t("common.langSwitch")}>
+                <button className="flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-pill border border-line bg-raised px-2.5 text-xs font-semibold" title={t("common.langSwitch")}>
                   {lang === "sr" ? "EN" : "SR"}
+                </button>
+              </form>
+              <form action={setTheme}>
+                <input type="hidden" name="theme" value={theme === "dark" ? "light" : "dark"} />
+                <button
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-pill border border-line bg-raised text-ink"
+                  title={t(theme === "dark" ? "common.themeLight" : "common.themeDark")}
+                  aria-label={t(theme === "dark" ? "common.themeLight" : "common.themeDark")}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                    {theme === "dark" ? (
+                      <>
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                      </>
+                    ) : (
+                      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                    )}
+                  </svg>
                 </button>
               </form>
               {user ? (
                 <div className="flex items-center gap-2">
-                  <Link href="/profile" className="flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-sm">
+                  <Link href="/profile" className="flex min-h-11 items-center gap-1.5 rounded-pill border border-line bg-raised px-3 text-sm">
                     <span>{user.avatar}</span>
                     <span className="hidden sm:inline">{user.name}</span>
                   </Link>
                   <form action={logout}>
-                    <button className="cursor-pointer text-sm text-muted hover:text-ink">{t("common.nav.logout")}</button>
+                    <button className="min-h-11 cursor-pointer px-1 text-sm text-muted hover:text-ink">{t("common.nav.logout")}</button>
                   </form>
                 </div>
               ) : (
                 <div className="flex gap-2">
-                  <Link href="/login" className="btn-ghost py-1.5!">{t("common.nav.login")}</Link>
-                  <Link href="/register" className="btn-primary hidden py-1.5! sm:inline-flex">{t("common.nav.register")}</Link>
+                  <Link href="/login" className="btn-ghost h-11!">{t("common.nav.login")}</Link>
+                  <Link href="/register" className="btn-secondary hidden h-11! sm:inline-flex">{t("common.nav.register")}</Link>
                 </div>
               )}
             </nav>
           </header>
           {user && isSuspended(user) && (
-            <div className="border-b border-red-200 bg-red-50 px-4 py-2 text-center text-sm text-red-900">{t("common.suspended")}</div>
+            <div role="alert" className="bg-error px-4 py-2 text-center text-sm font-semibold text-white">✕ {t("common.suspended")}</div>
           )}
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
           {user && user.role !== "ADMIN" && (
             <Link
               href="/assistant"
-              className="fixed right-4 bottom-4 z-20 flex items-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-brand"
+              className="fixed right-4 bottom-4 z-20 flex items-center gap-2 min-h-11 rounded-pill bg-ink px-4 text-sm font-semibold text-surface hover:opacity-90"
             >
               {t("common.nav.assistant")}
             </Link>

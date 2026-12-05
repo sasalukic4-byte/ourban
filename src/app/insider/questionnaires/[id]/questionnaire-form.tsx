@@ -5,6 +5,7 @@ import Link from "next/link";
 import { submitQuestionnaire } from "../../../actions/insider";
 import { useT } from "@/i18n/client";
 import type { Questionnaire } from "@/lib/questionnaires";
+import { FormError, FormOk } from "@/components/form-message";
 
 export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questionnaire }) {
   const { t, lang } = useT();
@@ -13,7 +14,7 @@ export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questio
   if (state?.ok) {
     return (
       <div className="card space-y-3">
-        <p className="text-ok">{t("insider.q.sent")}</p>
+        <FormOk>{t("insider.q.sent")}</FormOk>
         <Link href="/insider/questionnaires" className="btn-ghost">{t("insider.q.back")}</Link>
       </div>
     );
@@ -31,7 +32,7 @@ export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questio
               {[1, 2, 3, 4, 5].map((n) => (
                 <label key={n} className="cursor-pointer">
                   <input type="radio" name={question.id} value={n} required className="peer sr-only" />
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-sm text-ink peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white">
+                  <span className="tabular flex h-11 w-11 items-center justify-center rounded-pill border border-line bg-raised text-sm text-ink peer-checked:border-brand peer-checked:bg-brand peer-checked:text-on-brand">
                     {n}
                   </span>
                 </label>
@@ -44,7 +45,7 @@ export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questio
               {question.options.map((o) => (
                 <label key={o.id} className="cursor-pointer">
                   <input type="radio" name={question.id} value={o.id} required className="peer sr-only" />
-                  <span className="inline-block rounded-full border border-line bg-white px-3 py-1 text-sm peer-checked:border-brand peer-checked:bg-brand-soft peer-checked:font-semibold">
+                  <span className="inline-flex min-h-11 items-center rounded-pill border border-line bg-raised px-4 text-sm text-ink peer-checked:border-brand peer-checked:bg-brand-tint peer-checked:font-semibold peer-checked:text-on-brand-tint">
                     {o.label[lang]}
                   </span>
                 </label>
@@ -59,7 +60,7 @@ export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questio
           )}
         </div>
       ))}
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
       <button className="btn-primary" disabled={pending}>{t("insider.q.submit")}</button>
     </form>
   );

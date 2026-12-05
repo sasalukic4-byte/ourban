@@ -6,6 +6,7 @@ import { formatDate } from "@/i18n/format";
 import type { TKey } from "@/i18n/dictionaries";
 import { withdrawIdentity } from "../actions/profile";
 import { PhoneForm, IdentityForm } from "./forms";
+import { FormOk } from "@/components/form-message";
 
 function safeNext(v: string | string[] | undefined) {
   return typeof v === "string" && v.startsWith("/") && !v.startsWith("//") ? v : "";
@@ -31,8 +32,18 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
         </div>
         <ol className="space-y-1 text-sm">
           {(["l1", "l2", "l3"] as const).map((k, i) => (
-            <li key={k} className={level >= i + 1 ? "text-ok" : "text-muted"}>
-              {level >= i + 1 ? "✔" : "○"} <b>{i + 1}.</b> {t(`verify.${k}`)}
+            <li key={k}>
+              {level >= i + 1 ? (
+                <FormOk>
+                  <span>
+                    <b>{i + 1}.</b> {t(`verify.${k}`)}
+                  </span>
+                </FormOk>
+              ) : (
+                <span className="text-muted">
+                  ○ <b>{i + 1}.</b> {t(`verify.${k}`)}
+                </span>
+              )}
             </li>
           ))}
         </ol>
@@ -58,7 +69,7 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
           <div className="flex flex-wrap gap-3">
             <Link href={next || nextStepFor(user)} className="btn-primary">{t("verify.continue")} →</Link>
             <form action={withdrawIdentity}>
-              <button className="btn-ghost text-red-700">{t("verify.withdraw")}</button>
+              <button className="btn-ghost">{t("verify.withdraw")}</button>
             </form>
           </div>
         </div>

@@ -5,7 +5,7 @@ import { payoutSchedule } from "@/lib/pass";
 import { POINTS } from "@/lib/rules";
 import { getT } from "@/i18n/server";
 import { formatDate, formatDateTime, formatEur } from "@/i18n/format";
-import { BookingStatusBadge, LevelBadge } from "@/components/ui";
+import { BookingStatusBadge, LevelBadge, StatusIcon } from "@/components/ui";
 import { respondBooking } from "../../actions/pro";
 import { agencyOf, LicenseBanner } from "../shared";
 
@@ -60,18 +60,28 @@ export default async function ProBookingsPage() {
         </div>
         {b.referrerId && <p className="chip">{t("pro.bookings.referral", { n: POINTS.tourReferral })}</p>}
         <dl className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">
-          <div><dt className="text-xs text-muted">{t("pro.bookings.total")}</dt><dd>{formatEur(b.totalPrice)}</dd></div>
-          <div><dt className="text-xs text-muted">{t("pro.bookings.commission")}</dt><dd>−{formatEur(b.commission)}</dd></div>
-          <div><dt className="text-xs text-muted">{t("pro.bookings.net")}</dt><dd className="font-semibold">{formatEur(net)}</dd></div>
+          <div><dt className="text-xs text-muted">{t("pro.bookings.total")}</dt><dd className="tabular">{formatEur(b.totalPrice)}</dd></div>
+          <div><dt className="text-xs text-muted">{t("pro.bookings.commission")}</dt><dd className="tabular">−{formatEur(b.commission)}</dd></div>
+          <div><dt className="text-xs text-muted">{t("pro.bookings.net")}</dt><dd className="tabular font-semibold">{formatEur(net)}</dd></div>
         </dl>
         {b.status === "CANCELLED" && b.cancelledAt && (
           <p className="text-sm text-muted">
             {t("pro.bookings.cancelledLine", { date: formatDateTime(b.cancelledAt, lang), amount: formatEur(b.refundAmount) })}
           </p>
         )}
-        {b.badDay && <p className="rounded-xl bg-sky-50 p-2 text-xs text-sky-900">{t(b.status === "CANCELLED" ? "pro.bookings.badDayCancel" : "pro.bookings.badDayMoved")}</p>}
+        {b.badDay && (
+          <p className="flex items-start gap-2 rounded-sm bg-surface p-2 text-xs text-ink">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-info text-white">
+              <StatusIcon name="info" size={12} />
+            </span>
+            {t(b.status === "CANCELLED" ? "pro.bookings.badDayCancel" : "pro.bookings.badDayMoved")}
+          </p>
+        )}
         {b.problemReportedAt && (
-          <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
+          <p className="flex items-start gap-2 rounded-sm bg-surface p-2 text-xs text-ink">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-warning text-white">
+              <StatusIcon name="alert" size={12} />
+            </span>
             {t("pro.bookings.problem", { date: formatDateTime(b.problemReportedAt, lang), note: b.problemNote ?? "" })}
           </p>
         )}
@@ -88,7 +98,10 @@ export default async function ProBookingsPage() {
             <form action={respondBooking}>
               <input type="hidden" name="bookingId" value={b.id} />
               <input type="hidden" name="decision" value="confirm" />
-              <button className="btn-ok">{t("pro.bookings.confirm")}</button>
+              <button className="btn-ok">
+                <StatusIcon name="check" />
+                {t("pro.bookings.confirm")}
+              </button>
             </form>
             <form action={respondBooking}>
               <input type="hidden" name="bookingId" value={b.id} />
@@ -125,7 +138,7 @@ export default async function ProBookingsPage() {
                 <div key={s.id} className="space-y-1">
                   <div className="flex justify-between gap-2">
                     <span className="truncate">{s.tour.title}</span>
-                    <span className="shrink-0 text-xs text-muted">{formatDateTime(s.startsAt, lang)}</span>
+                    <span className="tabular shrink-0 text-xs text-muted">{formatDateTime(s.startsAt, lang)}</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-line">
                     <div className="h-full bg-brand" style={{ width: `${Math.min(100, (100 * booked) / s.capacity)}%` }} />

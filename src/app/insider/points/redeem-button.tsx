@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { redeemVoucher } from "../../actions/insider";
 import { useT } from "@/i18n/client";
+import { FormError, FormOk } from "@/components/form-message";
 
 export function RedeemButton({ voucherId, missing }: { voucherId: string; missing: number }) {
   const { t } = useT();
@@ -11,11 +12,11 @@ export function RedeemButton({ voucherId, missing }: { voucherId: string; missin
   return (
     <form action={action} className="space-y-1 text-right">
       <input type="hidden" name="voucherId" value={voucherId} />
-      <button className="btn-primary py-1.5!" disabled={pending}>
+      <button className="btn-secondary" disabled={pending}>
         {pending ? t("insider.points.redeeming") : t("insider.points.redeem")}
       </button>
-      {state?.error && <p className="text-xs text-red-700">{state.error}</p>}
-      {state?.ok && <p className="text-xs text-ok">{t("insider.points.redeemOk")}</p>}
+      {state?.error && <FormError>{state.error}</FormError>}
+      {state?.ok && <FormOk>{t("insider.points.redeemOk")}</FormOk>}
     </form>
   );
 }

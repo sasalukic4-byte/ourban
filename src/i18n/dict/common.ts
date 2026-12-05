@@ -108,7 +108,7 @@ const sr = {
     linked: "povezan profil",
     sponsored: "Sponzorisano",
   },
-  match: "match",
+  match: "poklapanje",
   forYou: "Za tebe {n}%",
   noReviews: "još nema ocena",
   reviews: "{n} {n:ocena|ocene|ocena}",
@@ -138,6 +138,8 @@ const sr = {
     required: "Popuni obavezna polja",
   },
   langSwitch: "English",
+  themeDark: "Tamna tema",
+  themeLight: "Svetla tema",
   report: "Prijavi",
   block: "Blokiraj",
 };
@@ -281,6 +283,8 @@ const en: typeof sr = {
     required: "Please fill in the required fields",
   },
   langSwitch: "Srpski",
+  themeDark: "Dark theme",
+  themeLight: "Light theme",
   report: "Report",
   block: "Block",
 };

@@ -15,6 +15,7 @@ import {
   type MeetupStyle,
   type Profile,
 } from "@/lib/matching";
+import { FormError } from "@/components/form-message";
 
 type Initial = { profile: Profile | null; languages: string[]; tripStart: string; tripEnd: string; neighborhood: string };
 
@@ -34,7 +35,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`cursor-pointer rounded-full border px-4 py-2 text-sm transition ${on ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`}
+      className={`min-h-11 cursor-pointer rounded-pill border px-4 py-2 text-sm transition ${on ? "border-brand bg-brand text-on-brand" : "border-line bg-raised text-ink hover:border-brand"}`}
     >
       {children}
     </button>
@@ -75,14 +76,14 @@ export function QuizGame({ role, areas, initial }: { role: "EXPLORER" | "INSIDER
   const row = (label: TKey, value: number, set: (n: number) => void, options: [number, TKey][]) => (
     <div className="grid gap-2 sm:grid-cols-[9rem_1fr] sm:items-center">
       <span className="text-sm font-medium">{t(label)}</span>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-cream p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-md border border-line bg-surface p-1">
         {options.map(([n, key]) => (
           <button
             type="button"
             key={n}
             onClick={() => set(n)}
             aria-pressed={value === n}
-            className={`cursor-pointer rounded-lg px-2 py-2 text-sm transition ${value === n ? "bg-white font-semibold shadow-sm" : "text-muted hover:text-ink"}`}
+            className={`min-h-11 cursor-pointer rounded-sm px-2 py-2 text-sm transition ${value === n ? "bg-raised font-semibold text-ink ring-1 ring-brand" : "text-muted hover:text-ink"}`}
           >
             {t(key)}
           </button>
@@ -211,7 +212,7 @@ export function QuizGame({ role, areas, initial }: { role: "EXPLORER" | "INSIDER
         </div>
         {card.hint && <p className="-mt-3 text-sm text-muted">{card.hint}</p>}
         {card.body}
-        {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+        {state?.error && <FormError>{state.error}</FormError>}
         <div className="flex justify-between pt-2">
           <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
             {t("quiz.back")}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { askAssistant, type AssistantSource } from "../actions/assistant";
 import { useT } from "@/i18n/client";
 import type { TKey } from "@/i18n/dictionaries";
+import { StatusIcon } from "@/components/ui";
 
 type Turn = { role: "user" | "assistant"; text: string; source?: AssistantSource };
 
@@ -58,7 +59,7 @@ export function AssistantChat({ context }: { context?: string }) {
       {turns.length === 0 && (
         <div className="flex flex-wrap gap-1.5 px-5">
           {suggestions.map((k) => (
-            <button key={k} type="button" onClick={() => send(t(k))} className="rounded-full border border-line bg-white px-3 py-1 text-sm hover:border-brand">
+            <button key={k} type="button" onClick={() => send(t(k))} className="min-h-11 rounded-pill border border-line bg-raised px-3 py-1 text-sm text-ink hover:border-brand">
               {t(k)}
             </button>
           ))}
@@ -89,12 +90,22 @@ export function AssistantChat({ context }: { context?: string }) {
 
 function Bubble({ role, text, source, label }: { role: "user" | "assistant"; text: string; source?: AssistantSource; label?: string }) {
   const mine = role === "user";
-  const tone = mine ? "bg-brand text-white" : source === "human" ? "border border-red-200 bg-red-50 text-red-900" : "bg-brand-soft text-ink";
+  const human = !mine && source === "human";
+  const tone = mine ? "bg-brand text-on-brand" : human ? "border border-line bg-surface text-ink" : "bg-brand-tint text-ink";
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[85%] space-y-1 rounded-2xl px-4 py-2.5 text-sm whitespace-pre-line ${tone}`}>
+      <div className={`max-w-[85%] space-y-1 rounded-lg px-4 py-2.5 text-sm whitespace-pre-line ${tone}`}>
         <p>{text}</p>
-        {label && <p className="text-[11px] opacity-70">{label}</p>}
+        {label && (
+          <p className="flex items-center gap-1.5 text-xs opacity-80">
+            {human && (
+              <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-error text-white">
+                <StatusIcon name="alert" size={12} />
+              </span>
+            )}
+            {label}
+          </p>
+        )}
       </div>
     </div>
   );

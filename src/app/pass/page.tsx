@@ -46,13 +46,13 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
       {refund === "ok" && <Notice tone="ok">{t("pass.refundOk")}</Notice>}
       {refund === "no" && <Notice tone="warn">{t("pass.refundNo")}</Notice>}
       {active && user.passPlan && (
-        <div className="card flex flex-wrap items-center justify-between gap-3 bg-amber-50">
+        <div className="card flex flex-wrap items-center justify-between gap-3 bg-brand-tint">
           <span className="font-semibold">
             {t("pass.active", { plan: t(`pass.plans.${user.passPlan as "week"}.name`), date: formatDate(user.passUntil!, lang) })}
           </span>
           {refundable && (
             <form action={refundPass}>
-              <button className="btn-ghost text-sm">{t("pass.refundButton", { h: hoursLeft })}</button>
+              <button className="btn-ghost">{t("pass.refundButton", { h: hoursLeft })}</button>
             </form>
           )}
         </div>
@@ -63,10 +63,10 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
           <form key={p.id} action={buyPass} className={`card flex flex-col gap-2 ${p.id === "weekend" ? "border-brand" : ""}`}>
             <input type="hidden" name="plan" value={p.id} />
             <div className="font-bold">{t(`pass.plans.${p.id}.name`)}</div>
-            <div className="text-3xl font-extrabold text-brand">{formatEur(p.price)}</div>
+            <div className="tabular font-display text-3xl font-bold text-brand">{formatEur(p.price)}</div>
             <div className="text-sm font-medium">{t(`pass.plans.${p.id}.days`)}</div>
             <p className="flex-1 text-xs text-muted">{t(`pass.plans.${p.id}.for`)}</p>
-            <button className={p.id === "weekend" ? "btn-primary" : "btn-ghost"}>{active ? t("pass.extend") : t("pass.buy")}</button>
+            <button className={p.id === "weekend" ? "btn-primary" : "btn-secondary"}>{active ? t("pass.extend") : t("pass.buy")}</button>
           </form>
         ))}
       </div>
@@ -115,9 +115,9 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
             <div key={perk.id} className="card flex items-center gap-3">
               <div className="flex-1">
                 <div className="font-semibold">{t(`pass.perks.${perk.id}`)}</div>
-                <div className="text-sm text-ok">{perk.discount}</div>
+                <div className="mt-1 inline-block rounded-pill bg-lime px-2.5 py-0.5 text-sm font-semibold text-on-lime">{perk.discount}</div>
               </div>
-              {active ? <code className="rounded bg-cream px-2 py-1 text-xs font-bold">{perk.code}</code> : <span className="text-xl">🔒</span>}
+              {active ? <code className="rounded-sm bg-surface px-2 py-1 text-xs font-bold">{perk.code}</code> : <span className="text-xl">🔒</span>}
             </div>
           ))}
         </div>

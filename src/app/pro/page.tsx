@@ -5,7 +5,7 @@ import { listingQuality } from "@/lib/catalog";
 import { getT } from "@/i18n/server";
 import { formatDate, formatDuration, formatEur } from "@/i18n/format";
 import type { TKey } from "@/i18n/dictionaries";
-import { CategoryChip, Stars } from "@/components/ui";
+import { CategoryChip, Notice, Stars, StatusIcon } from "@/components/ui";
 import { agencyOf, LicenseBanner, qualityText } from "./shared";
 import { ContactsForm } from "./contacts-form";
 import { freeInsights } from "./insights";
@@ -54,10 +54,15 @@ export default async function ProDashboard() {
       <LicenseBanner t={t} status={agency.status} license={agency.licenseNo} />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className={`card space-y-2 ${paused ? "border-red-200" : daysLeft !== null && daysLeft <= 30 ? "border-amber-200" : ""}`}>
+        <div className="card space-y-2">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-semibold">{t("pro.license.title")}</h2>
-            {paused && <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-800">{t("pro.license.pausedBadge")}</span>}
+            {paused && (
+              <span className="inline-flex items-center gap-1 rounded-pill bg-error px-2.5 py-1 text-xs leading-4 font-semibold text-white">
+                <StatusIcon name="x" size={13} />
+                {t("pro.license.pausedBadge")}
+              </span>
+            )}
           </div>
           <dl className="grid grid-cols-2 gap-1 text-sm">
             <dt className="text-muted">{t("pro.license.kind")}</dt>
@@ -68,10 +73,10 @@ export default async function ProDashboard() {
             <dd>{agency.licenseExpiresAt ? formatDate(agency.licenseExpiresAt, lang) : t("pro.license.noExpiry")}</dd>
           </dl>
           {paused && agency.licenseExpiresAt && (
-            <p className="rounded-xl bg-red-50 p-2 text-sm text-red-900">{t("pro.license.paused", { date: formatDate(agency.licenseExpiresAt, lang) })}</p>
+            <Notice tone="danger">{t("pro.license.paused", { date: formatDate(agency.licenseExpiresAt, lang) })}</Notice>
           )}
           {!paused && daysLeft !== null && daysLeft <= 30 && (
-            <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-900">{t("pro.license.soon", { n: daysLeft })}</p>
+            <Notice tone="warn">{t("pro.license.soon", { n: daysLeft })}</Notice>
           )}
           <p className="text-xs text-muted">{t("pro.license.ok")}</p>
         </div>
@@ -80,7 +85,7 @@ export default async function ProDashboard() {
           <h2 className="font-semibold">{t("pro.commission.title")}</h2>
           {commissionFree ? (
             <>
-              <p className="text-lg font-bold text-ok">{t("pro.commission.free", { date: formatDate(commissionFree, lang) })}</p>
+              <p className="inline-block rounded-pill bg-lime px-3 py-1 text-lg font-bold text-on-lime">{t("pro.commission.free", { date: formatDate(commissionFree, lang) })}</p>
               <p className="text-xs text-muted">{t("pro.commission.freeHint", { rate })}</p>
             </>
           ) : (
@@ -105,7 +110,7 @@ export default async function ProDashboard() {
               {insights.interests.map((x) => (
                 <div key={x.cat}>
                   {t("pro.insights.interestRow", { cat: t(`common.cat.${x.cat}`), n: x.n })}{" "}
-                  <span className={`text-xs ${x.has ? "text-ok" : "text-amber-800"}`}>
+                  <span className={`text-xs ${x.has ? "text-muted" : "font-semibold text-ink"}`}>
                     · {x.has ? t("pro.insights.youHave") : t("pro.insights.youMiss")}
                   </span>
                 </div>
@@ -144,9 +149,9 @@ export default async function ProDashboard() {
                 <span className="text-2xl">{tour.photos.split(",")[0] || agency.logo}</span>
                 <span className="text-lg font-semibold">{tour.title}</span>
                 <CategoryChip category={tour.category} />
-                {!tour.active && <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs">{t("pro.inactive")}</span>}
+                {!tour.active && <span className="chip">{t("pro.inactive")}</span>}
                 <span className="ml-auto text-sm text-muted">
-                  {formatEur(tour.price)}
+                  <span className="tabular">{formatEur(tour.price)}</span>
                   {t("common.perPerson")} · {formatDuration(tour.durationMinutes, lang)}
                 </span>
                 <Link href={`/pro/tours/${tour.id}`} className="btn-ghost py-1.5!">{t("pro.edit")}</Link>
@@ -158,12 +163,12 @@ export default async function ProDashboard() {
                   { k: t("pro.stats.bookings"), v: bookings },
                   { k: t("pro.stats.conversion"), v: `${conversion}%` },
                 ].map((s) => (
-                  <div key={s.k} className="rounded-xl bg-cream p-2">
-                    <div className="text-xl font-bold">{s.v}</div>
+                  <div key={s.k} className="rounded-md bg-surface p-2">
+                    <div className="tabular text-xl font-bold">{s.v}</div>
                     <div className="text-xs text-muted">{s.k}</div>
                   </div>
                 ))}
-                <div className="rounded-xl bg-cream p-2">
+                <div className="rounded-md bg-surface p-2">
                   <div className="pt-1"><Stars avg={tour.rating} count={tour.reviewCount} /></div>
                   <div className="text-xs text-muted">{t("pro.stats.rating")}</div>
                 </div>
@@ -173,7 +178,7 @@ export default async function ProDashboard() {
                   <span className="font-semibold">{t("pro.stats.quality")}: {qualityText(t, q)}</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-line">
-                  <div className={`h-full ${q.pct >= 80 ? "bg-ok" : "bg-brand"}`} style={{ width: `${q.pct}%` }} />
+                  <div className="h-full bg-brand" style={{ width: `${q.pct}%` }} />
                 </div>
                 {q.pct < 100 && <p className="text-xs text-muted">{t("pro.qualityHint")}</p>}
               </div>

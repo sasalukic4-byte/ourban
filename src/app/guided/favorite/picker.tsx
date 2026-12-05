@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/i18n/client";
-import { Notice } from "@/components/ui";
+import { Notice, StatusIcon } from "@/components/ui";
 import { FAVORITE_MAX, FAVORITE_MIN } from "@/lib/favorite";
 import { pickPersonalFavorite } from "../../actions/favorite";
 
@@ -25,7 +25,7 @@ export function FavoritePicker({ tours }: { tours: { id: string; title: string }
         <ul className="space-y-1">
           {tours.map((x) => (
             <li key={x.id}>
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                 <input type="checkbox" name="ids" value={x.id} checked={picked.includes(x.id)} onChange={() => toggle(x.id)} />
                 {x.title}
               </label>
@@ -68,7 +68,14 @@ export function FavoritePicker({ tours }: { tours: { id: string; title: string }
               ))}
             </div>
           )}
-          {state.noProfile && <p className="text-xs text-amber-800">{t("guided.favorite.noProfile")}</p>}
+          {state.noProfile && (
+            <p className="flex items-center gap-1.5 text-xs text-ink">
+              <span className="flex h-5 w-5 items-center justify-center rounded-pill bg-warning text-white">
+                <StatusIcon name="alert" size={12} />
+              </span>
+              {t("guided.favorite.noProfile")}
+            </p>
+          )}
           <p className="text-xs text-muted">{t("guided.favorite.viaAi")}</p>
         </div>
       )}

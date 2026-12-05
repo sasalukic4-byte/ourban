@@ -205,13 +205,19 @@ export const CLUB_OF: Record<Dimension, Club> = {
   art: "aesthetes",
 };
 
+/**
+ * Club look. `bg` is a brand token (CSS variable), never a hex value, so it follows the light/dark theme;
+ * text on it is always `on-brand`. Clubs differ by emoji and name, not by color (one brand fill).
+ * Canvas code must resolve the variable first (getComputedStyle), see wrapped-cards.tsx.
+ */
+const CLUB_BG = "var(--brand-purple)";
 export const CLUB_STYLE: Record<Club, { emoji: string; bg: string }> = {
-  nightOwls: { emoji: "🦉", bg: "#312e81" },
-  foodies: { emoji: "🍲", bg: "#c2410c" },
-  seekers: { emoji: "🧭", bg: "#0f766e" },
-  storytellers: { emoji: "📜", bg: "#7c2d12" },
-  wanderers: { emoji: "🌿", bg: "#3f6212" },
-  aesthetes: { emoji: "🎨", bg: "#9d174d" },
+  nightOwls: { emoji: "🦉", bg: CLUB_BG },
+  foodies: { emoji: "🍲", bg: CLUB_BG },
+  seekers: { emoji: "🧭", bg: CLUB_BG },
+  storytellers: { emoji: "📜", bg: CLUB_BG },
+  wanderers: { emoji: "🌿", bg: CLUB_BG },
+  aesthetes: { emoji: "🎨", bg: CLUB_BG },
 };
 
 export type ClubRole = "leader" | "explorer" | "loyal";

@@ -5,7 +5,7 @@ import { areasFor } from "@/lib/cities";
 import { FREE_HIDDEN_SPOTS, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
 import type { TKey } from "@/i18n/dictionaries";
-import { CategoryChip, FoundingBadge } from "@/components/ui";
+import { CategoryChip, FoundingBadge, Notice, StatusIcon } from "@/components/ui";
 import { SchematicMap } from "@/components/schematic-map";
 import { CityPicker } from "@/components/city-picker";
 import { toggleSave } from "../actions/spots";
@@ -13,10 +13,10 @@ import { SpotForm } from "./spot-form";
 import { contentLockedUntil } from "@/app/insider/content-lock";
 import { formatDate } from "@/i18n/format";
 
-const STATUS_CLS: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  APPROVED: "bg-green-100 text-green-800",
-  REJECTED: "bg-red-100 text-red-800",
+const STATUS_STYLE: Record<string, { cls: string; icon: "clock" | "check" | "x" }> = {
+  PENDING: { cls: "bg-warning", icon: "clock" },
+  APPROVED: { cls: "bg-success", icon: "check" },
+  REJECTED: { cls: "bg-error", icon: "x" },
 };
 
 export default async function SpotsPage() {
@@ -78,7 +78,7 @@ export default async function SpotsPage() {
                   {isExplorer && (
                     <form action={toggleSave}>
                       <input type="hidden" name="spotId" value={s.id} />
-                      <button className={saved ? "btn-ok py-1.5!" : "btn-ghost py-1.5!"}>{saved ? t("spots.unsave") : t("spots.save")}</button>
+                      <button className={saved ? "btn-secondary" : "btn-ghost"} aria-pressed={saved}>{saved ? t("spots.unsave") : t("spots.save")}</button>
                     </form>
                   )}
                 </div>
@@ -107,7 +107,7 @@ export default async function SpotsPage() {
         {user.role === "INSIDER" && (
           <aside className="space-y-4">
             {lockedUntil ? (
-              <p className="card border-red-200 bg-red-50 text-sm text-red-900">{t("spots.add.lockedNow", { date: formatDate(lockedUntil, lang) })}</p>
+              <Notice tone="danger">{t("spots.add.lockedNow", { date: formatDate(lockedUntil, lang) })}</Notice>
             ) : (
               <SpotForm city={user.city} areas={areasFor(user.city)} />
             )}
@@ -118,9 +118,12 @@ export default async function SpotsPage() {
                 <div key={s.id} className="space-y-1 border-b border-line pb-2 text-sm last:border-0">
                   <div className="flex items-center justify-between gap-2">
                     <span>{s.photo} {s.title}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLS[s.status] ?? ""}`}>{t(`spots.mine.status.${s.status}` as TKey)}</span>
+                    <span className={`inline-flex items-center gap-1 rounded-pill px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap text-white ${STATUS_STYLE[s.status]?.cls ?? "bg-warning"}`}>
+                      <StatusIcon name={STATUS_STYLE[s.status]?.icon ?? "clock"} size={13} />
+                      {t(`spots.mine.status.${s.status}` as TKey)}
+                    </span>
                   </div>
-                  {s.status === "REJECTED" && s.rejectReason && <p className="text-xs text-red-800">{t("spots.mine.reason", { r: s.rejectReason })}</p>}
+                  {s.status === "REJECTED" && s.rejectReason && <p className="text-xs text-ink">{t("spots.mine.reason", { r: s.rejectReason })}</p>}
                 </div>
               ))}
             </div>

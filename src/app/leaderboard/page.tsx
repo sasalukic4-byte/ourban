@@ -20,14 +20,14 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
         <p className="text-muted">{t("insider.lb.subtitle")}</p>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Link href="/leaderboard" className={`rounded-full border px-3 py-1 text-sm ${!area ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}>
+        <Link href="/leaderboard" className={`inline-flex min-h-11 items-center rounded-pill border px-4 text-sm ${!area ? "border-brand bg-brand-tint font-semibold text-on-brand-tint" : "border-line bg-raised text-ink"}`}>
           {t("insider.lb.allAreas")}
         </Link>
         {areas.map((a) => (
           <Link
             key={a}
             href={`/leaderboard?area=${encodeURIComponent(a)}`}
-            className={`rounded-full border px-3 py-1 text-sm ${area === a ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
+            className={`inline-flex min-h-11 items-center rounded-pill border px-4 text-sm ${area === a ? "border-brand bg-brand-tint font-semibold text-on-brand-tint" : "border-line bg-raised text-ink"}`}
           >
             {a}
           </Link>
@@ -38,8 +38,8 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
         {rows.map((r) => {
           const me = r.user.id === user.id;
           return (
-            <div key={r.user.id} className={`flex items-center gap-3 px-5 py-3 ${me ? "bg-brand-soft" : ""}`}>
-              <span className="w-8 text-center text-lg font-bold">{r.rank}</span>
+            <div key={r.user.id} className={`flex items-center gap-3 px-5 py-3 ${me ? "bg-brand-tint" : ""}`}>
+              <span className="tabular w-8 text-center text-lg font-bold">{r.rank}</span>
               <span className="text-2xl">{r.user.avatar}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 font-semibold">
@@ -49,10 +49,10 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
                 </div>
                 <div className="text-xs text-muted">
                   {r.user.neighborhood}
-                  {!area && r.rank <= 3 && <span className="ml-2 font-semibold text-ok">{t("insider.lb.top3")}</span>}
+                  {!area && r.rank <= 3 && <span className="ml-2 rounded-pill bg-lime px-2 py-0.5 font-semibold text-on-lime">{t("insider.lb.top3")}</span>}
                 </div>
               </div>
-              <b className="text-brand">{t("insider.lb.pts", { n: r.points })}</b>
+              <b className="tabular text-brand">{t("insider.lb.pts", { n: r.points })}</b>
             </div>
           );
         })}

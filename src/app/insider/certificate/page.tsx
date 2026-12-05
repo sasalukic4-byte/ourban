@@ -32,21 +32,21 @@ export default async function CertificatePage() {
         <h1 className="h1 text-center">{t("insider.cert.title")}</h1>
         <p className="text-center">{t("insider.cert.intro", { name: user.name, city: user.city })}</p>
         <dl className="grid grid-cols-2 gap-4 text-center">
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.hosted")}</dt>
-            <dd className="text-3xl font-bold">{facts.explorers}</dd>
+            <dd className="text-3xl font-bold tabular">{facts.explorers}</dd>
           </div>
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.hours")}</dt>
-            <dd className="text-3xl font-bold">{facts.hours}</dd>
+            <dd className="text-3xl font-bold tabular">{facts.hours}</dd>
           </div>
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.languages")}</dt>
             <dd className="font-semibold">{parseLanguages(user.languages).map((l) => t(`common.lang.${l}` as TKey)).join(", ")}</dd>
           </div>
-          <div className="rounded-xl bg-cream p-3">
+          <div className="rounded-md bg-surface p-3">
             <dt className="text-xs text-muted">{t("insider.cert.rating")}</dt>
-            <dd className="text-3xl font-bold">{facts.rating === null ? "–" : facts.rating.toFixed(1)}</dd>
+            <dd className="text-3xl font-bold tabular">{facts.rating === null ? "–" : facts.rating.toFixed(1)}</dd>
           </div>
         </dl>
         {facts.badges.length > 0 && (

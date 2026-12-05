@@ -31,11 +31,10 @@ export function SavingsCalculator() {
       <div className="grid gap-3 sm:grid-cols-2">
         {PARTNER_PERKS.map((perk) => (
           <label key={perk.id} className="flex items-center gap-3">
-
             <span className="flex-1 text-sm">
               {t(`pass.uses.${perk.id}`)}
               <span className="block text-xs text-muted">
-                {perk.discount} · ~{formatEur(perk.avg)} {t("pass.calc.perUse")}
+                {perk.discount} · ~<span className="tabular">{formatEur(perk.avg)}</span> {t("pass.calc.perUse")}
               </span>
             </span>
             <input
@@ -49,20 +48,24 @@ export function SavingsCalculator() {
           </label>
         ))}
       </div>
-      <div className={`grid gap-2 rounded-xl p-4 sm:grid-cols-3 ${r.paysOff ? "bg-green-50" : "bg-cream"}`}>
+      <div className="grid gap-2 rounded-lg border border-line bg-surface p-4 sm:grid-cols-3">
         <div>
           <div className="text-xs text-muted">{t("pass.calc.saved")}</div>
-          <div className="text-2xl font-bold text-ok">{formatEur(r.saved)}</div>
+          <div className="tabular text-2xl font-bold text-ink">{formatEur(r.saved)}</div>
         </div>
         <div>
           <div className="text-xs text-muted">{t("pass.calc.price")}</div>
-          <div className="text-2xl font-bold">{formatEur(r.price)}</div>
+          <div className="tabular text-2xl font-bold">{formatEur(r.price)}</div>
         </div>
         <div>
           <div className="text-xs text-muted">{r.paysOff ? t("pass.calc.net") : t("pass.calc.loss")}</div>
-          <div className={`text-2xl font-bold ${r.paysOff ? "text-ok" : "text-muted"}`}>{formatEur(Math.abs(r.net))}</div>
+          <div className={`tabular text-2xl font-bold ${r.paysOff ? "text-ink" : "text-muted"}`}>{formatEur(Math.abs(r.net))}</div>
         </div>
-        {r.paysOff && <div className="font-semibold text-ok sm:col-span-3">{t("pass.calc.paysOff")}</div>}
+        {r.paysOff && (
+          <div className="sm:col-span-3">
+            <span className="inline-block rounded-pill bg-lime px-3 py-1 text-sm font-semibold text-on-lime">{t("pass.calc.paysOff")}</span>
+          </div>
+        )}
       </div>
     </section>
   );

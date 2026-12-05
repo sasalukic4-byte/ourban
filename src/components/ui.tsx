@@ -1,18 +1,82 @@
 "use client";
 
-/** Small shared UI pieces. Client components so they can translate with useT() anywhere. */
+/**
+ * Small shared UI pieces, following the Ourban brand guide:
+ * match = lime fill with dark text and the percentage; verified = Deep Teal with a shield and text;
+ * statuses = color fill with white text and always an icon; neutral chips for interests and categories.
+ * Client components so they can translate with useT() anywhere.
+ */
+import type { ReactNode } from "react";
 import { useT } from "@/i18n/client";
+import { formatMonthYear } from "@/i18n/format";
 import { parseLanguages, type Dimension } from "@/lib/matching";
 import type { Badge } from "@/lib/rules";
 import type { TKey } from "@/i18n/dictionaries";
 
+type IconName = "check" | "clock" | "x" | "info" | "shield" | "alert";
+
+/** Line icons for statuses: information is never carried by color alone. */
+export function StatusIcon({ name, size = 14 }: { name: IconName; size?: number }) {
+  const d: Record<IconName, ReactNode> = {
+    check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </>
+    ),
+    x: <path d="M7 7l10 10M17 7L7 17" />,
+    info: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 11v5.5M12 7.8v.2" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z" />
+        <path d="M8.8 12l2.2 2.2 4.2-4.4" />
+      </>
+    ),
+    alert: (
+      <>
+        <path d="M12 3.5l9 16H3z" />
+        <path d="M12 10v4.5M12 17.2v.2" />
+      </>
+    ),
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0">
+      {d[name]}
+    </svg>
+  );
+}
+
+/** Status pill: fill color, white text, icon. */
+function StatusPill({ tone, icon, children }: { tone: "success" | "warning" | "error" | "info" | "verified" | "neutral"; icon: IconName; children: ReactNode }) {
+  const cls = {
+    success: "bg-success text-white",
+    warning: "bg-warning text-white",
+    error: "bg-error text-white",
+    info: "bg-info text-white",
+    verified: "bg-verified text-white",
+    neutral: "bg-muted text-surface",
+  }[tone];
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-pill px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap ${cls}`}>
+      <StatusIcon name={icon} size={13} />
+      {children}
+    </span>
+  );
+}
+
+/** Match: lime with dark text, always with the percentage ("92% poklapanje"). */
 export function MatchBadge({ score, size = "md" }: { score: number; size?: "md" | "lg" }) {
   const { t } = useT();
-  const color = score >= 75 ? "bg-ok" : score >= 50 ? "bg-brand" : "bg-muted";
   return (
-    <div className={`${color} flex shrink-0 flex-col items-center justify-center rounded-full text-white ${size === "lg" ? "h-20 w-20" : "h-14 w-14"}`}>
-      <span className={size === "lg" ? "text-2xl font-bold" : "text-lg font-bold"}>{score}%</span>
-      <span className="text-[9px] uppercase tracking-wide opacity-90">{t("common.match")}</span>
+    <div className={`flex shrink-0 flex-col items-center justify-center rounded-pill bg-lime text-on-lime ${size === "lg" ? "h-24 w-24" : "h-20 w-20"}`}>
+      <span className={`tabular font-display font-bold ${size === "lg" ? "text-2xl" : "text-lg leading-6"}`}>{score}%</span>
+      <span className="text-xs leading-4 font-semibold">{t("common.match")}</span>
     </div>
   );
 }
@@ -20,16 +84,19 @@ export function MatchBadge({ score, size = "md" }: { score: number; size?: "md" 
 export function ForYouBadge({ pct }: { pct: number | null }) {
   const { t } = useT();
   if (pct === null) return null;
-  const color = pct >= 75 ? "bg-ok" : pct >= 50 ? "bg-brand" : "bg-muted";
-  return <span className={`${color} rounded-full px-2.5 py-1 text-xs font-bold text-white`}>{t("common.forYou", { n: pct })}</span>;
+  return <span className="tabular rounded-pill bg-lime px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap text-on-lime">{t("common.forYou", { n: pct })}</span>;
 }
 
 /** Verification level 0-3. */
 export function LevelBadge({ level }: { level: number }) {
   const { t } = useT();
   const l = Math.max(0, Math.min(3, level)) as 0 | 1 | 2 | 3;
-  const cls = l >= 2 ? "bg-green-50 text-ok border-green-200" : "bg-stone-50 text-muted border-line";
-  return <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${cls}`}>{l >= 2 ? "✔" : "•"} {t(`common.level.${l}`)}</span>;
+  if (l >= 2) return <StatusPill tone="verified" icon="shield">{t(`common.level.${l}`)}</StatusPill>;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-pill border border-line bg-surface px-2.5 py-1 text-xs leading-4 font-semibold text-muted">
+      {t(`common.level.${l}`)}
+    </span>
+  );
 }
 
 /**
@@ -39,27 +106,33 @@ export function LevelBadge({ level }: { level: number }) {
 export function VerifiedBadge({ level, path, at }: { level: number; path?: string | null; at?: Date | string | null }) {
   const { t, lang } = useT();
   if (level < 2 || !path) return <LevelBadge level={level} />;
-  const date = at ? new Date(at).toLocaleDateString(lang === "sr" ? "sr-Latn-RS" : "en-GB", { month: "long", year: "numeric" }) : "";
+  const date = at ? formatMonthYear(new Date(at), lang) : "";
   const doc = path === "DOC";
-  const cls = doc ? "border-sky-200 bg-sky-50 text-sky-900" : "border-green-200 bg-green-50 text-ok";
   return (
-    <span title={t("golocal.verified.tooltip")} className={`inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${cls}`}>
-      ✔ {t(doc ? "golocal.verified.document" : "golocal.verified.identity", { date })} <span aria-hidden className="opacity-60">ⓘ</span>
+    <span title={t("golocal.verified.tooltip")} className="cursor-help">
+      <StatusPill tone={doc ? "info" : "verified"} icon="shield">
+        {t(doc ? "golocal.verified.document" : "golocal.verified.identity", { date })}
+      </StatusPill>
     </span>
   );
 }
 
+/** Founding Ourbanite: a highlighted label, so lime fill with dark text. */
 export function FoundingBadge({ short = false }: { short?: boolean }) {
   const { t } = useT();
-  return <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{t(short ? "common.badge.foundingShort" : "common.badge.founding")}</span>;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-pill bg-lime px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap text-on-lime">
+      {t(short ? "common.badge.foundingShort" : "common.badge.founding")}
+    </span>
+  );
 }
 
 export function Stars({ avg, count }: { avg: number; count: number }) {
   const { t } = useT();
   if (count === 0) return <span className="text-xs text-muted">{t("common.noReviews")}</span>;
   return (
-    <span className="text-sm">
-      <span className="text-amber-500">★</span> <b>{avg.toFixed(1)}</b> <span className="text-muted">({count})</span>
+    <span className="tabular text-sm">
+      ★ <b>{avg.toFixed(1)}</b> <span className="text-muted">({count})</span>
     </span>
   );
 }
@@ -69,14 +142,11 @@ export function Languages({ value }: { value: string }) {
   return <span className="text-xs text-muted">{parseLanguages(value).map((l) => t(`common.lang.${l}` as TKey)).join(", ")}</span>;
 }
 
+/** Neutral chip: interests and categories. */
 export function CategoryChip({ category }: { category: string }) {
   const { t } = useT();
   const d = category as Dimension;
-  return (
-    <span className="chip">
-      {t(`common.cat.${d}` as TKey)}
-    </span>
-  );
+  return <span className="chip">{t(`common.cat.${d}` as TKey)}</span>;
 }
 
 export function BadgeChips({ badges }: { badges: Badge[] }) {
@@ -85,7 +155,7 @@ export function BadgeChips({ badges }: { badges: Badge[] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {badges.map((b) => (
-        <span key={b} className="rounded-full border border-line bg-white px-2 py-0.5 text-xs">
+        <span key={b} className="chip">
           {t(`common.badge.${b}`)}
         </span>
       ))}
@@ -93,40 +163,52 @@ export function BadgeChips({ badges }: { badges: Badge[] }) {
   );
 }
 
-const MEETUP_CLS: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  PROPOSED: "bg-sky-100 text-sky-800",
-  CONFIRMED: "bg-green-100 text-green-800",
-  COMPLETED: "bg-stone-200 text-stone-700",
-  DECLINED: "bg-red-100 text-red-800",
-  CANCELLED: "bg-red-100 text-red-800",
-  NO_SHOW: "bg-red-100 text-red-800",
+const MEETUP_STATUS: Record<string, { tone: "success" | "warning" | "error" | "info" | "neutral"; icon: IconName }> = {
+  PENDING: { tone: "warning", icon: "clock" },
+  PROPOSED: { tone: "info", icon: "info" },
+  CONFIRMED: { tone: "success", icon: "check" },
+  COMPLETED: { tone: "neutral", icon: "check" },
+  DECLINED: { tone: "error", icon: "x" },
+  CANCELLED: { tone: "error", icon: "x" },
+  NO_SHOW: { tone: "error", icon: "x" },
 };
 
 export function MeetupStatusBadge({ status }: { status: string }) {
   const { t } = useT();
-  return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${MEETUP_CLS[status] ?? "bg-stone-100"}`}>{t(`common.meetupStatus.${status}` as TKey)}</span>;
+  const s = MEETUP_STATUS[status] ?? { tone: "neutral" as const, icon: "info" as const };
+  return <StatusPill tone={s.tone} icon={s.icon}>{t(`common.meetupStatus.${status}` as TKey)}</StatusPill>;
 }
 
-const BOOKING_CLS: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  CONFIRMED: "bg-green-100 text-green-800",
-  REJECTED: "bg-red-100 text-red-800",
-  CANCELLED: "bg-stone-200 text-stone-600 line-through",
+const BOOKING_STATUS: Record<string, { tone: "success" | "warning" | "error" | "neutral"; icon: IconName }> = {
+  PENDING: { tone: "warning", icon: "clock" },
+  CONFIRMED: { tone: "success", icon: "check" },
+  REJECTED: { tone: "error", icon: "x" },
+  CANCELLED: { tone: "neutral", icon: "x" },
 };
 
 export function BookingStatusBadge({ status }: { status: string }) {
   const { t } = useT();
-  return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${BOOKING_CLS[status] ?? "bg-stone-100"}`}>{t(`common.bookingStatus.${status}` as TKey)}</span>;
+  const s = BOOKING_STATUS[status] ?? { tone: "neutral" as const, icon: "info" as const };
+  return <StatusPill tone={s.tone} icon={s.icon}>{t(`common.bookingStatus.${status}` as TKey)}</StatusPill>;
 }
 
-/** Simple notice box. tone: info | ok | warn | danger */
-export function Notice({ tone = "info", children }: { tone?: "info" | "ok" | "warn" | "danger"; children: React.ReactNode }) {
-  const cls = {
-    info: "border-sky-200 bg-sky-50 text-sky-900",
-    ok: "border-green-200 bg-green-50 text-green-900",
-    warn: "border-amber-200 bg-amber-50 text-amber-900",
-    danger: "border-red-200 bg-red-50 text-red-900",
+/**
+ * Notice box. Status colors are never text on the light background, so the box is a raised card
+ * with ink text and a filled status icon. tone: info | ok | warn | danger
+ */
+export function Notice({ tone = "info", children }: { tone?: "info" | "ok" | "warn" | "danger"; children: ReactNode }) {
+  const s = {
+    info: { bg: "bg-info", icon: "info" as const },
+    ok: { bg: "bg-success", icon: "check" as const },
+    warn: { bg: "bg-warning", icon: "alert" as const },
+    danger: { bg: "bg-error", icon: "x" as const },
   }[tone];
-  return <div className={`rounded-2xl border p-4 text-sm ${cls}`}>{children}</div>;
+  return (
+    <div role={tone === "danger" ? "alert" : undefined} className="flex items-start gap-3 rounded-lg border border-line bg-raised p-4 text-sm text-ink">
+      <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-pill text-white ${s.bg}`}>
+        <StatusIcon name={s.icon} size={14} />
+      </span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
 }

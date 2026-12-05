@@ -5,6 +5,13 @@ import { useState } from "react";
 import { useT } from "@/i18n/client";
 import { CLUB_STYLE, type TravelProfile } from "@/lib/matching";
 
+/** Resolves a token such as "var(--brand-purple)" to its current value (canvas cannot read CSS variables). */
+function tokenColor(value: string) {
+  const m = /^var\((--[\w-]+)\)$/.exec(value);
+  if (!m) return value;
+  return getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() || value;
+}
+
 type Twin = { id: string; name: string; avatar: string; score: number; shared: string[] } | null;
 type TourCard = { id: string; title: string; match: number | null; price: number };
 
@@ -43,16 +50,19 @@ export function WrappedCards({
     canvas.height = 1920;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = style.bg;
+    const onBrand = tokenColor("var(--on-brand)");
+    ctx.fillStyle = tokenColor(style.bg);
     ctx.fillRect(0, 0, 1080, 1920);
-    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fillStyle = onBrand;
+    ctx.globalAlpha = 0.08;
     for (let k = 0; k < 6; k++) {
       ctx.beginPath();
       ctx.arc(540 + Math.cos(k) * 380, 700 + Math.sin(k * 1.7) * 420, 260 - k * 30, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
     ctx.textAlign = "center";
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = onBrand;
     ctx.font = "260px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
     ctx.fillText(style.emoji, 540, 760);
     ctx.font = "600 64px system-ui, sans-serif";
@@ -75,10 +85,10 @@ export function WrappedCards({
     <div key="club" className="space-y-4 text-center">
       <div className="text-8xl">{style.emoji}</div>
       <p className="text-lg opacity-80">{t("wrapped.youAre")}</p>
-      <h1 className="text-5xl font-extrabold">{clubName}</h1>
+      <h1 className="font-display text-5xl font-bold">{clubName}</h1>
       <p className="text-2xl font-semibold">· {roleName} ·</p>
       <p className="opacity-80">“{t(`wrapped.club.${profile.club}.desc`)}”</p>
-      <p className="text-sm opacity-70">{t(`wrapped.roleDesc.${profile.role}`)}</p>
+      <p className="text-sm opacity-80">{t(`wrapped.roleDesc.${profile.role}`)}</p>
     </div>,
     <div key="top" className="w-full space-y-5">
       <h2 className="text-center text-3xl font-bold">{t("wrapped.topTitle")}</h2>
@@ -88,17 +98,17 @@ export function WrappedCards({
             <span>
               {t(`common.cat.${x.d}`)}
             </span>
-            <span>{x.pct}%</span>
+            <span className="tabular">{x.pct}%</span>
           </div>
-          <div className="h-3 overflow-hidden rounded-full bg-white/20">
-            <div className="h-full rounded-full bg-white" style={{ width: `${x.pct}%` }} />
+          <div className="h-3 overflow-hidden rounded-full bg-on-brand/20">
+            <div className="h-full rounded-full bg-on-brand" style={{ width: `${x.pct}%` }} />
           </div>
         </div>
       ))}
-      <p className="text-center text-xs opacity-70">{t("wrapped.why")}</p>
+      <p className="text-center text-xs opacity-80">{t("wrapped.why")}</p>
     </div>,
     <div key="count" className="space-y-4 text-center">
-      <div className="text-8xl font-extrabold">{clubCount}</div>
+      <div className="tabular font-display text-8xl font-bold">{clubCount}</div>
       <p className="text-2xl font-semibold">{t(role === "EXPLORER" ? "wrapped.clubCountExplorer" : "wrapped.clubCountInsider", { n: clubCount, city })}</p>
       <p className="text-5xl">{style.emoji}</p>
     </div>,
@@ -111,15 +121,15 @@ export function WrappedCards({
         {twin ? (
           <>
             <div className="text-7xl">{twin.avatar}</div>
-            <p className="text-4xl font-extrabold">
-              {twin.name}, {twin.score}%
+            <p className="font-display text-4xl font-bold">
+              {twin.name}, <span className="tabular">{twin.score}%</span>
             </p>
             {twin.shared.length > 0 && (
               <p className="opacity-90">
                 {t("wrapped.shared")}: {twin.shared.map((d) => t(`common.cat.${d as "food"}`)).join(" · ")}
               </p>
             )}
-            <Link href={`/insiders/${twin.id}`} className="btn inline-flex bg-white text-ink hover:bg-cream">
+            <Link href={`/insiders/${twin.id}`} className="btn bg-raised text-ink hover:opacity-90">
               {t("wrapped.sendRequest")} →
             </Link>
           </>
@@ -131,10 +141,10 @@ export function WrappedCards({
         <h2 className="text-center text-3xl font-bold">{t("wrapped.toursTitle")}</h2>
         {tours.length === 0 && <p className="text-center opacity-80">{t("wrapped.toursNone")}</p>}
         {tours.map((tour) => (
-          <Link key={tour.id} href={`/guided/${tour.id}`} className="flex items-center gap-3 rounded-2xl bg-white/15 p-4 hover:bg-white/25">
-            <span className="rounded-full bg-white px-2.5 py-1 text-sm font-bold text-ink">{tour.match}%</span>
+          <Link key={tour.id} href={`/guided/${tour.id}`} className="flex min-h-11 items-center gap-3 rounded-md bg-on-brand/15 p-4 hover:bg-on-brand/25">
+            <span className="tabular rounded-pill bg-lime px-2.5 py-1 text-sm font-bold text-on-lime">{tour.match}%</span>
             <span className="flex-1 font-semibold">{tour.title}</span>
-            <span className="text-sm opacity-80">{tour.price} €</span>
+            <span className="tabular text-sm opacity-80">{tour.price} €</span>
           </Link>
         ))}
       </div>,
@@ -144,15 +154,15 @@ export function WrappedCards({
   cards.push(
     <div key="share" className="space-y-4 text-center">
       <h2 className="text-2xl font-bold">{t("wrapped.shareTitle")}</h2>
-      <div className="mx-auto flex aspect-[9/16] w-44 flex-col items-center justify-center gap-2 rounded-2xl border-4 border-white/70 p-3 shadow-xl" style={{ background: style.bg }}>
+      <div className="mx-auto flex aspect-[9/16] w-44 flex-col items-center justify-center gap-2 rounded-lg border-4 border-on-brand/70 bg-brand p-3">
         <span className="text-5xl">{style.emoji}</span>
         <span className="text-xs opacity-80">{t("wrapped.youAre")}</span>
-        <span className="text-xl font-extrabold">{clubName}</span>
+        <span className="font-display text-xl font-bold">{clubName}</span>
         <span className="text-sm font-semibold">{roleName}</span>
         <span className="mt-6 text-xs font-bold">● {appName}</span>
       </div>
       <p className="text-sm opacity-80">{t("wrapped.shareHint")}</p>
-      <button type="button" onClick={downloadShareCard} className="btn bg-white text-ink hover:bg-cream">
+      <button type="button" onClick={downloadShareCard} className="btn bg-raised text-ink hover:opacity-90">
         {t("wrapped.download")}
       </button>
     </div>,
@@ -161,23 +171,23 @@ export function WrappedCards({
   const last = i === cards.length - 1;
   return (
     <div className="mx-auto max-w-md">
-      <div className="flex min-h-[560px] flex-col rounded-3xl p-6 text-white shadow-xl transition-colors" style={{ background: style.bg }}>
+      <div className="flex min-h-[560px] flex-col rounded-lg bg-brand p-6 text-on-brand shadow-raised transition-colors">
         <div className="mb-6 flex gap-1">
           {cards.map((_, k) => (
-            <div key={k} className={`h-1 flex-1 rounded-full ${k <= i ? "bg-white" : "bg-white/30"}`} />
+            <div key={k} className={`h-1 flex-1 rounded-full ${k <= i ? "bg-on-brand" : "bg-on-brand/30"}`} />
           ))}
         </div>
         <div className="flex flex-1 items-center justify-center">{cards[i]}</div>
         <div className="mt-6 flex justify-between">
-          <button type="button" onClick={() => setI(i - 1)} disabled={i === 0} className="btn bg-white/15 text-white hover:bg-white/25">
+          <button type="button" onClick={() => setI(i - 1)} disabled={i === 0} className="btn bg-on-brand/15 text-on-brand hover:bg-on-brand/25">
             ← {t("wrapped.back")}
           </button>
           {last ? (
-            <Link href={home} className="btn bg-white text-ink hover:bg-cream">
+            <Link href={home} className="btn-accent">
               {t("wrapped.done")} →
             </Link>
           ) : (
-            <button type="button" onClick={() => setI(i + 1)} className="btn bg-white text-ink hover:bg-cream">
+            <button type="button" onClick={() => setI(i + 1)} className="btn-accent">
               {t("wrapped.next")} →
             </button>
           )}

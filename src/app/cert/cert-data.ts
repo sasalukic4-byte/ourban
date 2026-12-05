@@ -46,7 +46,11 @@ export async function certUrl(code: string) {
   return `${proto}://${host}/cert/${code}`;
 }
 
-/** QR code as an inline SVG string, generated locally (no network call). */
+/**
+ * QR code as an inline SVG string, generated locally (no network call).
+ * The library needs literal colors; a QR code must stay dark on white in both themes so scanners read it,
+ * so these are the brand ink and white values from globals.css, not theme variables.
+ */
 export function qrSvg(text: string) {
-  return QRCode.toString(text, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#1c1917", light: "#ffffff" } });
+  return QRCode.toString(text, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#29252f", light: "#ffffff" } });
 }

@@ -40,14 +40,14 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
     const other = isInsider ? m.explorer : m.insider;
     const s = isInsider ? explorerStats.get(m.explorerId) : null;
     return (
-      <Link key={m.id} href={`/meetups/${m.id}`} className="card flex flex-col gap-2 transition hover:border-brand hover:shadow-md">
+      <Link key={m.id} href={`/meetups/${m.id}`} className="card flex flex-col gap-2 transition hover:border-brand">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-2xl">{other.avatar}</span>
           <b>{other.name}</b>
           <MeetupStatusBadge status={m.status} />
           <VerifiedBadge level={other.verificationLevel} path={other.verificationPath} at={other.verifiedAt} />
           {isInsider && (
-            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${m.groupSize > 1 ? "bg-violet-100 text-violet-800" : "bg-stone-100 text-stone-700"}`}>
+            <span className={m.groupSize > 1 ? "rounded-pill bg-brand-tint px-2.5 py-1 text-xs leading-4 font-semibold text-on-brand-tint" : "chip"}>
               {t("meetups.inbox.group", { n: m.groupSize })}
             </span>
           )}

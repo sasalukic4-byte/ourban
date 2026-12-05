@@ -6,6 +6,7 @@ import { MIN_GROUP_SIZE, aggregateQuestionnaire, safeAverage, safeCounts } from 
 import { QUESTIONNAIRES } from "@/lib/questionnaires";
 import { getT } from "@/i18n/server";
 import type { TKey } from "@/i18n/dictionaries";
+import { Notice } from "@/components/ui";
 
 function daysAgo(n: number) {
   return new Date(Date.now() - n * 24 * 60 * 60 * 1000);
@@ -80,18 +81,22 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
       <div>
         <h1 className="h1">{t("partners.title")}</h1>
         <p className="text-muted">{t("partners.subtitle")}</p>
-        <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm">{t("partners.launchNote")}</p>
+        <div className="mt-2">
+          <Notice tone="warn">{t("partners.launchNote")}</Notice>
+        </div>
       </div>
 
-      <div className="card space-y-2 border-sky-200 bg-sky-50">
-        <h2 className="h2">{t("partners.rulesTitle")}</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          <li>{t("partners.rules.r1")}</li>
-          <li>{t("partners.rules.r2", { n: MIN_GROUP_SIZE })}</li>
-          <li>{t("partners.rules.r3")}</li>
-          <li>{t("partners.rules.r4")}</li>
-        </ul>
-      </div>
+      <Notice tone="info">
+        <div className="space-y-2">
+          <h2 className="h2">{t("partners.rulesTitle")}</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>{t("partners.rules.r1")}</li>
+            <li>{t("partners.rules.r2", { n: MIN_GROUP_SIZE })}</li>
+            <li>{t("partners.rules.r3")}</li>
+            <li>{t("partners.rules.r4")}</li>
+          </ul>
+        </div>
+      </Notice>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="label mb-0 mr-1">{t("partners.cityLabel")}:</span>
@@ -99,7 +104,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
           <Link
             key={c}
             href={`/partners?city=${encodeURIComponent(c)}`}
-            className={`rounded-full border px-3 py-1 text-sm ${c === city ? "border-brand bg-brand-soft font-semibold" : "border-line bg-white"}`}
+            className={`inline-flex min-h-11 items-center rounded-pill border px-4 text-sm ${c === city ? "border-brand bg-brand-tint font-semibold text-on-brand-tint" : "border-line bg-raised text-ink"}`}
           >
             {c}
           </Link>
@@ -120,7 +125,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
                   <div key={i.d} className="space-y-0.5 text-sm">
                     <div className="flex justify-between">
                       <span>{catLabel(i.d)}</span>
-                      <b>{i.avg!.toFixed(1)}</b>
+                      <b className="tabular">{i.avg!.toFixed(1)}</b>
                     </div>
                     <div className="h-1.5 rounded-full bg-line">
                       <div className="h-1.5 rounded-full bg-brand" style={{ width: `${(i.avg! / 3) * 100}%` }} />
@@ -136,7 +141,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
             : countries.map((c) => (
                 <div key={c.label} className="flex justify-between text-sm">
                   <span>{c.label}</span>
-                  <b>{Math.round((c.count / explorers.length) * 100)}%</b>
+                  <b className="tabular">{Math.round((c.count / explorers.length) * 100)}%</b>
                 </div>
               ))}
         </section>

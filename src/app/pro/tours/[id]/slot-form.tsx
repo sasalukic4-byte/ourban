@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useT } from "@/i18n/client";
 import { addSlot } from "../../../actions/pro";
+import { FormError } from "@/components/form-message";
 
 export function SlotForm({ tourId, defaultCapacity }: { tourId: string; defaultCapacity: number }) {
   const { t } = useT();
@@ -19,7 +20,7 @@ export function SlotForm({ tourId, defaultCapacity }: { tourId: string; defaultC
         <input id="capacity" name="capacity" type="number" min={1} defaultValue={defaultCapacity} className="input" />
       </div>
       <button className="btn-ghost" disabled={pending}>+ {t("pro.slots.add")}</button>
-      {state?.error && <p className="w-full text-sm text-red-700">{state.error}</p>}
+      {state?.error && <FormError className="w-full">{state.error}</FormError>}
     </form>
   );
 }

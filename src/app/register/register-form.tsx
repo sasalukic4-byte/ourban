@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { register } from "../actions/auth";
 import { CITIES } from "@/lib/cities";
 import { useT } from "@/i18n/client";
+import { FormError } from "@/components/form-message";
 
 type Role = "EXPLORER" | "INSIDER" | "PRO_GUIDE";
 const LICENSE_KINDS = ["ORGANIZER", "INTERMEDIARY", "GUIDE"] as const;
@@ -30,7 +31,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
                 type="button"
                 key={o.v}
                 onClick={() => setRole(o.v)}
-                className={`cursor-pointer rounded-xl border-2 p-3 text-left transition ${role === o.v ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
+                className={`min-h-11 cursor-pointer rounded-md border-2 p-3 text-left transition ${role === o.v ? "border-brand bg-brand-tint" : "border-line bg-raised"}`}
               >
                 <div className="font-semibold">{t(`common.roles.${o.v}`)}</div>
                 <div className="text-xs text-muted">{t(`common.roleHint.${o.v}`)}</div>
@@ -44,7 +45,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
           <p className="mt-1 text-xs text-muted">{t("auth.nameHint")}</p>
         </div>
         {role === "PRO_GUIDE" && (
-          <div className="grid gap-3 rounded-xl bg-cream p-3 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-md bg-surface p-3 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="agencyName">{t("auth.agencyName")}</label>
               <input id="agencyName" name="agencyName" required className="input" />
@@ -111,7 +112,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
           <input type="checkbox" name="dataConsent" className="mt-0.5" />
           <span>({t("common.optional")}) {t("auth.dataConsent")}</span>
         </label>
-        {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+        {state?.error && <FormError>{state.error}</FormError>}
         <button className="btn-primary w-full" disabled={pending}>{t("auth.submitRegister")} →</button>
         <p className="text-center text-sm text-muted">
           {t("auth.haveAccount")} <Link href="/login" className="text-brand underline">{t("common.nav.login")}</Link>

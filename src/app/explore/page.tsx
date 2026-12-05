@@ -51,10 +51,10 @@ export default async function ExplorePage() {
       )}
 
       {tp && (
-        <Link href="/wrapped" className="flex items-center gap-4 rounded-2xl p-4 text-white shadow transition hover:opacity-95" style={{ background: CLUB_STYLE[tp.club].bg }}>
+        <Link href="/wrapped" className="flex items-center gap-4 rounded-lg bg-brand p-4 text-on-brand shadow-raised transition hover:opacity-95">
           <span className="text-4xl">{CLUB_STYLE[tp.club].emoji}</span>
           <span className="flex-1">
-            <span className="block text-xs uppercase opacity-80">{t("explore.yourClub")}</span>
+            <span className="block text-xs opacity-80">{t("explore.yourClub")}</span>
             <span className="text-xl font-bold">
               {t(`wrapped.club.${tp.club}.name`)} · {t(`wrapped.role.${tp.role}`)}
             </span>
@@ -76,7 +76,7 @@ export default async function ExplorePage() {
             </div>
             {insiders.length === 0 && <p className="text-sm text-muted">{t("explore.noInsiders")}</p>}
             {insiders.slice(0, 3).map((r) => (
-              <Link key={r.insider.id} href={`/insiders/${r.insider.id}`} className="flex items-center gap-3 rounded-xl border border-line p-3 hover:border-brand">
+              <Link key={r.insider.id} href={`/insiders/${r.insider.id}`} className="flex items-center gap-3 rounded-md border border-line p-3 hover:border-brand">
                 <span className="text-3xl">{r.insider.avatar}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{r.insider.name}</span>
@@ -97,12 +97,12 @@ export default async function ExplorePage() {
             </div>
             {tours.length === 0 && <p className="text-sm text-muted">{t("explore.noTours")}</p>}
             {tours.slice(0, 3).map((tour) => (
-              <Link key={tour.id} href={`/guided/${tour.id}`} className="flex items-center gap-3 rounded-xl border border-line p-3 hover:border-brand">
+              <Link key={tour.id} href={`/guided/${tour.id}`} className="flex items-center gap-3 rounded-md border border-line p-3 hover:border-brand">
                 <span className="text-3xl">{tour.photos.split(",")[0] || "🎫"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{tour.title}</span>
                   <span className="block text-xs text-muted">
-                    {tour.agency.name} · {t("common.from")} {tour.price} €{t("common.perPerson")}
+                    {tour.agency.name} · {t("common.from")} <span className="tabular">{tour.price} €</span>{t("common.perPerson")}
                   </span>
                 </span>
                 <ForYouBadge pct={tour.match} />
@@ -121,7 +121,7 @@ export default async function ExplorePage() {
           <ul className="divide-y divide-line">
             {events.map((e) => (
               <li key={e.id} className="flex items-center gap-3 py-2 text-sm">
-                <span className="w-12 font-mono text-muted">{e.time}</span>
+                <span className="tabular w-12 font-mono text-muted">{e.time}</span>
                 <span className="flex-1">{e.title[lang]}</span>
                 {pass && profile && profile.interests[e.category] >= 2 && <span className="chip">★ {t(`common.cat.${e.category}`)}</span>}
               </li>
@@ -135,15 +135,15 @@ export default async function ExplorePage() {
         <aside className="space-y-4">
           {sponsored && (
             <div className="card space-y-2 border-dashed">
-              <span className="text-[10px] font-semibold tracking-wide text-muted uppercase">{t("common.badge.sponsored")}</span>
+              <span className="text-xs font-semibold text-muted">{t("common.badge.sponsored")}</span>
               <b className="block">{sponsored.name}</b>
               <p className="text-xs text-muted">{t("explore.sponsoredWhy", { cat: t(`common.cat.${sponsored.category}`) })}</p>
             </div>
           )}
           {pass ? (
-            <div className="card bg-amber-50 text-sm">{t("explore.passActive", { date: formatDate(user.passUntil!, lang) })}</div>
+            <div className="card bg-brand-tint text-sm text-ink">{t("explore.passActive", { date: formatDate(user.passUntil!, lang) })}</div>
           ) : (
-            <div className="card space-y-2 bg-brand-soft">
+            <div className="card space-y-2 bg-brand-tint">
               <h3 className="font-bold">{t("explore.passTitle")}</h3>
               <p className="text-sm">{t("explore.passText")}</p>
               <Link href="/pass" className="btn-primary">{t("explore.passCta")}</Link>

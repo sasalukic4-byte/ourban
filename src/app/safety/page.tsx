@@ -1,4 +1,5 @@
 import { getT } from "@/i18n/server";
+import { FormError } from "@/components/form-message";
 
 const RULES = ["levels", "contact", "place", "safeMeet", "reviews", "report", "reliability"] as const;
 const VERIFY = ["a", "b", "doc", "keep", "label", "again", "age"] as const;
@@ -21,7 +22,7 @@ export default async function SafetyPage() {
       <ol className="space-y-3">
         {RULES.map((r, i) => (
           <li key={r} className="card flex gap-4">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand font-bold text-white">{i + 1}</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-brand font-bold text-on-brand">{i + 1}</span>
             <div>
               <h2 className="font-semibold">{t(`safety.rules.${r}.t`)}</h2>
               <p className="text-sm text-muted">{t(`safety.rules.${r}.d`)}</p>
@@ -57,7 +58,7 @@ export default async function SafetyPage() {
         </ul>
       </section>
 
-      <section className="card space-y-2 bg-green-50">
+      <section className="card space-y-2 bg-brand-tint">
         <h2 className="h2">{t("safety.guaranteeTitle")}</h2>
         <p className="text-sm">{t("safety.guarantee")}</p>
       </section>
@@ -69,7 +70,7 @@ export default async function SafetyPage() {
             <li key={k}>{t(`safety.conduct.${k}`)}</li>
           ))}
         </ul>
-        <p className="text-sm font-semibold text-red-800">{t("safety.conductBreach")}</p>
+        <FormError className="font-semibold">{t("safety.conductBreach")}</FormError>
       </section>
 
       <section id="incident" className="card space-y-2">

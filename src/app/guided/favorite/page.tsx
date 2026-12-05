@@ -66,7 +66,7 @@ export default async function FavoritePage() {
               </div>
               <form action={toggleSaveTour}>
                 <input type="hidden" name="tourId" value={tour.id} />
-                <button className="text-xs text-muted underline">{t("guided.favorite.remove")}</button>
+                <button className="min-h-11 text-sm text-muted underline">{t("guided.favorite.remove")}</button>
               </form>
             </li>
           );
@@ -77,7 +77,7 @@ export default async function FavoritePage() {
         (pass ? (
           <FavoritePicker tours={saved.map(({ tour }) => ({ id: tour.id, title: tour.title }))} />
         ) : (
-          <div className="card space-y-2 border-amber-200 bg-amber-50/60">
+          <div className="card space-y-2 bg-brand-tint">
             <p className="text-sm">{t("guided.favorite.upsell")}</p>
             <Link href="/pass" className="btn-primary">{t("guided.favorite.upsellButton")}</Link>
           </div>

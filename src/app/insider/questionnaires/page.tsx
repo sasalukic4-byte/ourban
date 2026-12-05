@@ -5,13 +5,13 @@ import { QUESTIONNAIRES } from "@/lib/questionnaires";
 import { getT } from "@/i18n/server";
 import { formatDate } from "@/i18n/format";
 import type { TKey } from "@/i18n/dictionaries";
-import { Notice } from "@/components/ui";
+import { Notice, StatusIcon } from "@/components/ui";
 import { contentLockedUntil, QUESTIONNAIRE_LIMIT, questionnairesThisMonth } from "../content-lock";
 
-const STATUS_CLS: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  APPROVED: "bg-green-100 text-green-800",
-  REJECTED: "bg-red-100 text-red-800",
+const STATUS_STYLE: Record<string, { cls: string; icon: "clock" | "check" | "x" }> = {
+  PENDING: { cls: "bg-warning", icon: "clock" },
+  APPROVED: { cls: "bg-success", icon: "check" },
+  REJECTED: { cls: "bg-error", icon: "x" },
 };
 
 export default async function QuestionnairesPage() {
@@ -47,17 +47,18 @@ export default async function QuestionnairesPage() {
               <p className="flex-1 text-sm text-muted">{q.description[lang]}</p>
               {mine ? (
                 <div className="space-y-1">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLS[mine.status] ?? ""}`}>
+                  <span className={`inline-flex items-center gap-1 rounded-pill px-2.5 py-1 text-xs leading-4 font-semibold text-white ${STATUS_STYLE[mine.status]?.cls ?? "bg-warning"}`}>
+                    <StatusIcon name={STATUS_STYLE[mine.status]?.icon ?? "clock"} size={13} />
                     {t(`insider.q.status.${mine.status}` as TKey)}
                   </span>
                   {mine.status === "REJECTED" && mine.rejectReason && (
-                    <p className="text-xs text-red-800">
+                    <p className="text-xs text-ink">
                       {t("insider.q.reasonLabel")}: {mine.rejectReason}
                     </p>
                   )}
                 </div>
               ) : canFill ? (
-                <Link href={`/insider/questionnaires/${q.id}`} className="btn-primary">{t("insider.q.fill")}</Link>
+                <Link href={`/insider/questionnaires/${q.id}`} className="btn-secondary">{t("insider.q.fill")}</Link>
               ) : (
                 <button className="btn-ghost" disabled>{t("insider.q.fill")}</button>
               )}
