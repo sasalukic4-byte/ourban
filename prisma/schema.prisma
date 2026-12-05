@@ -1,0 +1,134 @@
+// Data model for Lokalac.
+// SQLite keeps the demo zero-setup; switching to PostgreSQL in production is a
+// one-line change of `provider` below (plus a new DATABASE_URL).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  /// "TOURIST" | "LOCAL"
+  role         String
+  city         String   @default("Beograd")
+  /// Tourist's home country (shown to hosts; no full address is ever stored)
+  country      String?
+  bio          String   @default("")
+  /// Comma-separated language codes, e.g. "sr,en,de"
+  languages    String   @default("")
+  /// JSON interest vector from the quiz (see src/lib/matching.ts). Null until the quiz is done.
+  interests    String?
+  /// Private contact. Revealed to the other side only after a paid booking.
+  phone        String?
+  /// Identity check. Simulated in the demo; in production done by a KYC provider.
+  verified     Boolean  @default(false)
+  avatar       String   @default("🙂")
+  /// Loyalty points for locals (completed tours, local tips)
+  points       Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  experiences       Experience[]
+  requestsAsTourist TourRequest[] @relation("TouristRequests")
+  requestsAsLocal   TourRequest[] @relation("LocalRequests")
+  messages          Message[]
+  reviewsGiven      Review[]      @relation("ReviewAuthor")
+  reviewsReceived   Review[]      @relation("ReviewTarget")
+  tips              Tip[]
+}
+
+/// A tour / experience a local offers.
+model Experience {
+  id              String   @id @default(cuid())
+  localId         String
+  local           User     @relation(fields: [localId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  /// Matches one of the interest dimensions (food, nightlife, history, ...)
+  category        String
+  durationMinutes Int
+  /// Price per person in EUR
+  pricePerPerson  Int
+  maxGroup        Int      @default(4)
+  /// Neighbourhood only; exact meeting point is shared after booking
+  area            String
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  requests TourRequest[]
+}
+
+/// Booking request: PENDING -> ACCEPTED | DECLINED -> PAID -> COMPLETED
+model TourRequest {
+  id           String     @id @default(cuid())
+  touristId    String
+  tourist      User       @relation("TouristRequests", fields: [touristId], references: [id], onDelete: Cascade)
+  localId      String
+  local        User       @relation("LocalRequests", fields: [localId], references: [id], onDelete: Cascade)
+  experienceId String
+  experience   Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  date         DateTime
+  groupSize    Int
+  note         String     @default("")
+  status       String     @default("PENDING")
+  /// Snapshot of the price at request time, in EUR
+  totalPrice   Int
+  platformFee  Int
+  /// Match score (0-100) at request time, for analytics
+  matchScore   Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  messages Message[]
+  review   Review?
+
+  @@index([touristId])
+  @@index([localId])
+}
+
+model Message {
+  id        String      @id @default(cuid())
+  requestId String
+  request   TourRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime    @default(now())
+
+  @@index([requestId])
+}
+
+/// Only possible after a COMPLETED tour, one per booking, so every review is verified.
+model Review {
+  id        String      @id @default(cuid())
+  requestId String      @unique
+  request   TourRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User        @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  targetId  String
+  target    User        @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String      @default("")
+  createdAt DateTime    @default(now())
+
+  @@index([targetId])
+}
+
+/// "Hidden gem" a local shares with the community; earns points.
+model Tip {
+  id          String   @id @default(cuid())
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  category    String
+  area        String
+  createdAt   DateTime @default(now())
+}
