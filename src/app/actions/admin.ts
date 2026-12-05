@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { POINTS } from "@/lib/rules";
+import { CONTENT_POINT_REASONS, POINTS } from "@/lib/rules";
+import { maskContactInfo } from "@/lib/privacy";
 import { awardPoints } from "@/lib/queries";
 
 /**
@@ -57,6 +58,61 @@ export async function decideSpot(formData: FormData) {
           : { status: "REJECTED", reviewedAt: new Date(), rejectReason: p.data.reason || null },
     });
     if (updated.count === 1 && p.data.decision === "approve") await awardPoints(tx, spot.authorId, POINTS.spot, "SPOT", spot.id);
+  });
+  done();
+  revalidatePath("/spots");
+}
+
+/** Moderator edits a pending spot (title + description) before deciding; contacts stay masked. */
+export async function editSpot(formData: FormData) {
+  await requireUser("ADMIN");
+  const p = z
+    .object({ id: z.string().min(1), title: z.string().trim().min(4).max(80), description: z.string().trim().min(20).max(800) })
+    .safeParse(Object.fromEntries(formData));
+  if (!p.success) return;
+  await db.hiddenSpot.updateMany({
+    where: { id: p.data.id, status: "PENDING" },
+    data: { title: maskContactInfo(p.data.title).text, description: maskContactInfo(p.data.description).text },
+  });
+  done();
+}
+
+/**
+ * "Lažan ili plaćen unos" (fake entry or hidden ad): the entry is rejected and the author loses
+ * ALL points earned from content (spots, spot saves, questionnaires), as one negative ledger entry.
+ * Rejection also counts toward the 3-in-30-days content lock.
+ */
+export async function penalizeContent(formData: FormData) {
+  await requireUser("ADMIN");
+  const p = z.object({ id: z.string().min(1), kind: z.enum(["spot", "questionnaire"]) }).safeParse(Object.fromEntries(formData));
+  if (!p.success) return;
+  const reason = "lažan ili plaćen unos";
+  await db.$transaction(async (tx) => {
+    let authorId: string | null = null;
+    if (p.data.kind === "spot") {
+      const s = await tx.hiddenSpot.findUnique({ where: { id: p.data.id } });
+      if (!s) return;
+      authorId = s.authorId;
+      await tx.hiddenSpot.update({ where: { id: s.id }, data: { status: "REJECTED", reviewedAt: new Date(), rejectReason: reason } });
+    } else {
+      const q = await tx.questionnaireResponse.findUnique({ where: { id: p.data.id } });
+      if (!q) return;
+      authorId = q.userId;
+      await tx.questionnaireResponse.update({ where: { id: q.id }, data: { status: "REJECTED", reviewedAt: new Date(), rejectReason: reason } });
+    }
+    const sums = await tx.pointsEntry.groupBy({
+      by: ["reason"],
+      where: { userId: authorId, reason: { in: [...CONTENT_POINT_REASONS, "CONTENT_PENALTY"] } },
+      _sum: { amount: true },
+    });
+    const net = sums.reduce((a, r) => a + (r._sum.amount ?? 0), 0);
+    if (net <= 0) return;
+    const user = await tx.user.findUniqueOrThrow({ where: { id: authorId }, select: { points: true, lifetimePoints: true } });
+    await tx.user.update({
+      where: { id: authorId },
+      data: { points: Math.max(0, user.points - net), lifetimePoints: Math.max(0, user.lifetimePoints - net) },
+    });
+    await tx.pointsEntry.create({ data: { userId: authorId, amount: -net, reason: "CONTENT_PENALTY", refId: p.data.id } });
   });
   done();
   revalidatePath("/spots");

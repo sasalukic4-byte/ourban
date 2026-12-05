@@ -4,11 +4,12 @@ import { getCurrentUser, nextStepFor } from "@/lib/auth";
 import { getT } from "@/i18n/server";
 
 const DEMO = [
-  ["emma@demo.com", "Explorer · Beograd"],
-  ["sara@demo.com", "Explorer · City Pass · susret u toku"],
-  ["marko@demo.rs", "Insider · Beograd"],
-  ["jelena@demo.rs", "Insider · susret u toku"],
-  ["beogradske@demo.rs", "Pro Guide"],
+  ["emma@demo.com", "Wanderer · Beograd"],
+  ["sara@demo.com", "Wanderer · City Pass · susret u toku"],
+  ["marko@demo.rs", "Ourbanite · Founding · Beograd"],
+  ["jelena@demo.rs", "Ourbanite · susret u toku"],
+  ["beogradske@demo.rs", "Pathmaker"],
+  ["bwt@demo.rs", "Pathmaker · Belgrade Walking Tours"],
   ["admin@demo.rs", "Admin"],
 ];
 

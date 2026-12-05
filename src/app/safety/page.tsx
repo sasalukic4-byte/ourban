@@ -1,8 +1,11 @@
 import { getT } from "@/i18n/server";
 
 const RULES = ["levels", "contact", "place", "safeMeet", "reviews", "report", "reliability"] as const;
-const TRUST = ["founding", "video", "safeSpots", "filter", "guided"] as const;
-const CONDUCT = ["respect", "public", "noPressure", "noMoney", "honest"] as const;
+const VERIFY = ["a", "b", "doc", "keep", "label", "again", "age"] as const;
+const TRUST = ["founding", "video", "vouch", "safeSpots", "filter", "guided", "groups"] as const;
+const WANDERER = ["id", "message", "sees", "conduct", "newOnes"] as const;
+const CONDUCT = ["respect", "public", "noPressure", "noMoney", "noGuiding", "honest"] as const;
+const INCIDENT = ["s1", "s2", "s3", "s4", "s5"] as const;
 const PRIVACY = ["min", "kyc", "partners", "ai", "law"] as const;
 
 /** Public page: all trust and safety rules (concept doc, "Sistem poverenja"). */
@@ -27,11 +30,29 @@ export default async function SafetyPage() {
         ))}
       </ol>
 
+      <section id="verify" className="card space-y-2">
+        <h2 className="h2">{t("safety.verifyTitle")}</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {VERIFY.map((k) => (
+            <li key={k}>{t(`safety.verify.${k}`)}</li>
+          ))}
+        </ul>
+      </section>
+
       <section className="card space-y-2">
         <h2 className="h2">{t("safety.trustTitle")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {TRUST.map((k) => (
             <li key={k}>{t(`safety.trust.${k}`)}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card space-y-2">
+        <h2 className="h2">{t("safety.wandererTitle")}</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {WANDERER.map((k) => (
+            <li key={k}>{t(`safety.wanderer.${k}`)}</li>
           ))}
         </ul>
       </section>
@@ -49,6 +70,15 @@ export default async function SafetyPage() {
           ))}
         </ul>
         <p className="text-sm font-semibold text-red-800">{t("safety.conductBreach")}</p>
+      </section>
+
+      <section id="incident" className="card space-y-2">
+        <h2 className="h2">{t("safety.incidentTitle")}</h2>
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          {INCIDENT.map((k) => (
+            <li key={k}>{t(`safety.incident.${k}`)}</li>
+          ))}
+        </ol>
       </section>
 
       <section id="privacy" className="card space-y-2">

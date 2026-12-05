@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getQuestionnaire } from "@/lib/questionnaires";
 import { END_CHECK_ESCALATE_MIN, isSuspended } from "@/lib/rules";
 import { getT, type T } from "@/i18n/server";
-import { formatDateTime } from "@/i18n/format";
+import { formatDate, formatDateTime } from "@/i18n/format";
 import type { Lang } from "@/i18n/names";
 import type { TKey } from "@/i18n/dictionaries";
 import { CategoryChip } from "@/components/ui";
@@ -13,6 +13,8 @@ import {
   decideQuestionnaire,
   decideReport,
   decideSpot,
+  editSpot,
+  penalizeContent,
   resolveIncident,
   resolveMissedCheck,
   resolveReview,
@@ -49,6 +51,19 @@ function ApproveReject({ action, id, t }: { action: (fd: FormData) => Promise<vo
         <button className="btn-ghost py-1.5!">{t("admin.reject")}</button>
       </form>
     </div>
+  );
+}
+
+/** "Lažan ili plaćen unos": rejects the entry and removes all of the author's content points. */
+function Penalize({ id, kind, t }: { id: string; kind: "spot" | "questionnaire"; t: T }) {
+  return (
+    <form action={penalizeContent}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="kind" value={kind} />
+      <button className="btn py-1.5! bg-red-700 text-xs text-white hover:bg-red-800" title={t("admin.penaltyHint")}>
+        ⛔ {t("admin.penalty")}
+      </button>
+    </form>
   );
 }
 
@@ -107,6 +122,15 @@ export default async function AdminPage() {
         </div>
         <Link href="/admin/metrics" className="btn-primary">{t("admin.metricsLink")}</Link>
       </div>
+
+      <section className="card space-y-2 border-red-200 bg-red-50">
+        <h2 className="font-semibold text-red-900">📋 {t("admin.procedure.title")}</h2>
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          {(["contact", "suspend", "police", "note", "spokesperson"] as const).map((k) => (
+            <li key={k}>{t(`admin.procedure.${k}`)}</li>
+          ))}
+        </ol>
+      </section>
 
       <Section title={`🆘 ${t("admin.sections.incidents")}`} count={incidents.length + missed.length} t={t}>
         {incidents.map((i) => (
@@ -182,8 +206,13 @@ export default async function AdminPage() {
               {a.logo} {a.name} · {a.city}
             </div>
             <div className="text-sm text-muted">
-              {t("admin.license", { n: a.licenseNo })} · {t("admin.owner", { name: a.owner?.name ?? "—" })} · {t("admin.tours", { n: a._count.tours })}
+              {t("admin.license", { n: a.licenseNo })} · {t(`admin.licenseKind.${a.licenseKind}` as TKey)} · {t("admin.owner", { name: a.owner?.name ?? "—" })} ·{" "}
+              {t("admin.tours", { n: a._count.tours })}
             </div>
+            <div className="text-xs">
+              {a.licenseExpiresAt ? t("admin.licenseExpires", { date: formatDate(a.licenseExpiresAt, lang) }) : t("admin.licenseNoExpiry")}
+            </div>
+            <p className="rounded-xl bg-cream p-2 text-xs text-muted">🔎 {t("admin.aprHint")}</p>
             {a.description && <p className="text-sm">{a.description}</p>}
             <ApproveReject action={decideAgency} id={a.id} t={t} />
           </div>
@@ -210,7 +239,17 @@ export default async function AdminPage() {
                   .join(", ")}
               </p>
             )}
+            <details className="rounded-xl border border-line p-2 text-sm">
+              <summary className="cursor-pointer font-semibold">✏️ {t("admin.edit")}</summary>
+              <form action={editSpot} className="mt-2 space-y-2">
+                <input type="hidden" name="id" value={s.id} />
+                <input name="title" defaultValue={s.title} required minLength={4} maxLength={80} className="input" aria-label={t("admin.editTitle")} />
+                <textarea name="description" defaultValue={s.description} required minLength={20} maxLength={800} className="input min-h-20" aria-label={t("admin.editDescription")} />
+                <button className="btn-ghost py-1.5!">{t("admin.saveEdit")}</button>
+              </form>
+            </details>
             <ApproveReject action={decideSpot} id={s.id} t={t} />
+            <Penalize id={s.id} kind="spot" t={t} />
           </div>
         ))}
       </Section>
@@ -243,6 +282,7 @@ export default async function AdminPage() {
                 ))}
               </dl>
               <ApproveReject action={decideQuestionnaire} id={q.id} t={t} />
+              <Penalize id={q.id} kind="questionnaire" t={t} />
             </div>
           );
         })}

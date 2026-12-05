@@ -84,9 +84,14 @@ const sr = {
     PENDING: "Čeka potvrdu",
     CONFIRMED: "Potvrđeno",
     REJECTED: "Odbijeno · novac vraćen",
+    CANCELLED: "Otkazano · novac vraćen",
+  },
+  metricsExtra: {
+    perks: "Iskorišćeni popusti partnera po {cityPass}u",
+    perksDetail: "{a} {a:popust|popusta|popusta} / {b} {b:pass|passa|passova} (u demu: popusti na {guided} ture)",
   },
   badge: {
-    founding: "Founding Insider · proveren od tima",
+    founding: "Founding {insider} · proveren od tima",
     foundingShort: "Founding",
     licensed: "Licencirano",
     topRated: "Najbolje ocenjeno u kategoriji",
@@ -222,9 +227,14 @@ const en: typeof sr = {
     PENDING: "Awaiting confirmation",
     CONFIRMED: "Confirmed",
     REJECTED: "Declined · refunded",
+    CANCELLED: "Cancelled · refunded",
+  },
+  metricsExtra: {
+    perks: "Partner discounts used per {cityPass}",
+    perksDetail: "{a} {a:discount|discounts} / {b} {b:pass|passes} (demo: {guided} tour discounts)",
   },
   badge: {
-    founding: "Founding Insider · vetted by the team",
+    founding: "Founding {insider} · vetted by the team",
     foundingShort: "Founding",
     licensed: "Licensed",
     topRated: "Top rated in category",

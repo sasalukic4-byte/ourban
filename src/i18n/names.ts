@@ -1,36 +1,38 @@
 /**
- * Product names in ONE place. The team has not picked final names yet
- * (see "Nazivi u aplikaciji" in the concept doc): change them here and the
- * whole app follows, in both languages. Every dictionary string can use
+ * Product names in ONE place ("Nazivi u aplikaciji" in the concept doc): app OURBAN,
+ * roles Wanderer (traveller), Ourbanite (local), Pathmaker (agency or licensed guide).
+ * Change them here and the whole app follows, in both languages.
+ * Serbian case endings are written straight after the token ({insider}a); format.ts
+ * adds the hyphen the doc asks for ("Ourbanite-a", "Ourbanite-i"). Every dictionary string can use
  * {app}, {explorer}, {explorers}, {insider}, {insiders}, {proGuide}, {proGuides},
  * {goLocal}, {guided}, {cityPass}, {points}.
  */
 export const NAMES = {
   sr: {
-    app: "Lokalac",
-    explorer: "Explorer",
-    explorers: "Exploreri",
-    insider: "Insider",
-    insiders: "Insideri",
-    proGuide: "Pro Guide",
-    proGuides: "Pro Guide-ovi",
+    app: "OURBAN",
+    explorer: "Wanderer",
+    explorers: "Wandereri",
+    insider: "Ourbanite",
+    insiders: "Ourbanite-i",
+    proGuide: "Pathmaker",
+    proGuides: "Pathmakeri",
     goLocal: "Go Local",
     guided: "Guided",
     cityPass: "City Pass",
-    points: "Insider bodovi",
+    points: "Ourbanite bodovi",
   },
   en: {
-    app: "Lokalac",
-    explorer: "Explorer",
-    explorers: "Explorers",
-    insider: "Insider",
-    insiders: "Insiders",
-    proGuide: "Pro Guide",
-    proGuides: "Pro Guides",
+    app: "OURBAN",
+    explorer: "Wanderer",
+    explorers: "Wanderers",
+    insider: "Ourbanite",
+    insiders: "Ourbanites",
+    proGuide: "Pathmaker",
+    proGuides: "Pathmakers",
     goLocal: "Go Local",
     guided: "Guided",
     cityPass: "City Pass",
-    points: "Insider Points",
+    points: "Ourbanite Points",
   },
 } as const;
 

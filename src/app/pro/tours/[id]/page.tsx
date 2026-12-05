@@ -25,7 +25,7 @@ export default async function EditTourPage({ params }: PageProps<"/pro/tours/[id
       slots: {
         where: { startsAt: { gt: now() } },
         orderBy: { startsAt: "asc" },
-        include: { bookings: { where: { status: { not: "REJECTED" } }, select: { groupSize: true } } },
+        include: { bookings: { where: { status: { in: ["PENDING", "CONFIRMED"] } }, select: { groupSize: true } } },
       },
     },
   });

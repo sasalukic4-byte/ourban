@@ -7,7 +7,7 @@ import { EVENTS, FREE_EVENTS, SPONSORED, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
 import { formatDate } from "@/i18n/format";
 import { CityPicker } from "@/components/city-picker";
-import { ForYouBadge, MatchBadge, Notice } from "@/components/ui";
+import { ForYouBadge, MatchBadge, Notice, VerifiedBadge } from "@/components/ui";
 
 export default async function ExplorePage() {
   const user = await requireUser("EXPLORER");
@@ -81,6 +81,7 @@ export default async function ExplorePage() {
                 <span className="text-3xl">{r.insider.avatar}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{r.insider.name}</span>
+                  <VerifiedBadge level={r.insider.verificationLevel} path={r.insider.verificationPath} at={r.insider.verifiedAt} />
                   <span className="block truncate text-xs text-muted">{r.match.topShared.map((d) => t(`common.cat.${d}`)).join(" · ")}</span>
                 </span>
                 <MatchBadge score={r.match.score} />

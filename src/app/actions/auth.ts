@@ -24,6 +24,8 @@ const RegisterSchema = z.object({
   // Pro Guide: business name and license / APR registration number (checked by an admin -> level 3)
   agencyName: z.string().trim().max(80).optional(),
   licenseNo: z.string().trim().max(40).optional(),
+  licenseKind: z.enum(["ORGANIZER", "INTERMEDIARY", "GUIDE"]).optional(),
+  licenseExpiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   // Shown at registration: anonymous aggregates are used in partner reports. Opt-in, unticked by default.
   dataConsent: z.literal("on").optional(),
   privacyAck: z.literal("on"),
@@ -47,6 +49,11 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
   if (d.role === "PRO_GUIDE" && (!d.agencyName || d.agencyName.length < 2 || !d.licenseNo || d.licenseNo.length < 3)) {
     return { error: t("auth.errLicense") };
   }
+  // License expiry: the tours pause automatically when it passes (re-check 30 days before)
+  const licenseExpiresAt = d.licenseExpiresAt ? new Date(`${d.licenseExpiresAt}T23:59:59`) : null;
+  if (d.role === "PRO_GUIDE" && (!licenseExpiresAt || licenseExpiresAt.getTime() <= Date.now())) {
+    return { error: t("auth.errLicenseDate") };
+  }
 
   const exists = await db.user.findUnique({ where: { email: d.email } });
   if (exists) return { error: t("auth.errExists") };
@@ -68,6 +75,8 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
               create: {
                 name: d.agencyName!,
                 licenseNo: d.licenseNo!,
+                licenseKind: d.licenseKind ?? "ORGANIZER",
+                licenseExpiresAt,
                 city: d.city,
                 description: "",
                 status: "PENDING",

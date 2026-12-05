@@ -17,10 +17,16 @@ test("Serbian plurals: one / few / many", () => {
 });
 
 test("names inside plural forms", () => {
-  assert.equal(interpolate("{n} {n:{insider}|{insider}a|{insider}a}", "sr", { n: 2 }), `2 ${NAMES.sr.insider}a`);
+  assert.equal(interpolate("{n} {n:{insider}|{insider}a|{insider}a}", "sr", { n: 2 }), "2 Ourbanite-a");
   assert.equal(interpolate("{n} {n:{insider}|{insiders}}", "en", { n: 5 }), `5 ${NAMES.en.insiders}`);
 });
 
 test("variables win over names and unknown placeholders stay", () => {
   assert.equal(interpolate("{city}: {missing}", "en", { city: "Niš" }), "Niš: {missing}");
+});
+
+test("Serbian case endings after Ourbanite get a hyphen, other names don't", () => {
+  assert.equal(interpolate("{insider}a, {insider}ima, {insiders}", "sr"), "Ourbanite-a, Ourbanite-ima, Ourbanite-i");
+  assert.equal(interpolate("{explorer}a i {proGuide}a", "sr"), "Wanderera i Pathmakera");
+  assert.equal(interpolate("{insider}s", "en"), "Ourbanites");
 });

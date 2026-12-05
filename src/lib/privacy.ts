@@ -54,16 +54,31 @@ export function maskContactInfo(text: string): { text: string; masked: boolean }
   return { text: out, masked };
 }
 
-/** Very small profanity / advertising filter for Insider content (moderator still reviews). */
-const PROFANITY = /\b(jebem|jebi|picka|pička|kurac|govno|fuck|shit|bitch)\w*/i;
-const ADVERTISING = /\b(popust|akcija|kupi|naruči|discount|promo|buy now|call now)\b/i;
+/** Small profanity / advertising filter for Ourbanite content (a moderator still reviews everything). */
+const PROFANITY = /\b(jebem|jebi|jebo|pick[aeiu]|pičk[aeiu]|kurac|kurc|govn[oa]|sranje|debil|kreten|idiot|fuck|shit|bitch|asshole|bastard|dick)\w*/i;
+const ADVERTISING = /\b(popust\w*|akcij[ae]|kupi|naruči|poruči|najjeftinij\w*|besplatn[oa] piće|discount|promo\w*|buy now|call now|best price|cheapest)\b/i;
 
-export type ContentFlag = "contact" | "profanity" | "advertising";
+export type ContentFlag = "contact" | "profanity" | "advertising" | "vague" | "duplicate";
 
-export function contentFlags(text: string): ContentFlag[] {
+/**
+ * "AI ocena opisa" (demo heuristic, no external call): a useful description has concrete
+ * details: numbers (time, price, house number), a street or landmark word, or an opening hour.
+ * Vague texts ("super mesto, preporuka") get the flag "vague" for the moderator.
+ */
+const CONCRETE = /\d|\b(ulic\w*|ul\.|trg\w*|kej\w*|bulevar\w*|pijac\w*|most\w*|ugao|ugl\w*|kod|pored|iza|ispod|preko puta|radi|otvoren\w*|dinar\w*|rsd|eur|€|street|square|corner|next to|behind|opens?|open until|price)\b/i;
+const VAGUE_WORDS = /\b(super|odlično|najbolje|preporuka|lepo|kul|top|amazing|great|nice|best|awesome)\b/gi;
+
+export function descriptionIsVague(text: string) {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const hype = (text.match(VAGUE_WORDS) ?? []).length;
+  return !CONCRETE.test(text) || (words.length < 25 && hype >= 3);
+}
+
+export function contentFlags(text: string, opts: { description?: string } = {}): ContentFlag[] {
   const flags: ContentFlag[] = [];
   if (findContactInfo(text).length > 0) flags.push("contact");
   if (PROFANITY.test(text)) flags.push("profanity");
   if (ADVERTISING.test(text)) flags.push("advertising");
+  if (opts.description !== undefined && descriptionIsVague(opts.description)) flags.push("vague");
   return flags;
 }

@@ -32,6 +32,23 @@ export function LevelBadge({ level }: { level: number }) {
   return <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${cls}`}>{l >= 2 ? "✔" : "•"} {t(`common.level.${l}`)}</span>;
 }
 
+/**
+ * Level 2 label visible at first glance on both sides: "Identitet proveren · mart 2027"
+ * (paths A and B) or "Dokument proveren · ..." (document only). Below level 2 falls back to LevelBadge.
+ */
+export function VerifiedBadge({ level, path, at }: { level: number; path?: string | null; at?: Date | string | null }) {
+  const { t, lang } = useT();
+  if (level < 2 || !path) return <LevelBadge level={level} />;
+  const date = at ? new Date(at).toLocaleDateString(lang === "sr" ? "sr-Latn-RS" : "en-GB", { month: "long", year: "numeric" }) : "";
+  const doc = path === "DOC";
+  const cls = doc ? "border-sky-200 bg-sky-50 text-sky-900" : "border-green-200 bg-green-50 text-ok";
+  return (
+    <span title={t("golocal.verified.tooltip")} className={`inline-flex cursor-help items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${cls}`}>
+      {doc ? "📄" : "✔"} {t(doc ? "golocal.verified.document" : "golocal.verified.identity", { date })} <span aria-hidden className="opacity-60">ⓘ</span>
+    </span>
+  );
+}
+
 export function FoundingBadge({ short = false }: { short?: boolean }) {
   const { t } = useT();
   return <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">⭐ {t(short ? "common.badge.foundingShort" : "common.badge.founding")}</span>;
@@ -95,6 +112,7 @@ const BOOKING_CLS: Record<string, string> = {
   PENDING: "bg-amber-100 text-amber-800",
   CONFIRMED: "bg-green-100 text-green-800",
   REJECTED: "bg-red-100 text-red-800",
+  CANCELLED: "bg-stone-200 text-stone-600 line-through",
 };
 
 export function BookingStatusBadge({ status }: { status: string }) {

@@ -10,7 +10,6 @@ import { isCity } from "@/lib/cities";
 import { isLang } from "@/i18n/names";
 import { getT, LANG_COOKIE } from "@/i18n/server";
 import { maskContactInfo } from "@/lib/privacy";
-import { PASS_PLANS } from "@/lib/pass";
 import { DEMO_SMS_CODE } from "@/lib/rules";
 import type { FormState } from "./auth";
 
@@ -55,16 +54,48 @@ export async function verifyPhone(_prev: FormState, formData: FormData): Promise
   redirect(nextStepFor(updated));
 }
 
-const IdentitySchema = z.object({ consent: z.literal("on"), adult: z.literal("on") });
+const DOC_COUNTRIES = ["RS", "BA", "ME", "HR", "MK", "SI", "DE", "AT", "FR", "IT", "ES", "NL", "GB", "US", "OTHER"] as const;
+const IdentitySchema = z.object({
+  consent: z.literal("on"),
+  adult: z.literal("on"),
+  path: z.enum(["A", "B", "DOC"]),
+  docCountry: z.enum(DOC_COUNTRIES).optional(),
+  simulateMinor: z.literal("on").optional(),
+});
 
-/** Simulated identity check. We keep only the status and the date, never document images. */
+function sandboxId() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+/**
+ * Simulated level 2 check, three paths: A = Didit sandbox (ID + selfie + liveness), B = 5-min video call
+ * with the team (no biometrics), DOC = document only. We keep only status, date, check ID, path, 18+ and
+ * issuing country, never document images or numbers.
+ */
 export async function verifyIdentity(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("EXPLORER", "INSIDER");
   const { t } = await getT();
   if (user.verificationLevel < 1) return { error: t("verify.errLevel1") };
   const parsed = IdentitySchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: t("verify.errConsent") };
-  await db.user.update({ where: { id: user.id }, data: { verificationLevel: 2, identityConsentAt: new Date() } });
+  const d = parsed.data;
+  const needsDoc = d.path !== "B";
+  if (needsDoc && !d.docCountry) return { error: t("verify.errCountry") };
+  // Sandbox scenario: the provider reports the person is under 18. Level stays 1.
+  if (needsDoc && d.simulateMinor) return { error: t("verify.errMinor") };
+  const now = new Date();
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      verificationLevel: 2,
+      identityConsentAt: now,
+      verificationPath: d.path,
+      verifiedAt: now,
+      verificationCheckId: d.path === "A" ? `didit-sandbox-${sandboxId()}` : d.path === "DOC" ? `didit-sandbox-doc-${sandboxId()}` : "team:demo",
+      ageOver18: true,
+      docCountry: needsDoc ? (d.docCountry ?? null) : null,
+    },
+  });
   revalidatePath("/", "layout");
   const back = formData.get("next");
   redirect(typeof back === "string" && back.startsWith("/") && !back.startsWith("//") ? back : "/profile");
@@ -74,7 +105,10 @@ export async function verifyIdentity(_prev: FormState, formData: FormData): Prom
 export async function withdrawIdentity() {
   const user = await requireUser("EXPLORER", "INSIDER");
   if (user.verificationLevel !== 2) return;
-  await db.user.update({ where: { id: user.id }, data: { verificationLevel: 1, identityConsentAt: null } });
+  await db.user.update({
+    where: { id: user.id },
+    data: { verificationLevel: 1, identityConsentAt: null, verificationPath: null, verifiedAt: null, verificationCheckId: null, ageOver18: null, docCountry: null },
+  });
   revalidatePath("/", "layout");
 }
 
@@ -102,6 +136,8 @@ const ProfileSchema = z.object({
   acceptsNewExplorers: z.literal("on").optional(),
   allowTwinSuggestion: z.literal("on").optional(),
   linkedProfile: z.literal("on").optional(),
+  acceptsDocOnly: z.literal("on").optional(),
+  freeThisWeekend: z.literal("on").optional(),
 });
 
 export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -123,6 +159,8 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
             videoIntroUrl: d.videoIntroUrl || null,
             acceptsNewExplorers: d.acceptsNewExplorers === "on",
             allowTwinSuggestion: d.allowTwinSuggestion === "on",
+            acceptsDocOnly: d.acceptsDocOnly === "on",
+            freeThisWeekend: d.freeThisWeekend === "on",
           }
         : {}),
       ...(user.role === "EXPLORER" ? { linkedProfile: d.linkedProfile === "on" } : {}),
@@ -130,21 +168,4 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   });
   revalidatePath("/profile");
   return { ok: true };
-}
-
-// ---------------------------------------------------------------------------
-// City Pass (simulated purchase; production: Stripe Checkout in test mode)
-// ---------------------------------------------------------------------------
-
-export async function activatePass(formData: FormData) {
-  const user = await requireUser("EXPLORER");
-  const plan = PASS_PLANS.find((p) => p.id === formData.get("plan"));
-  if (!plan) return;
-  const base = user.passUntil && user.passUntil > new Date() ? user.passUntil : new Date();
-  await db.user.update({
-    where: { id: user.id },
-    data: { passPlan: plan.id, passUntil: new Date(base.getTime() + plan.days * 86400_000) },
-  });
-  revalidatePath("/", "layout");
-  redirect("/pass?ok=1");
 }

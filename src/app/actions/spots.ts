@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { CITY_INFO, areasFor, isCity } from "@/lib/cities";
 import { DIMENSIONS } from "@/lib/matching";
 import { contentFlags, maskContactInfo } from "@/lib/privacy";
-import { countSentences, POINTS } from "@/lib/rules";
+import { countSentences, distanceMeters, DUPLICATE_RADIUS_M, POINTS } from "@/lib/rules";
 import { FREE_HIDDEN_SPOTS, hasPass } from "@/lib/pass";
 import { awardPoints } from "@/lib/queries";
 import { getT } from "@/i18n/server";
@@ -28,9 +28,10 @@ const SpotSchema = z.object({
 });
 
 /**
- * Insider adds a hidden spot. Automatic checks before saving (concept doc, "Provera sadržaja"):
- * required fields, at least 2 sentences, duplicate name in the city, content lock, and a
- * contact/profanity/ad filter whose flags are stored for the moderator. Saved as PENDING:
+ * Ourbanite adds a hidden spot. Automatic checks before saving (concept doc, "Provera sadržaja"):
+ * required fields (name, category, 2+ sentences, map point, photo), exact duplicate name in the city,
+ * content lock (3 rejections in 30 days), and flags stored for the moderator: contacts, profanity,
+ * ads, vague description ("AI ocena opisa" heuristic) and a possible duplicate within ~100 m. Saved as PENDING:
  * points only after a moderator approves it.
  */
 export async function createSpot(_prev: SpotFormState, formData: FormData): Promise<SpotFormState> {
@@ -59,11 +60,14 @@ export async function createSpot(_prev: SpotFormState, formData: FormData): Prom
   const b = isCity(user.city) ? CITY_INFO[user.city].bounds : null;
   if (!b || d.lat < b.latMin || d.lat > b.latMax || d.lng < b.lngMin || d.lng > b.lngMax) return { error: t("common.errors.required") };
 
-  const sameCity = await db.hiddenSpot.findMany({ where: { city: user.city, status: { not: "REJECTED" } }, select: { title: true } });
+  const sameCity = await db.hiddenSpot.findMany({ where: { city: user.city, status: { not: "REJECTED" } }, select: { title: true, lat: true, lng: true } });
   const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
   if (sameCity.some((s) => norm(s.title) === norm(d.title))) return { error: t("spots.add.errDuplicate") };
 
-  const flags = contentFlags(`${d.title}\n${d.description}`);
+  // Automatic checks (stored for the moderator; the entry is still saved as PENDING):
+  // contacts / profanity / ads, "AI ocena opisa" (vague text), and a possible duplicate within ~100 m.
+  const flags = contentFlags(`${d.title}\n${d.description}`, { description: d.description });
+  if (sameCity.some((s) => distanceMeters(s, d) < DUPLICATE_RADIUS_M)) flags.push("duplicate");
   await db.hiddenSpot.create({
     data: {
       authorId: user.id,

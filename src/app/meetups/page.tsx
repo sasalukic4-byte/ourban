@@ -4,7 +4,8 @@ import { db } from "@/lib/db";
 import { blockedIds, publicUserFields, statsFor } from "@/lib/queries";
 import { getT } from "@/i18n/server";
 import { formatDate, formatDateTime } from "@/i18n/format";
-import { CategoryChip, LevelBadge, MeetupStatusBadge, Notice } from "@/components/ui";
+import { CategoryChip, Languages, MeetupStatusBadge, Notice, VerifiedBadge } from "@/components/ui";
+import { trustFields } from "@/lib/golocal";
 import type { TKey } from "@/i18n/dictionaries";
 
 const ACTIVE = ["PENDING", "PROPOSED", "CONFIRMED"];
@@ -20,8 +21,8 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
       where: isInsider ? { insiderId: user.id } : { explorerId: user.id },
       orderBy: { createdAt: "desc" },
       include: {
-        explorer: { select: publicUserFields },
-        insider: { select: publicUserFields },
+        explorer: { select: { ...publicUserFields, ...trustFields } },
+        insider: { select: { ...publicUserFields, ...trustFields } },
         place: { select: { name: true } },
         _count: { select: { messages: true } },
       },
@@ -44,6 +45,12 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
           <span className="text-2xl">{other.avatar}</span>
           <b>{other.name}</b>
           <MeetupStatusBadge status={m.status} />
+          <VerifiedBadge level={other.verificationLevel} path={other.verificationPath} at={other.verifiedAt} />
+          {isInsider && (
+            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${m.groupSize > 1 ? "bg-violet-100 text-violet-800" : "bg-stone-100 text-stone-700"}`}>
+              {t("meetups.inbox.group", { n: m.groupSize })}
+            </span>
+          )}
           {m.matchScore > 0 && <span className="chip">{t("meetups.inbox.match", { n: m.matchScore })}</span>}
           <span className="ml-auto text-sm font-semibold text-brand">{t("meetups.open")}</span>
         </div>
@@ -52,19 +59,24 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
           {m.place && <span>📍 {m.place.name}</span>}
           <CategoryChip category={m.topic} />
           <span>{t(`common.style.${m.style}` as TKey)}</span>
-          <span>{t("meetups.group", { n: m.groupSize })}</span>
+          {!isInsider && <span>{t("meetups.group", { n: m.groupSize })}</span>}
           <span>💬 {m._count.messages}</span>
         </div>
         {isInsider && s && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <LevelBadge level={other.verificationLevel} />
             {other.country && <span>{t("meetups.inbox.country", { country: other.country })}</span>}
             {other.linkedProfile && <span>🔗 {t("meetups.inbox.linked")}</span>}
             <span>{s.held > 0 ? t("meetups.inbox.earlier", { n: s.held }) : t("meetups.inbox.newGuest")}</span>
             {s.reviewCount > 0 && <span>★ {t("meetups.inbox.rating", { avg: s.avgRating.toFixed(1) })}</span>}
+            <Languages value={other.languages} />
           </div>
         )}
-        {isInsider && m.status === "PENDING" && <p className="line-clamp-2 text-sm">“{m.message}”</p>}
+        {isInsider && m.status === "PENDING" && (
+          <>
+            <p className="line-clamp-2 text-sm">“{m.message}”</p>
+            <p className="text-xs text-muted">💬 {t("meetups.inbox.askFirst")}</p>
+          </>
+        )}
       </Link>
     );
   };

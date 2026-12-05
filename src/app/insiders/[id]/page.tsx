@@ -9,7 +9,9 @@ import { avgReview, isSuspended, reviewsPublished } from "@/lib/rules";
 import { FREE_REQUESTS_PER_TRIP, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
 import { formatDate } from "@/i18n/format";
-import { BadgeChips, CategoryChip, FoundingBadge, Languages, LevelBadge, MatchBadge, Notice, Stars } from "@/components/ui";
+import { BadgeChips, CategoryChip, FoundingBadge, Languages, MatchBadge, Notice, Stars, VerifiedBadge } from "@/components/ui";
+import { trustFields, vouchInfo } from "@/lib/golocal";
+import { vouchFor } from "@/app/actions/vouch";
 import { acceptConduct } from "@/app/actions/profile";
 import { blockUser } from "@/app/actions/safety";
 import { ReportForm } from "@/app/meetups/_components/report-form";
@@ -17,6 +19,7 @@ import type { TKey } from "@/i18n/dictionaries";
 import { requestGate } from "@/app/go-local/gating";
 import { formatMinutes } from "@/app/go-local/format";
 import { RequestForm } from "./request-form";
+import { maxGroupFor } from "@/lib/golocal";
 
 function isoDay(d: Date) {
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
@@ -31,7 +34,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
   const viewer = await requireUser();
   const { t, lang } = await getT();
 
-  const insider = await db.user.findUnique({ where: { id }, select: publicUserFields });
+  const insider = await db.user.findUnique({ where: { id }, select: { ...publicUserFields, ...trustFields } });
   if (!insider || insider.role !== "INSIDER") notFound();
   if (viewer.id !== insider.id) {
     if (await isBlockedBetween(viewer.id, insider.id)) notFound();
@@ -39,7 +42,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
     if (viewer.role === "EXPLORER" && (insider.verificationLevel < 2 || isSuspended(insider))) notFound();
   }
 
-  const [stats, spots, reviews] = await Promise.all([
+  const [stats, spots, reviews, vouches] = await Promise.all([
     statsForOne(insider.id, insider.city),
     db.hiddenSpot.findMany({ where: { authorId: insider.id, status: "APPROVED" }, orderBy: { createdAt: "desc" }, take: 6 }),
     db.review.findMany({
@@ -50,6 +53,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
         meetup: { select: { endsAt: true, _count: { select: { reviews: true } } } },
       },
     }),
+    vouchInfo(viewer, id),
   ]);
   const published = reviews.filter((r) => reviewsPublished(r.meetup._count.reviews, r.meetup.endsAt)).slice(0, 10);
 
@@ -76,8 +80,9 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
             <div className="min-w-0 flex-1 space-y-1">
               <h1 className="h1">{insider.name}</h1>
               <div className="flex flex-wrap items-center gap-2">
-                <LevelBadge level={insider.verificationLevel} />
+                <VerifiedBadge level={insider.verificationLevel} path={insider.verificationPath} at={insider.verifiedAt} />
                 {insider.foundingInsider && <FoundingBadge />}
+                {insider.freeThisWeekend && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">🗓 {t("golocal.weekend")}</span>}
               </div>
               <div className="text-sm text-muted">
                 📍 {insider.city}
@@ -95,7 +100,26 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
             </a>
           )}
           {!insider.acceptsNewExplorers && <p className="text-xs text-muted">{t("golocal.profile.notAccepting")}</p>}
+          <p className="rounded-xl bg-cream p-3 text-xs text-muted">🏠 {t("golocal.profile.hostNote")}</p>
         </div>
+
+        {/* Trust before the first reviews: vouches are shown only while there are no published reviews */}
+        {published.length === 0 && (vouches.count > 0 || vouches.canVouch || vouches.already) && (
+          <div className="card space-y-2">
+            <h2 className="h2">🤝 {t("golocal.profile.vouchTitle")}</h2>
+            {vouches.count > 0 && (
+              <p className="text-sm">{t("golocal.profile.vouchList", { list: vouches.names.slice(0, 3).join(", "), n: vouches.count })}</p>
+            )}
+            <p className="text-xs text-muted">{t("golocal.profile.vouchHint")} {t("golocal.profile.vouchRules")}</p>
+            {vouches.already && <p className="text-sm text-ok">{t("golocal.profile.vouchDone")}</p>}
+            {vouches.canVouch && (
+              <form action={vouchFor}>
+                <input type="hidden" name="targetId" value={insider.id} />
+                <button className="btn-ghost">{t("golocal.profile.vouchButton")}</button>
+              </form>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="card p-3!">
@@ -216,6 +240,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                 availableDays={availability?.days ?? null}
                 defaultTopic={m?.topShared[0] ?? DIMENSIONS.find((d) => (theirProfile?.interests[d] ?? 0) === 3) ?? "food"}
                 defaultStyle={theirProfile?.styles.find((s) => myProfile?.styles.includes(s)) ?? theirProfile?.styles[0] ?? "walk"}
+                maxGroup={maxGroupFor(viewer)}
               />
             ) : gate.reason === "conduct" ? (
               <form action={acceptConduct} className="space-y-3 text-sm">
@@ -244,13 +269,16 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                   <Link href={`/meetups/${gate.meetupId}`} className="btn-ghost mt-3">{t("golocal.gate.openRequestCta")}</Link>
                 )}
                 {gate.reason === "noProfile" && <Link href="/quiz" className="btn-primary mt-3">{t("golocal.takeQuiz")}</Link>}
+                {gate.reason === "docOnly" && (
+                  <Link href={`/verify?next=${encodeURIComponent(path)}`} className="btn-primary mt-3">{t("golocal.gate.docOnlyCta")}</Link>
+                )}
               </Notice>
             )}
             <p className="text-xs text-muted">
               {hasPass(viewer) ? t("golocal.request.passNote") : t("golocal.request.freeNote", { n: FREE_REQUESTS_PER_TRIP })}
             </p>
             <p className="text-xs text-muted">🛡️ {t("golocal.request.publicNote")}</p>
-            <p className="text-xs text-muted">🤝 {t("golocal.request.guarantee")}</p>
+            <p className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-900">🤝 {t("golocal.request.guarantee")}</p>
           </div>
         </aside>
       )}

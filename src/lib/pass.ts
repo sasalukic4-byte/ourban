@@ -8,12 +8,36 @@
  */
 import type { Dimension } from "./matching";
 
+/**
+ * Bought per trip, no auto-renewal, refund if unused within 24h. Group passes: one Wanderer buys,
+ * partner discounts apply to everyone in the group, and a Go Local request covers the whole group
+ * with one Ourbanite (up to 6 people). Only 14% of survey respondents travel alone.
+ */
 export const PASS_PLANS = [
-  { id: "weekend", days: 3, price: 5.99 },
-  { id: "week", days: 7, price: 12.99 },
-  { id: "year", days: 365, price: 39.99 },
+  { id: "weekend", days: 3, price: 5.99, people: 1 },
+  { id: "weekend2", days: 3, price: 8.99, people: 2 },
+  { id: "weekendGroup", days: 3, price: 14.99, people: 4 },
+  { id: "week", days: 7, price: 12.99, people: 1 },
+  { id: "year", days: 365, price: 39.99, people: 1 },
 ] as const;
 export type PassPlanId = (typeof PASS_PLANS)[number]["id"];
+
+/** Refund window after purchase, if the pass was not used (no Go Local request, no partner code). */
+export const PASS_REFUND_HOURS = 24;
+
+/** Go Local group size: 1-4 normally, up to 6 with a group pass. */
+export function maxGroupSize(user: { passUntil: Date | null; passPeople?: number | null } | null | undefined, now = new Date()) {
+  return hasPass(user, now) && (user?.passPeople ?? 1) >= 4 ? 6 : 4;
+}
+
+export function canRefundPass(
+  user: { passUntil: Date | null; passPurchasedAt?: Date | null },
+  usedSincePurchase: boolean,
+  now = new Date(),
+) {
+  if (!user.passPurchasedAt || !hasPass(user, now) || usedSincePurchase) return false;
+  return now.getTime() - user.passPurchasedAt.getTime() <= PASS_REFUND_HOURS * 3600_000;
+}
 
 /** Free tier limits */
 export const FREE_REQUESTS_PER_TRIP = 1;
@@ -27,14 +51,50 @@ export function hasPass(user: { passUntil: Date | null } | null | undefined, now
 /** Guarantee: if an Insider does not show up, the Explorer gets a free Weekend Pass. */
 export const NO_SHOW_COMPENSATION_PLAN: PassPlanId = "weekend";
 
-/** Partner discounts for City Pass holders. Partner names are placeholders until deals are signed. */
+/**
+ * Partner discounts for City Pass holders, ordered by what the survey asked for most
+ * (accommodation 74%, restaurants 64%, taxi 48%). Public transport in Belgrade is free
+ * since 1. 1. 2025, so it is not a pass argument. At least one museum or event is included
+ * (city-card buyers value free entry most). Partner names stay placeholders until deals are signed.
+ *
+ * Same-price rule: a partner's price for pass holders may not be higher than its price for other
+ * guests before the discount (mystery-shopping checks, removal for breaking it).
+ *
+ * `avg` is the assumed typical spend per use in EUR, used by the savings calculator.
+ */
 export const PARTNER_PERKS = [
-  { id: "taxi", emoji: "🚕", discount: "-15%", code: "PASS-TAXI15" },
-  { id: "car", emoji: "🚗", discount: "-10%", code: "PASS-CAR10" },
-  { id: "stay", emoji: "🏨", discount: "-8%", code: "PASS-STAY8" },
-  { id: "luggage", emoji: "🧳", discount: "1. dan / day 1", code: "PASS-BAG" },
-  { id: "food", emoji: "☕", discount: "-10%", code: "PASS-EAT10" },
+  { id: "stay", emoji: "🛏️", discount: "-15%", rate: 0.15, avg: 30, code: "PASS-STAY15" },
+  { id: "food", emoji: "🍽️", discount: "-10%", rate: 0.1, avg: 15, code: "PASS-EAT10" },
+  { id: "taxi", emoji: "🚕", discount: "-15%", rate: 0.15, avg: 8, code: "PASS-TAXI15" },
+  { id: "museum", emoji: "🏛️", discount: "0 €", rate: 1, avg: 5, code: "PASS-MUSEUM" },
+  { id: "luggage", emoji: "🧳", discount: "1. dan / day 1", rate: 1, avg: 5, code: "PASS-BAG" },
+  { id: "car", emoji: "🚗", discount: "-10%", rate: 0.1, avg: 35, code: "PASS-CAR10" },
 ] as const;
+export type PerkId = (typeof PARTNER_PERKS)[number]["id"];
+
+/** Savings calculator input: how many times the Wanderer expects to use each partner on this trip. */
+export type SavingsPlan = Partial<Record<PerkId, number>>;
+
+/**
+ * "Pass se isplati već na prvom ručku": what the trip plan saves with partner discounts, against the pass price.
+ * Per-person perks (meals, museum) count for everyone the pass covers; shared ones (room, taxi, car, luggage) once.
+ */
+export function passSavings(planId: PassPlanId, uses: SavingsPlan) {
+  const plan = PASS_PLANS.find((p) => p.id === planId) ?? PASS_PLANS[0];
+  const perPerson = new Set<PerkId>(["food", "museum"]);
+  let saved = 0;
+  const lines: { id: PerkId; uses: number; saved: number }[] = [];
+  for (const perk of PARTNER_PERKS) {
+    const n = Math.max(0, Math.floor(uses[perk.id] ?? 0));
+    if (!n) continue;
+    const people = perPerson.has(perk.id) ? plan.people : 1;
+    const v = Math.round(n * people * perk.avg * perk.rate * 100) / 100;
+    lines.push({ id: perk.id, uses: n, saved: v });
+    saved += v;
+  }
+  saved = Math.round(saved * 100) / 100;
+  return { saved, price: plan.price, net: Math.round((saved - plan.price) * 100) / 100, paysOff: saved >= plan.price, lines };
+}
 
 /** Guided tours: partner discount for pass holders where the Pro Guide offers one. */
 export const PASS_TOUR_DISCOUNT = 0.1;

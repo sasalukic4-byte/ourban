@@ -80,6 +80,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
       <div>
         <h1 className="h1">📊 {t("partners.title")}</h1>
         <p className="text-muted">{t("partners.subtitle")}</p>
+        <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm">⏳ {t("partners.launchNote")}</p>
       </div>
 
       <div className="card space-y-2 border-sky-200 bg-sky-50">

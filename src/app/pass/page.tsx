@@ -1,10 +1,12 @@
 import { requireUser } from "@/lib/auth";
-import { PARTNER_PERKS, PASS_PLANS, hasPass } from "@/lib/pass";
+import { PARTNER_PERKS, PASS_PLANS, PASS_REFUND_HOURS, canRefundPass, hasPass } from "@/lib/pass";
+import { passUsedSince } from "@/lib/pass-usage";
 import { getT } from "@/i18n/server";
 import { formatDate, formatEur } from "@/i18n/format";
 import type { TKey } from "@/i18n/dictionaries";
 import { Notice } from "@/components/ui";
-import { activatePass } from "../actions/profile";
+import { buyPass, refundPass } from "../actions/pass";
+import { SavingsCalculator } from "./savings-calculator";
 
 const ROWS: [TKey, TKey, TKey][] = [
   ["pass.rows.quiz", "pass.cells.yes", "pass.cells.yes"],
@@ -15,41 +17,75 @@ const ROWS: [TKey, TKey, TKey][] = [
   ["pass.rows.events", "pass.cells.basic", "pass.cells.personal"],
   ["pass.rows.spots", "pass.cells.twoSpots", "pass.cells.allSpots"],
   ["pass.rows.support", "pass.cells.yes", "pass.cells.support"],
+  ["pass.rows.favorite", "pass.cells.summary", "pass.cells.favorite"],
+  ["pass.rows.badDay", "pass.cells.agencyRule", "pass.cells.oncePerTrip"],
 ];
+
+const RULES = ["noRenew", "refund", "verification", "samePrice", "transport"] as const;
 
 export default async function PassPage({ searchParams }: PageProps<"/pass">) {
   const user = await requireUser("EXPLORER");
   const { t, lang } = await getT();
-  const { ok } = await searchParams;
+  const { ok, refund } = await searchParams;
   const active = hasPass(user);
+  const now = new Date();
+  const used = active && user.passPurchasedAt ? await passUsedSince(user.id, user.passPurchasedAt) : true;
+  const refundable = canRefundPass(user, used, now);
+  const hoursLeft = user.passPurchasedAt
+    ? Math.max(1, Math.ceil(PASS_REFUND_HOURS - (now.getTime() - user.passPurchasedAt.getTime()) / 3600_000))
+    : 0;
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="h1">⭐ {t("pass.title")}</h1>
         <p className="text-muted">{t("pass.subtitle")}</p>
+        <p className="mt-1 text-lg font-semibold text-ok">🍽️ {t("pass.paysOff")}</p>
       </div>
 
       {ok && active && <Notice tone="ok">{t("pass.okBanner")}</Notice>}
+      {refund === "ok" && <Notice tone="ok">{t("pass.refundOk")}</Notice>}
+      {refund === "no" && <Notice tone="warn">{t("pass.refundNo")}</Notice>}
       {active && user.passPlan && (
-        <div className="card bg-amber-50 font-semibold">
-          ⭐ {t("pass.active", { plan: t(`pass.plans.${user.passPlan as "week"}.name`), date: formatDate(user.passUntil!, lang) })}
+        <div className="card flex flex-wrap items-center justify-between gap-3 bg-amber-50">
+          <span className="font-semibold">
+            ⭐ {t("pass.active", { plan: t(`pass.plans.${user.passPlan as "week"}.name`), date: formatDate(user.passUntil!, lang) })}
+          </span>
+          {refundable && (
+            <form action={refundPass}>
+              <button className="btn-ghost text-sm">{t("pass.refundButton", { h: hoursLeft })}</button>
+            </form>
+          )}
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {PASS_PLANS.map((p) => (
-          <form key={p.id} action={activatePass} className={`card flex flex-col gap-3 ${p.id === "weekend" ? "border-brand" : ""}`}>
+          <form key={p.id} action={buyPass} className={`card flex flex-col gap-2 ${p.id === "weekend" ? "border-brand" : ""}`}>
             <input type="hidden" name="plan" value={p.id} />
-            <div className="text-lg font-bold">{t(`pass.plans.${p.id}.name`)}</div>
+            <div className="font-bold">{t(`pass.plans.${p.id}.name`)}</div>
             <div className="text-3xl font-extrabold text-brand">{formatEur(p.price)}</div>
             <div className="text-sm font-medium">{t(`pass.plans.${p.id}.days`)}</div>
-            <p className="flex-1 text-sm text-muted">{t(`pass.plans.${p.id}.for`)}</p>
+            <p className="flex-1 text-xs text-muted">{t(`pass.plans.${p.id}.for`)}</p>
             <button className={p.id === "weekend" ? "btn-primary" : "btn-ghost"}>{active ? t("pass.extend") : t("pass.buy")}</button>
           </form>
         ))}
       </div>
-      <p className="-mt-4 text-xs text-muted">{t("pass.simulated")}</p>
+      <div className="-mt-4 space-y-1 text-xs text-muted">
+        <p>👥 {t("pass.groupNote")}</p>
+        <p>{t("pass.simulated")}</p>
+      </div>
+
+      <SavingsCalculator />
+
+      <section className="card space-y-2">
+        <h2 className="h2">{t("pass.rules.title")}</h2>
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {RULES.map((r) => (
+            <li key={r}>{t(`pass.rules.${r}`)}</li>
+          ))}
+        </ul>
+      </section>
 
       <section className="card overflow-x-auto">
         <h2 className="h2 mb-3">{t("pass.compareTitle")}</h2>

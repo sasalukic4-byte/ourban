@@ -13,12 +13,15 @@ export type GateReason =
   | "insiderUnavailable"
   | "notAcceptingNew"
   | "openRequest"
+  | "docOnly"
   | "freeLimit";
 
 type ExplorerLike = {
   id: string;
   profile: string | null;
   verificationLevel: number;
+  /** "DOC" = document only: may request only Ourbanites who accept that */
+  verificationPath: string | null;
   suspendedUntil: Date | null;
   conductAcceptedAt: Date | null;
   passUntil: Date | null;
@@ -32,6 +35,7 @@ type InsiderLike = {
   verificationLevel: number;
   suspendedUntil: Date | null;
   acceptsNewExplorers: boolean;
+  acceptsDocOnly: boolean;
 };
 
 /** Go Local requests used in the current trip (declined ones do not count, the Explorer may try someone else). */
@@ -61,6 +65,7 @@ export async function requestGate(
   });
   if (open) return { ok: false, reason: "openRequest", meetupId: open.id };
   if (explorer.verificationLevel < 2) return { ok: false, reason: "level" };
+  if (explorer.verificationPath === "DOC" && !insider.acceptsDocOnly) return { ok: false, reason: "docOnly" };
   if (!insider.acceptsNewExplorers) {
     const held = await db.meetup.count({ where: { explorerId: explorer.id, status: "COMPLETED" } });
     if (held === 0) return { ok: false, reason: "notAcceptingNew" };

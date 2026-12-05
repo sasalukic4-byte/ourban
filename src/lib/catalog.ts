@@ -3,7 +3,8 @@
  * Pure functions, unit-tested.
  *
  * Recommended = 40% quiz match + 25% rating & review count + 15% listing quality
- *             + 10% responsiveness (fast confirmation) + 10% price vs similar tours.
+ *             + 10% responsiveness (average of confirmation speed and share of confirmed bookings)
+ *             + 10% price vs similar tours.
  * Paid placements are always labelled and never move other offers.
  */
 import { DIMENSIONS, parseLanguages, parseTags } from "./matching";
@@ -51,6 +52,8 @@ export type RankInput = {
   avgResponseMin: number;
   price: number;
   categoryAvgPrice: number;
+  /** Confirmed / (confirmed + declined) bookings of the agency, 0-1. Unknown (no answers yet) = speed only. */
+  confirmedShare?: number | null;
 };
 
 export const RANK_WEIGHTS = { match: 0.4, rating: 0.25, quality: 0.15, response: 0.1, price: 0.1 } as const;
@@ -61,7 +64,8 @@ export function recommendedScore(r: RankInput): number {
   const confidence = Math.min(1, Math.log10(1 + r.reviewCount) / 2);
   const rating = (r.rating / 5) * (0.5 + 0.5 * confidence);
   const quality = r.quality / 100;
-  const response = Math.max(0, 1 - r.avgResponseMin / 480);
+  const speed = Math.max(0, 1 - r.avgResponseMin / 480);
+  const response = r.confirmedShare === undefined || r.confirmedShare === null ? speed : (speed + Math.max(0, Math.min(1, r.confirmedShare))) / 2;
   const price = r.categoryAvgPrice > 0 ? Math.max(0, Math.min(1, 1.5 - r.price / r.categoryAvgPrice)) : 0.5;
   return (
     RANK_WEIGHTS.match * match +

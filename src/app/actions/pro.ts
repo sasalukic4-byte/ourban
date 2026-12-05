@@ -105,7 +105,7 @@ export async function addSlot(_prev: FormState, formData: FormData): Promise<For
 
 export async function removeSlot(formData: FormData) {
   const slotId = String(formData.get("slotId") ?? "");
-  const slot = await db.tourSlot.findUnique({ where: { id: slotId }, include: { _count: { select: { bookings: { where: { status: { not: "REJECTED" } } } } } } });
+  const slot = await db.tourSlot.findUnique({ where: { id: slotId }, include: { _count: { select: { bookings: { where: { status: { in: ["PENDING", "CONFIRMED"] } } } } } } });
   if (!slot) return;
   const tour = await ownTour(slot.tourId);
   if (!tour || slot._count.bookings > 0) return;
@@ -137,4 +137,30 @@ export async function respondBooking(formData: FormData) {
   });
   revalidatePath("/pro/bookings");
   revalidatePath(`/bookings/${booking.id}`);
+}
+
+const ContactsSchema = z.object({
+  phone: z.string().trim().max(30).regex(/^[+\d\s()/-]*$/),
+  website: z.string().trim().max(120).regex(/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/\S*)?$|^$/i),
+  instagram: z.string().trim().max(40).regex(/^@?[\w.]*$/),
+});
+
+/** Pathmaker contacts. Wanderers see them only after paying for a booking (anti-bypass). */
+export async function saveContacts(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { agency } = await myAgency();
+  const { t } = await getT();
+  if (!agency) return { error: t("pro.noAgency") };
+  const parsed = ContactsSchema.safeParse({
+    phone: formData.get("phone") ?? "",
+    website: formData.get("website") ?? "",
+    instagram: formData.get("instagram") ?? "",
+  });
+  if (!parsed.success) return { error: t("pro.contacts.errInvalid") };
+  const d = parsed.data;
+  await db.agency.update({
+    where: { id: agency.id },
+    data: { phone: d.phone || null, website: d.website || null, instagram: d.instagram ? d.instagram.replace(/^@?/, "@") : null },
+  });
+  revalidatePath("/pro");
+  return { ok: true };
 }

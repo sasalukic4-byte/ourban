@@ -24,6 +24,7 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
       <div>
         <h2 className="h2">{t("spots.add.title")}</h2>
         <p className="text-xs text-muted">{t("spots.add.hint")}</p>
+        <p className="mt-1 text-xs text-muted">{t("spots.add.checks")}</p>
       </div>
       <div>
         <label className="label" htmlFor="title">{t("spots.add.name")}</label>

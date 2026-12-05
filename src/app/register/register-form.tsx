@@ -7,6 +7,8 @@ import { CITIES } from "@/lib/cities";
 import { useT } from "@/i18n/client";
 
 type Role = "EXPLORER" | "INSIDER" | "PRO_GUIDE";
+const LICENSE_KINDS = ["ORGANIZER", "INTERMEDIARY", "GUIDE"] as const;
+type LicenseKind = (typeof LICENSE_KINDS)[number];
 const ROLES: { v: Role; e: string }[] = [
   { v: "EXPLORER", e: "🎒" },
   { v: "INSIDER", e: "🧭" },
@@ -16,6 +18,7 @@ const ROLES: { v: Role; e: string }[] = [
 export function RegisterForm({ initialRole }: { initialRole: Role }) {
   const [state, action, pending] = useActionState(register, undefined);
   const [role, setRole] = useState<Role>(initialRole);
+  const [licenseKind, setLicenseKind] = useState<LicenseKind>("ORGANIZER");
   const { t } = useT();
 
   return (
@@ -56,6 +59,26 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
               <label className="label" htmlFor="licenseNo">{t("auth.licenseNo")}</label>
               <input id="licenseNo" name="licenseNo" required className="input" placeholder="OTP 123/2025" />
             </div>
+            <div>
+              <label className="label" htmlFor="licenseKind">{t("auth.licenseKind")}</label>
+              <select
+                id="licenseKind"
+                name="licenseKind"
+                className="input"
+                value={licenseKind}
+                onChange={(e) => setLicenseKind(e.target.value as LicenseKind)}
+              >
+                {LICENSE_KINDS.map((k) => (
+                  <option key={k} value={k}>{t(`auth.licenseKinds.${k}`)}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-muted">{t(`auth.licenseKindHelp.${licenseKind}`)}</p>
+            </div>
+            <div>
+              <label className="label" htmlFor="licenseExpiresAt">{t("auth.licenseExpiresAt")}</label>
+              <input id="licenseExpiresAt" name="licenseExpiresAt" type="date" required className="input" />
+            </div>
+            <p className="text-xs font-medium sm:col-span-2">🔎 {t("auth.licenseApr")}</p>
             <p className="text-xs text-muted sm:col-span-2">{t("auth.licenseHint")}</p>
           </div>
         )}

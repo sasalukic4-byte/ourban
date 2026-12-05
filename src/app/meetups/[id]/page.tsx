@@ -2,14 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { getMeetupForUser } from "@/lib/queries";
+import { getMeetupForUser, statsFor } from "@/lib/queries";
 import { avgReview, chatFilterActive, endCheckState, isLateCancel, phoneVisible, reviewsPublished } from "@/lib/rules";
 import { getT } from "@/i18n/server";
 import { formatDate, formatDateTime, formatTime } from "@/i18n/format";
-import { CategoryChip, LevelBadge, MatchBadge, MeetupStatusBadge, Notice } from "@/components/ui";
+import { CategoryChip, Languages, MatchBadge, MeetupStatusBadge, Notice, VerifiedBadge } from "@/components/ui";
+import { trustInfo } from "@/lib/golocal";
+import { chatLocked, chatLocksAt } from "@/lib/chat";
+import { hasPass } from "@/lib/pass";
 import { SchematicMap } from "@/components/schematic-map";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { answerEndCheck, cancelMeetup, checkIn, confirmMeetup, declineMeetup, extendMeetup, markNoShow } from "@/app/actions/meetups";
+import { answerEndCheck, cancelMeetup, checkIn, confirmMeetup, declineMeetup, extendMeetup, markNoShow, toggleKeepChat } from "@/app/actions/meetups";
 import { blockUser, triggerSos } from "@/app/actions/safety";
 import { ReportForm } from "../_components/report-form";
 import { ChatForm, ProposeForm, ReviewForm } from "./forms";
@@ -49,10 +52,14 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
   const published = reviewsPublished(m.reviews.length, m.endsAt, nowDate);
   const canReview = ["CONFIRMED", "COMPLETED"].includes(m.status) && !!m.endsAt && (bothIn || now >= end) && !myReview;
 
-  const [places, helpIncident] = await Promise.all([
+  const [places, helpIncident, trustMap, otherStats] = await Promise.all([
     !isExplorer && ["PENDING", "PROPOSED"].includes(m.status) ? db.publicPlace.findMany({ where: { city: m.insider.city } }) : Promise.resolve([]),
     db.safetyIncident.findFirst({ where: { meetupId: m.id, userId: user.id, kind: "END_CHECK_HELP" } }),
+    trustInfo([other.id]),
+    statsFor([other.id]),
   ]);
+  const otherTrust = trustMap.get(other.id);
+  const stats = otherStats.get(other.id);
 
   const stepIdx =
     m.status === "PENDING" ? 0 : m.status === "PROPOSED" ? 1 : m.status === "CONFIRMED" ? (mineIn || theirsIn ? 3 : 2) : m.status === "COMPLETED" ? 4 : -1;
@@ -66,7 +73,12 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
   const canCancel = ["PENDING", "PROPOSED", "CONFIRMED"].includes(m.status) && !m.explorerCheckIn && !m.insiderCheckIn;
   const lateCancel = confirmed && isLateCancel(m.startsAt, nowDate);
   const showPhone = phoneVisible(m, nowDate);
-  const chatOpen = !["DECLINED", "CANCELLED", "NO_SHOW"].includes(m.status);
+  const locksAt = chatLocksAt(m);
+  const locked = chatLocked(m, nowDate);
+  const chatOpen = !["DECLINED", "CANCELLED", "NO_SHOW"].includes(m.status) && !locked;
+  const myKeep = isExplorer ? m.keepChatExplorer : m.keepChatInsider;
+  const theirKeep = isExplorer ? m.keepChatInsider : m.keepChatExplorer;
+  const showUpsell = isExplorer && confirmed && !!m.place?.safeSpot && !hasPass(user);
   const live = ["PENDING", "PROPOSED", "CONFIRMED"].includes(m.status);
 
   const placeCard = m.place && (
@@ -102,9 +114,12 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               <MeetupStatusBadge status={m.status} />
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <LevelBadge level={other.verificationLevel} />
+              <VerifiedBadge level={other.verificationLevel} path={otherTrust?.verificationPath} at={otherTrust?.verifiedAt} />
               {other.country && <span>{t("meetups.inbox.country", { country: other.country })}</span>}
               {!isExplorer && other.linkedProfile && <span>🔗 {t("meetups.inbox.linked")}</span>}
+              {!isExplorer && <Languages value={other.languages} />}
+              {!isExplorer && stats && <span>{stats.held > 0 ? t("meetups.inbox.earlier", { n: stats.held }) : t("meetups.inbox.newGuest")}</span>}
+              {!isExplorer && stats && stats.reviewCount > 0 && <span>★ {t("meetups.inbox.rating", { avg: stats.avgRating.toFixed(1) })}</span>}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <span>
@@ -113,11 +128,16 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               <CategoryChip category={m.topic} />
               <span>{t(`common.style.${m.style}` as TKey)}</span>
               <span>🗣 {t(`common.lang.${m.language}` as TKey)}</span>
-              <span>{t("meetups.group", { n: m.groupSize })}</span>
+              {isExplorer && <span>{t("meetups.group", { n: m.groupSize })}</span>}
             </div>
           </div>
           {m.matchScore > 0 && <MatchBadge score={m.matchScore} />}
         </div>
+        {!isExplorer && (
+          <div className={`rounded-2xl px-4 py-3 text-base font-bold ${m.groupSize > 1 ? "bg-violet-100 text-violet-900" : "bg-stone-100 text-ink"}`}>
+            {t("meetups.inbox.group", { n: m.groupSize })}
+          </div>
+        )}
 
         {/* Steps */}
         {stepIdx >= 0 && (
@@ -142,6 +162,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               <h2 className="h2">{t("meetups.intro")}</h2>
               <p className="mt-1 rounded-xl bg-cream p-3 text-sm">“{m.message}”</p>
               <p className="mt-2 text-xs text-muted">⏱ {t("meetups.respondIn")}</p>
+              <p className="mt-1 text-xs text-muted">💬 {t("meetups.inbox.askFirst")}</p>
             </div>
             <h2 className="h2">{t("meetups.propose.title")}</h2>
             <ProposeForm
@@ -292,6 +313,14 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
           </div>
         )}
 
+        {showUpsell && m.place && (
+          <div className="card space-y-2 border-amber-200 bg-amber-50">
+            <h2 className="h2">🎟️ {t("meetups.upsell.title")}</h2>
+            <p className="text-sm">{t("meetups.upsell.text", { place: m.place.name })}</p>
+            <Link href="/pass" className="btn-primary inline-block">{t("meetups.upsell.cta")}</Link>
+          </div>
+        )}
+
         {/* End states */}
         {m.status === "DECLINED" && <Notice tone="warn">{t("meetups.declined")}</Notice>}
         {m.status === "CANCELLED" && <Notice tone="warn">{t("meetups.cancelled")}</Notice>}
@@ -388,7 +417,22 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               );
             })}
           </div>
-          {chatOpen ? <ChatForm meetupId={m.id} /> : <p className="text-sm text-muted">{t("meetups.chat.closed")}</p>}
+          {locksAt && !locked && <p className="text-xs text-muted">🔐 {t("meetups.chat.locksOn", { date: formatDate(locksAt, lang) })}</p>}
+          {m.keepChatExplorer && m.keepChatInsider && <p className="text-xs text-ok">{t("meetups.chat.keptOpen")}</p>}
+          {["CONFIRMED", "COMPLETED"].includes(m.status) && (
+            <form action={toggleKeepChat} className="space-y-1 text-xs">
+              <input type="hidden" name="meetupId" value={m.id} />
+              <p className="text-muted">
+                {t("meetups.chat.keepState", { me: t(myKeep ? "meetups.chat.keepYes" : "meetups.chat.keepNo"), them: t(theirKeep ? "meetups.chat.keepYes" : "meetups.chat.keepNo") })}
+              </p>
+              <button className="btn-ghost text-xs">{t(myKeep ? "meetups.chat.keepClose" : "meetups.chat.keepOpen")}</button>
+            </form>
+          )}
+          {chatOpen ? (
+            <ChatForm meetupId={m.id} />
+          ) : (
+            <p className="text-sm text-muted">{t(locked ? "meetups.chat.locked" : "meetups.chat.closed")}</p>
+          )}
         </div>
       </aside>
     </div>

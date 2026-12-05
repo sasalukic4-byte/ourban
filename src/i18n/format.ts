@@ -21,7 +21,7 @@ export function interpolate(template: string, lang: Lang, vars: Vars = {}): stri
   // Pass 1: product names, so they can also appear inside plural forms: {n:{insider}|{insider}a}
   const named = template.replace(/\{(\w+)\}/g, (whole, key: string) => (!(key in vars) && key in names ? names[key] : whole));
   // Pass 2: variables and plurals
-  return named.replace(/\{(\w+)(?::([^}]*))?\}/g, (whole, key: string, forms?: string) => {
+  const filled = named.replace(/\{(\w+)(?::([^}]*))?\}/g, (whole, key: string, forms?: string) => {
     if (forms !== undefined) {
       const n = Number(vars[key] ?? 0);
       const list = forms.split("|");
@@ -32,6 +32,12 @@ export function interpolate(template: string, lang: Lang, vars: Vars = {}): stri
     if (key in names) return names[key];
     return whole;
   });
+  return lang === "sr" ? srNameEndings(filled) : filled;
+}
+
+/** Serbian: a name ending in a vowel takes its case ending after a hyphen ("Ourbanite-a", "Ourbanite-ima"). */
+function srNameEndings(text: string) {
+  return text.replace(/\b(Ourbanite)(?=[a-zčćšžđ])/g, "$1-");
 }
 
 export function locale(lang: Lang) {

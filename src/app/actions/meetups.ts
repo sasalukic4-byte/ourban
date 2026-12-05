@@ -23,6 +23,8 @@ import {
 import { NO_SHOW_COMPENSATION_PLAN, PASS_PLANS } from "@/lib/pass";
 import { findContactInfo, maskContactInfo } from "@/lib/privacy";
 import { requestGate } from "../go-local/gating";
+import { MAX_GROUP_WITH_GROUP_PASS, maxGroupFor } from "@/lib/golocal";
+import { chatLocked } from "@/lib/chat";
 import type { FormState } from "./auth";
 
 const MIN = 60_000;
@@ -42,7 +44,7 @@ const RequestSchema = z.object({
   style: z.enum(MEETUP_STYLES),
   topic: z.enum(DIMENSIONS),
   language: z.enum(LANGUAGES),
-  groupSize: z.coerce.number().int().min(1).max(4),
+  groupSize: z.coerce.number().int().min(1).max(MAX_GROUP_WITH_GROUP_PASS),
   message: z.string().trim().max(1000),
 });
 
@@ -53,11 +55,13 @@ export async function createMeetup(_prev: FormState, formData: FormData): Promis
   if (!parsed.success) {
     const field = String(parsed.error.issues[0].path[0] ?? "");
     if (field === "date") return { error: t("golocal.errors.date") };
-    if (field === "groupSize") return { error: t("golocal.errors.group") };
+    if (field === "groupSize") return { error: t("golocal.errors.group", { n: maxGroupFor(explorer) }) };
     if (field === "language") return { error: t("golocal.errors.language") };
     return { error: t("common.errors.required") };
   }
   const d = parsed.data;
+  // 1-4 people; a group City Pass (3-4 people) allows one request for up to 6
+  if (d.groupSize > maxGroupFor(explorer)) return { error: t("golocal.errors.group", { n: maxGroupFor(explorer) }) };
   const insider = await db.user.findUnique({ where: { id: d.insiderId } });
   if (!insider) return { error: t("golocal.gate.insiderUnavailable") };
 
@@ -201,10 +205,24 @@ export async function sendMessage(_prev: FormState, formData: FormData): Promise
   const m = await getMeetupForUser(user, parsed.data.meetupId);
   if (!m || ["DECLINED", "CANCELLED", "NO_SHOW"].includes(m.status)) return { error: t("meetups.chat.closed") };
   if (await isBlockedBetween(m.explorerId, m.insiderId)) return { error: t("golocal.gate.blocked") };
+  if (chatLocked(m)) return { error: t("meetups.chat.locked") };
   if (chatFilterActive(m.status) && findContactInfo(parsed.data.body).length > 0) return { error: t("meetups.chat.blocked") };
   await db.message.create({ data: { meetupId: m.id, senderId: user.id, body: parsed.data.body } });
   refresh(m.id);
   return { ok: true };
+}
+
+/** "Ostavi chat otvoren": the chat stays open past 7 days only if BOTH sides choose this. Toggle. */
+export async function toggleKeepChat(formData: FormData) {
+  const user = await requireUser("EXPLORER", "INSIDER");
+  const m = await getMeetupForUser(user, meetupId(formData));
+  if (!m || !["CONFIRMED", "COMPLETED"].includes(m.status)) return;
+  const isExplorer = m.explorerId === user.id;
+  await db.meetup.update({
+    where: { id: m.id },
+    data: isExplorer ? { keepChatExplorer: !m.keepChatExplorer } : { keepChatInsider: !m.keepChatInsider },
+  });
+  refresh(m.id);
 }
 
 // ---------------------------------------------------------------------------

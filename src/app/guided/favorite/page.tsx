@@ -1,0 +1,87 @@
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { hasPass } from "@/lib/pass";
+import { reviewSummary } from "@/lib/favorite";
+import { getT } from "@/i18n/server";
+import { formatDuration, formatEur } from "@/i18n/format";
+import { toggleSaveTour } from "../../actions/favorite";
+import { FavoritePicker } from "./picker";
+
+export default async function FavoritePage() {
+  const user = await requireUser("EXPLORER");
+  const { t, lang } = await getT();
+  const pass = hasPass(user);
+  const saved = await db.savedTour.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    include: {
+      tour: {
+        select: {
+          id: true,
+          title: true,
+          photos: true,
+          price: true,
+          durationMinutes: true,
+          agency: { select: { logo: true, name: true } },
+          reviews: { select: { rating: true, text: true } },
+        },
+      },
+    },
+  });
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
+      <div>
+        <h1 className="h1">♥ {t("guided.favorite.title")}</h1>
+        <p className="text-muted">{t("guided.favorite.subtitle")}</p>
+      </div>
+
+      {saved.length === 0 && <p className="card text-muted">{t("guided.favorite.empty")}</p>}
+
+      <ul className="space-y-3">
+        {saved.map(({ tour }) => {
+          const s = reviewSummary(tour.reviews);
+          return (
+            <li key={tour.id} className="card flex items-start gap-4">
+              <span className="text-3xl">{tour.photos.split(",")[0] || tour.agency.logo}</span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <Link href={`/guided/${tour.id}`} className="font-semibold hover:underline">{tour.title}</Link>
+                <div className="text-xs text-muted">
+                  {tour.agency.name} · {formatDuration(tour.durationMinutes, lang)} · {formatEur(tour.price)}
+                </div>
+                {/* Free for everyone: a short review summary per tour */}
+                <div className="text-sm">
+                  <span className="text-muted">{t("guided.favorite.summaryTitle")}: </span>
+                  {s.count === 0 ? (
+                    t("guided.favorite.noReviews")
+                  ) : (
+                    <>
+                      {t("guided.favorite.summary", { avg: s.avg ?? 0, n: s.count })}
+                      {s.themes.length > 0 && <> · {s.themes.map((th) => t(`guided.favorite.themes.${th}`)).join(", ")}</>}
+                    </>
+                  )}
+                </div>
+              </div>
+              <form action={toggleSaveTour}>
+                <input type="hidden" name="tourId" value={tour.id} />
+                <button className="text-xs text-muted underline">{t("guided.favorite.remove")}</button>
+              </form>
+            </li>
+          );
+        })}
+      </ul>
+
+      {saved.length > 0 &&
+        (pass ? (
+          <FavoritePicker tours={saved.map(({ tour }) => ({ id: tour.id, title: tour.title }))} />
+        ) : (
+          <div className="card space-y-2 border-amber-200 bg-amber-50/60">
+            <p className="text-sm">⭐ {t("guided.favorite.upsell")}</p>
+            <Link href="/pass" className="btn-primary">{t("guided.favorite.upsellButton")}</Link>
+          </div>
+        ))}
+    </div>
+  );
+}

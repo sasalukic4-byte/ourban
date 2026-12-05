@@ -5,7 +5,7 @@
 import type { Dimension } from "./matching";
 
 // ---------------------------------------------------------------------------
-// Insider Points
+// Ourbanite Points (DB role "INSIDER" = Ourbanite)
 // ---------------------------------------------------------------------------
 
 export const POINTS = {
@@ -35,6 +35,34 @@ export const MAX_QUESTIONNAIRES_PER_MONTH = 2;
 /** 3 rejected entries in 30 days lock content entry for 30 days */
 export const REJECTIONS_TO_LOCK = 3;
 export const CONTENT_LOCK_DAYS = 30;
+
+/**
+ * Reciprocity across the whole network (concept doc): an Ourbanite who hosted at least
+ * 2 guests gets priority with Ourbanites in the city they travel to; more guests = higher.
+ */
+export const RECIPROCITY_MIN_HOSTED = 2;
+
+/**
+ * Agency travel discounts by level are a working assumption: no agency has signed yet
+ * ("u pregovorima" in the app). Rewards we deliver ourselves do not depend on this.
+ */
+export const AGENCY_DISCOUNTS_SIGNED = false;
+
+/** Ledger reason when a fake or paid (hidden ad) entry removes all content points. */
+export const CONTENT_POINT_REASONS = ["SPOT", "SPOT_SAVES", "QUESTIONNAIRE"] as const;
+
+/** Duplicate check for hidden spots: another spot within this radius in the same city. */
+export const DUPLICATE_RADIUS_M = 100;
+
+/** Great-circle distance in metres (haversine). */
+export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371_000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
 
 /** Rough points per meetup with a good rating, to show progress as "N more meetups". */
 export const POINTS_PER_GOOD_MEETUP = 12;

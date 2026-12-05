@@ -15,6 +15,7 @@ export function RequestForm({
   availableDays,
   defaultTopic,
   defaultStyle,
+  maxGroup = 4,
 }: {
   insiderId: string;
   languages: string[];
@@ -23,6 +24,8 @@ export function RequestForm({
   availableDays: number[] | null;
   defaultTopic: string;
   defaultStyle: string;
+  /** 4, or 6 with a group City Pass */
+  maxGroup?: number;
 }) {
   const { t } = useT();
   const [state, action, pending] = useActionState(createMeetup, undefined);
@@ -67,10 +70,11 @@ export function RequestForm({
         <div>
           <label className="label" htmlFor="groupSize">{t("golocal.request.group")}</label>
           <select id="groupSize" name="groupSize" className="input" defaultValue="1">
-            {[1, 2, 3, 4].map((n) => (
+            {Array.from({ length: maxGroup }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
+          <p className="mt-1 text-xs text-muted">{maxGroup > 4 ? t("golocal.request.groupPass") : t("golocal.request.groupHint")}</p>
         </div>
       </div>
       <div>

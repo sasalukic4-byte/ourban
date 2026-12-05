@@ -13,6 +13,8 @@ type Values = {
   dataConsent: boolean;
   acceptsNewExplorers: boolean;
   allowTwinSuggestion: boolean;
+  acceptsDocOnly: boolean;
+  freeThisWeekend: boolean;
   linkedProfile: boolean;
 };
 
@@ -67,6 +69,17 @@ export function ProfileForm({ role, values }: { role: string; values: Values }) 
           <label className="flex cursor-pointer items-start gap-2 text-sm">
             <input type="checkbox" name="allowTwinSuggestion" defaultChecked={values.allowTwinSuggestion} className="mt-1" />
             <span>{t("profile.allowTwin")}</span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" name="freeThisWeekend" defaultChecked={values.freeThisWeekend} className="mt-1" />
+            <span>{t("profile.freeWeekend")}</span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" name="acceptsDocOnly" defaultChecked={values.acceptsDocOnly} className="mt-1" />
+            <span>
+              {t("profile.acceptsDocOnly")}
+              <span className="block text-xs text-muted">{t("profile.acceptsDocOnlyHint")}</span>
+            </span>
           </label>
         </>
       )}

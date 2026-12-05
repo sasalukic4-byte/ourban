@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n/server";
-import { FoundingBadge, Languages, LevelBadge } from "@/components/ui";
+import { FoundingBadge, Languages, VerifiedBadge } from "@/components/ui";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
@@ -20,7 +20,7 @@ export default async function ProfilePage() {
             {user.neighborhood ? `, ${user.neighborhood}` : ""} · {user.email}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <LevelBadge level={user.verificationLevel} />
+            <VerifiedBadge level={user.verificationLevel} path={user.verificationPath} at={user.verifiedAt} />
             {user.foundingInsider && <FoundingBadge short />}
             <Languages value={user.languages} />
           </div>
@@ -44,6 +44,8 @@ export default async function ProfilePage() {
           dataConsent: user.dataConsent,
           acceptsNewExplorers: user.acceptsNewExplorers,
           allowTwinSuggestion: user.allowTwinSuggestion,
+          acceptsDocOnly: user.acceptsDocOnly,
+          freeThisWeekend: user.freeThisWeekend,
           linkedProfile: user.linkedProfile,
         }}
       />

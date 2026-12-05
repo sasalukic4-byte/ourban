@@ -10,6 +10,8 @@ import { SchematicMap } from "@/components/schematic-map";
 import { CityPicker } from "@/components/city-picker";
 import { toggleSave } from "../actions/spots";
 import { SpotForm } from "./spot-form";
+import { contentLockedUntil } from "@/app/insider/content-lock";
+import { formatDate } from "@/i18n/format";
 
 const STATUS_CLS: Record<string, string> = {
   PENDING: "bg-amber-100 text-amber-800",
@@ -19,7 +21,7 @@ const STATUS_CLS: Record<string, string> = {
 
 export default async function SpotsPage() {
   const user = await requireUser();
-  const { t } = await getT();
+  const { t, lang } = await getT();
   const isExplorer = user.role === "EXPLORER";
   const all = await db.hiddenSpot.findMany({
     where: { city: user.city, status: "APPROVED" },
@@ -35,6 +37,7 @@ export default async function SpotsPage() {
   const visible = unlocked ? all : all.slice(0, FREE_HIDDEN_SPOTS);
   const lockedCount = all.length - visible.length;
   const mine = user.role === "INSIDER" ? await db.hiddenSpot.findMany({ where: { authorId: user.id }, orderBy: { createdAt: "desc" } }) : [];
+  const lockedUntil = user.role === "INSIDER" ? await contentLockedUntil(user.id) : null;
 
   return (
     <div className="space-y-6">
@@ -103,7 +106,11 @@ export default async function SpotsPage() {
 
         {user.role === "INSIDER" && (
           <aside className="space-y-4">
-            <SpotForm city={user.city} areas={areasFor(user.city)} />
+            {lockedUntil ? (
+              <p className="card border-red-200 bg-red-50 text-sm text-red-900">{t("spots.add.lockedNow", { date: formatDate(lockedUntil, lang) })}</p>
+            ) : (
+              <SpotForm city={user.city} areas={areasFor(user.city)} />
+            )}
             <div className="card space-y-2">
               <h2 className="h2">{t("spots.mine.title")}</h2>
               {mine.length === 0 && <p className="text-sm text-muted">{t("spots.mine.empty")}</p>}

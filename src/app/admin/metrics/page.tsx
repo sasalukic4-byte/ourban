@@ -24,7 +24,7 @@ export default async function MetricsPage() {
   const dayAgo = new Date(now - DAY);
   const monthAgo = new Date(now - 30 * DAY);
 
-  const [matches, completed, explorers, explorersWithPass, insiders, heldRecent, responded, views, bookings, held, incidents, reports, flagged] =
+  const [matches, completed, explorers, explorersWithPass, insiders, heldRecent, responded, views, bookings, held, incidents, reports, flagged, passesSold, perksUsed] =
     await Promise.all([
       // A match = every request, except PENDING ones still younger than 24h (not decided yet)
       db.meetup.count({ where: { NOT: { status: "PENDING", createdAt: { gte: dayAgo } } } }),
@@ -40,6 +40,8 @@ export default async function MetricsPage() {
       db.safetyIncident.count(),
       db.report.count(),
       db.review.count({ where: { flagged: true } }),
+      db.user.count({ where: { role: "EXPLORER", passPlan: { not: null } } }),
+      db.booking.count({ where: { discount: { gt: 0 }, status: { not: "REJECTED" } } }),
     ]);
 
   const success = completed.filter((m) => m.reviews.length >= 2 && m.reviews.every((r) => avgReview(r) >= 4)).length;
@@ -68,6 +70,13 @@ export default async function MetricsPage() {
       unit: "",
       detail: t("admin.metrics.detail", { a: incidentCount, b: held }),
       target: "< 5",
+    },
+    {
+      label: t("common.metricsExtra.perks"),
+      value: passesSold > 0 ? Math.round((10 * perksUsed) / passesSold) / 10 : null,
+      unit: "",
+      detail: t("common.metricsExtra.perksDetail", { a: perksUsed, b: passesSold }),
+      target: "3",
     },
   ];
 

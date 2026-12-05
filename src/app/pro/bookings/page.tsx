@@ -34,7 +34,7 @@ export default async function ProBookingsPage() {
       where: { tour: { agencyId: agency.id }, startsAt: { gt: now() } },
       orderBy: { startsAt: "asc" },
       take: 12,
-      include: { tour: { select: { title: true } }, bookings: { where: { status: { not: "REJECTED" } }, select: { groupSize: true } } },
+      include: { tour: { select: { title: true } }, bookings: { where: { status: { in: ["PENDING", "CONFIRMED"] } }, select: { groupSize: true } } },
     }),
   ]);
   const pending = bookings.filter((b) => b.status === "PENDING");
@@ -64,7 +64,18 @@ export default async function ProBookingsPage() {
           <div><dt className="text-xs text-muted">{t("pro.bookings.commission")}</dt><dd>−{formatEur(b.commission)}</dd></div>
           <div><dt className="text-xs text-muted">{t("pro.bookings.net")}</dt><dd className="font-semibold">{formatEur(net)}</dd></div>
         </dl>
-        {b.status !== "REJECTED" && (
+        {b.status === "CANCELLED" && b.cancelledAt && (
+          <p className="text-sm text-muted">
+            ↩️ {t("pro.bookings.cancelledLine", { date: formatDateTime(b.cancelledAt, lang), amount: formatEur(b.refundAmount) })}
+          </p>
+        )}
+        {b.badDay && <p className="rounded-xl bg-sky-50 p-2 text-xs text-sky-900">🌧️ {t(b.status === "CANCELLED" ? "pro.bookings.badDayCancel" : "pro.bookings.badDayMoved")}</p>}
+        {b.problemReportedAt && (
+          <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
+            ⚠️ {t("pro.bookings.problem", { date: formatDateTime(b.problemReportedAt, lang), note: b.problemNote ?? "" })}
+          </p>
+        )}
+        {(b.status === "PENDING" || b.status === "CONFIRMED") && !b.problemReportedAt && (
           <div className="text-xs text-muted">
             <span className="font-semibold">{t("pro.bookings.payout")}: </span>
             {payoutSchedule(b.slot.startsAt, b.tour.durationMinutes, net)

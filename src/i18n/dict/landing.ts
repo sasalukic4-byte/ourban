@@ -1,6 +1,6 @@
 const sr = {
   tagline: "pronađi svoj talas u svakom gradu",
-  subtitle: "Povezujemo putnike sa ljudima iz grada koji vole iste stvari kao oni, i sa proverenim licenciranim vodičima.",
+  subtitle: "Jedina aplikacija u kojoj ti grad pokazuje neko ko je na tvom talasu, a ti zauzvrat pokažeš svoj grad nekom drugom.",
   heroTitle: "U svakom gradu postoji neko ko je kao ti.",
   heroText: "Popuni igru od 60 sekundi. Pokazaćemo ti {insider}e koji vole iste stvari, i ture licenciranih vodiča koje su baš za tebe.",
   ctaStart: "Počni za 60 sekundi",
@@ -9,7 +9,7 @@ const sr = {
   goLocalTitle: "{goLocal}",
   goLocalText: "Besplatan susret sa proverenim {insider}om koji ti odgovara po interesovanjima. Javno mesto, Safe Meet i ocene sa obe strane.",
   guidedTitle: "{guided}",
-  guidedText: "Katalog tura licenciranih {proGuide} vodiča na jednom mestu, sa oznakom „Za tebe %“ i plaćanjem u aplikaciji.",
+  guidedText: "Katalog tura licenciranih {proGuide}a na jednom mestu, sa oznakom „Za tebe %“ i plaćanjem u aplikaciji.",
   howTitle: "Kako radi",
   step1: "Igra „ovo ili ono“: 10 kartica, oko 60 sekundi",
   step2: "Tvoj travel klub i blizanac u gradu",
@@ -21,7 +21,7 @@ const sr = {
   trust3: "Prvi susret samo na javnom mestu, od 8 do 23h",
   trust4: "SOS dugme i provera „Je li sve u redu?“",
   insiderTitle: "Živiš u gradu? Postani {insider}.",
-  insiderText: "Ne naplaćuješ ništa. Skupljaš {points} za susrete, skrivena mesta i upitnike, i menjaš ih za putovanja kod partnerskih agencija.",
+  insiderText: "Upoznaj ljude iz celog sveta i vežbaj jezike. Kad ti putuješ, neko tamo čeka tebe: ko ugosti, dobija prioritet kod {insider}a u drugim gradovima. Ne naplaćuješ ništa; {insider} je domaćin iskustva, ne vodič. Uz to skupljaš {points} i nagrade.",
   insiderCta: "Postani {insider}",
   proTitle: "Licencirana agencija ili vodič?",
   proText: "Objavi ture u {guided} katalogu i dođi do putnika koji traže baš to.",
@@ -31,7 +31,7 @@ const sr = {
 
 const en: typeof sr = {
   tagline: "find your wave in every city",
-  subtitle: "We connect travellers with locals who love the same things, and with vetted licensed guides.",
+  subtitle: "The only app where the city is shown to you by someone on your wavelength, and in return you show your city to someone else.",
   heroTitle: "In every city there is someone just like you.",
   heroText: "Play a 60-second game. We'll show you {insiders} who love the same things, and licensed tours picked for you.",
   ctaStart: "Start in 60 seconds",
@@ -52,7 +52,7 @@ const en: typeof sr = {
   trust3: "First meetup in a public place only, 8:00 to 23:00",
   trust4: "SOS button and an \"Is everything OK?\" check",
   insiderTitle: "Live in the city? Become an {insider}.",
-  insiderText: "You don't charge anything. You collect {points} for meetups, hidden spots and questionnaires, and trade them for trips with partner agencies.",
+  insiderText: "Meet people from all over the world and practise languages. When you travel, someone is waiting for you there: hosts get priority with {insiders} in other cities. You don't charge anything; an {insider} hosts experiences, not tours. On top of that you collect {points} and rewards.",
   insiderCta: "Become an {insider}",
   proTitle: "Licensed agency or guide?",
   proText: "Publish your tours in the {guided} catalog and reach travellers looking for exactly that.",

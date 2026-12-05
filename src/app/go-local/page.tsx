@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { rankInsiders } from "@/lib/golocal";
+import { GO_LOCAL_CATEGORIES, isGoLocalCategory, rankInsiders } from "@/lib/golocal";
 import { DIMENSIONS, DIMENSION_EMOJI, parseProfile } from "@/lib/matching";
 import { SPONSORED, hasPass } from "@/lib/pass";
 import { getT } from "@/i18n/server";
 import { CityPicker } from "@/components/city-picker";
-import { BadgeChips, FoundingBadge, Languages, LevelBadge, MatchBadge, Notice, Stars } from "@/components/ui";
+import { BadgeChips, FoundingBadge, Languages, MatchBadge, Notice, VerifiedBadge } from "@/components/ui";
 import type { TKey } from "@/i18n/dictionaries";
 import { formatMinutes } from "./format";
 
@@ -15,9 +15,18 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
   const sp = await searchParams;
   const sameGender = sp.sameGender === "1";
   const foundingOnly = sp.founding === "1";
+  const category = isGoLocalCategory(sp.cat) ? sp.cat : undefined;
   const profile = parseProfile(user.profile);
 
-  const ranked = profile ? await rankInsiders(user, { sameGender, foundingOnly }) : [];
+  const ranked = profile ? await rankInsiders(user, { sameGender, foundingOnly, category }) : [];
+  const catHref = (c?: string) => {
+    const q = new URLSearchParams();
+    if (sameGender) q.set("sameGender", "1");
+    if (foundingOnly) q.set("founding", "1");
+    if (c) q.set("cat", c);
+    const qs = q.toString();
+    return qs ? `/go-local?${qs}` : "/go-local";
+  };
 
   // Own sponsored card (free tier only): shown only if it fits the user's quiz (top 3 interests) and city.
   let sponsored: (typeof SPONSORED)[number] | null = null;
@@ -50,7 +59,23 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
       )}
 
       {profile && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={catHref()} className={`chip ${!category ? "border-brand! bg-brand-soft font-semibold" : ""}`}>{t("golocal.cats.all")}</Link>
+          {GO_LOCAL_CATEGORIES.map((c) => (
+            <Link key={c} href={catHref(c)} className={`chip ${category === c ? "border-brand! bg-brand-soft font-semibold" : ""}`}>
+              {t(`golocal.cats.${c}`)}
+            </Link>
+          ))}
+          <span className="ml-auto text-xs text-muted">
+            {t("golocal.guidedHint")}{" "}
+            <Link href="/guided?category=history" className="font-semibold text-brand underline">{t("golocal.guidedLink")}</Link>
+          </span>
+        </div>
+      )}
+
+      {profile && (
         <form className="flex flex-wrap items-center gap-4 text-sm">
+          {category && <input type="hidden" name="cat" value={category} />}
           <label className="flex items-center gap-1.5">
             <input type="checkbox" name="sameGender" value="1" defaultChecked={sameGender} disabled={!user.gender} />
             {t("golocal.filters.sameGender")}
@@ -74,15 +99,23 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
           const shared = r.match.topShared.map((d) => t(`common.cat.${d}` as TKey));
           return (
             <div key={u.id} className="space-y-4">
-              <Link href={`/insiders/${u.id}`} className="card flex gap-4 transition hover:border-brand hover:shadow-md">
-                <MatchBadge score={r.match.score} />
+              <Link href={`/insiders/${u.id}`} className="card flex flex-col gap-4 transition hover:border-brand hover:shadow-md sm:flex-row">
+                {/* Match % and rating equally large, side by side (survey: both matter equally) */}
+                <div className="flex shrink-0 gap-2 sm:flex-col">
+                  <MatchBadge score={r.match.score} />
+                  <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full bg-amber-400 text-white">
+                    <span className="text-lg font-bold">{r.stats.reviewCount ? `★${r.stats.avgRating.toFixed(1)}` : "★"}</span>
+                    <span className="text-[9px] uppercase tracking-wide opacity-90">{r.stats.reviewCount ? t("golocal.ratingLabel") : t("golocal.noRating")}</span>
+                  </div>
+                </div>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-2xl">{u.avatar}</span>
                     <span className="text-lg font-semibold">{u.name}</span>
                     {u.neighborhood && <span className="text-xs text-muted">📍 {u.neighborhood}</span>}
+                    <VerifiedBadge level={u.verificationLevel} path={u.verificationPath} at={u.verifiedAt} />
                     {u.foundingInsider && <FoundingBadge short />}
-                    <LevelBadge level={u.verificationLevel} />
+                    {u.freeThisWeekend && <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">🗓 {t("golocal.weekend")}</span>}
                   </div>
                   <p className="text-sm">
                     {shared.length ? t("golocal.shared", { list: shared.join(" · ") }) : t("golocal.different")}
@@ -93,7 +126,7 @@ export default async function GoLocalPage({ searchParams }: PageProps<"/go-local
                   <p className="line-clamp-2 text-sm text-muted">{u.bio}</p>
                   <BadgeChips badges={r.stats.badges} />
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <Stars avg={r.stats.avgRating} count={r.stats.reviewCount} />
+                    {r.stats.reviewCount > 0 && <span className="text-xs text-muted">({r.stats.reviewCount})</span>}
                     <span className="text-xs text-muted">{t("common.meetings", { n: r.stats.held })}</span>
                     {response && <span className="text-xs text-muted">⏱ {t("golocal.responds", { time: response })}</span>}
                     <Languages value={u.languages} />

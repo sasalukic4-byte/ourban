@@ -175,18 +175,29 @@ type TourSeed = {
   title: string; description: string; descriptionEn: string; category: string; tags: Partial<Interests>;
   durationMinutes: number; price: number; maxGroup: number; languages: string; photos: string;
   rating: number; reviewCount: number; views: number; opens: number; slotHours: number[];
+  /** Only on these weekdays (0 = Sunday). Real receptive tours run 1-2 times a week. */
+  weekdays?: number[];
+  /** Reviews for "Lični favorit": from our app, or imported by the agency with proof */
+  reviews?: { name: string; country: string; rating: number; text: string; source?: "APP" | "AGENCY" }[];
 };
 
 type AgencySeed = {
   owner: string; ownerName: string; name: string; city: string; logo: string; licenseNo: string; status: string;
   avgResponseMin: number; commissionRate: number; description: string; tours: TourSeed[];
   vouchers: { title: string; value: number; pointsCost: number }[];
+  licenseKind?: "ORGANIZER" | "INTERMEDIARY" | "GUIDE";
+  /** Days from now until the license expires (re-check 30 days before, auto-pause after) */
+  licenseExpiresInDays?: number;
+  phone?: string; website?: string; instagram?: string;
+  /** First partner agencies: 6 months without commission */
+  commissionFreeDays?: number;
 };
 
 const AGENCIES: AgencySeed[] = [
   {
     owner: "beogradske@demo.rs", ownerName: "Beogradske priče", name: "Beogradske priče Travel", city: "Beograd", logo: "🏛️",
-    licenseNo: "OTP 101/2024", status: "APPROVED", avgResponseMin: 35, commissionRate: 0.12,
+    licenseNo: "OTP 101/2024", status: "APPROVED", avgResponseMin: 35, commissionRate: 0.13, licenseKind: "ORGANIZER", licenseExpiresInDays: 400,
+    phone: "+381 11 000 1010", website: "beogradskeprice.example", instagram: "@beogradskeprice.demo",
     description: "Licencirani vodiči i klasične ture po Beogradu: Kalemegdan, Zemun, Dedinje i krstarenja.",
     tours: [
       {
@@ -194,18 +205,33 @@ const AGENCIES: AgencySeed[] = [
         description: "Klasična tura sa licenciranim vodičem kroz Beogradsku tvrđavu, Pobednika i Knez Mihailovu. Saznaćeš zašto je grad rušen 44 puta i gde se kriju rimski bunari. Ulaznice za Rimski bunar su uključene.",
         descriptionEn: "Classic walk with a licensed guide through Belgrade Fortress and Knez Mihailova street. Includes the Roman Well entrance.",
         languages: "sr,en,de", photos: "🏰,🗿,🌇,🚶", rating: 4.8, reviewCount: 214, views: 820, opens: 240, slotHours: [10, 16],
+        reviews: [
+          { name: "Lena", country: "Nemačka", rating: 5, text: "Great guide, lots of stories and a calm pace. The group was big (15 people) but we could always hear her." },
+          { name: "Kerem", country: "Turska", rating: 4, text: "Good classic overview. A bit crowded at the fortress and the start was 15 minutes late." },
+          { name: "James", country: "Velika Britanija", rating: 5, text: "Perfect first-day tour. Relaxed walking, history explained simply, Roman Well was a highlight." },
+          { name: "Wei", country: "Kina", rating: 4, text: "Interesting history. Departure was late again, otherwise very good.", source: "AGENCY" },
+        ],
       },
       {
         title: "Zalazak sunca: krstarenje Savom i Dunavom", category: "nature", tags: { nature: 3, nightlife: 1 }, durationMinutes: 120, price: 25, maxGroup: 30,
         description: "Dva sata brodom uz piće dobrodošlice i pogled na ušće, Kalemegdan i Zemun.",
         descriptionEn: "",
         languages: "sr,en", photos: "⛴️,🌅", rating: 4.6, reviewCount: 98, views: 640, opens: 150, slotHours: [18],
+        reviews: [
+          { name: "Sofia", country: "Španija", rating: 5, text: "Beautiful sunset and a relaxed evening, very calm and romantic." },
+          { name: "Luca", country: "Italija", rating: 4, text: "Nice views but the boat was full and loud music made it hard to talk." },
+        ],
       },
       {
         title: "Gastro šetnja: od pijace do kafane", category: "food", tags: { food: 3, history: 1, shopping: 2 }, durationMinutes: 210, price: 39, maxGroup: 10,
         description: "Kalenić pijaca, degustacija sireva i kajmaka, burek u pravoj pekari i ručak u kafani starijoj od sto godina. Vodič je licencirani sommelier i zna priču iza svakog jela. Uključeno šest degustacija i jedno piće.",
         descriptionEn: "Kalenić market, cheese and kajmak tasting, real burek and lunch in a century-old kafana. Six tastings and a drink included.",
         languages: "sr,en,de,fr", photos: "🧀,🥐,🍷,🥘", rating: 4.9, reviewCount: 156, views: 590, opens: 230, slotHours: [11],
+        reviews: [
+          { name: "Sofia", country: "Španija", rating: 5, text: "Small group of six, we tasted everything and the guide knew every vendor at the market. Come hungry!" },
+          { name: "Lena", country: "Nemačka", rating: 5, text: "Best food tour I have done. Slow pace, lots of local stories, the kafana lunch was huge." },
+          { name: "James", country: "Velika Britanija", rating: 4, text: "Delicious and fun, but 3.5 hours of eating is a lot. Small group, very personal." },
+        ],
       },
     ],
     vouchers: [
@@ -214,8 +240,77 @@ const AGENCIES: AgencySeed[] = [
     ],
   },
   {
+    owner: "bwt@demo.rs", ownerName: "Belgrade Walking Tours", name: "Belgrade Walking Tours", city: "Beograd", logo: "🚶",
+    licenseNo: "APR: organizator putovanja (demo)", status: "APPROVED", avgResponseMin: 45, commissionRate: 0.13, licenseKind: "ORGANIZER",
+    licenseExpiresInDays: 300, commissionFreeDays: 150,
+    description: "Receptivna agencija: tematske ture po Beogradu i izleti po Vojvodini. Cene po odrasloj osobi, deca besplatno, bez grupnih popusta.",
+    tours: [
+      {
+        title: "Communist Tour", category: "history", tags: { history: 3, hidden: 1, art: 1 }, durationMinutes: 165, price: 20, maxGroup: 15,
+        description: "Socijalistički Beograd: Kuća cveća, blokovi Novog Beograda i priče iz Jugoslavije. Termin samo četvrtkom u 15h.",
+        descriptionEn: "Socialist Belgrade: House of Flowers, New Belgrade blocks and stories from Yugoslavia. Thursdays at 15:00 only.",
+        languages: "en", photos: "☭,🏢,🚋", rating: 4.8, reviewCount: 3, views: 360, opens: 110, slotHours: [15], weekdays: [4],
+        reviews: [
+          { name: "Tom", country: "Velika Britanija", rating: 5, text: "Fascinating, the guide grew up in New Belgrade and told personal stories. Small group, relaxed pace." },
+          { name: "Anna", country: "Nemačka", rating: 5, text: "Brutalism lovers, this is it. Calm walking, lots of time for photos." },
+          { name: "Mark", country: "SAD", rating: 4, text: "Great content, but we waited 20 minutes for a late start.", source: "AGENCY" },
+        ],
+      },
+      {
+        title: "Underground Secrets of Belgrade", category: "hidden", tags: { hidden: 3, history: 2 }, durationMinutes: 165, price: 20, maxGroup: 15,
+        description: "Rimski bunari, barutana i tuneli ispod Kalemegdana. Sredom i nedeljom u 15h.",
+        descriptionEn: "Roman wells, a powder magazine and tunnels below Kalemegdan. Wednesdays and Sundays at 15:00.",
+        languages: "en", photos: "🕳️,🕯️,🏰", rating: 4.7, reviewCount: 2, views: 300, opens: 95, slotHours: [15], weekdays: [3, 0],
+        reviews: [
+          { name: "Kerem", country: "Turska", rating: 5, text: "Spooky and fun, the bunker part was amazing. Bring a jacket, it is cold underground." },
+          { name: "Sofia", country: "Španija", rating: 4, text: "Interesting, but the group was large and some tunnels felt crowded." },
+        ],
+      },
+      {
+        title: "Pannonian Fairy Tale (Novi Sad i Fruška gora)", category: "nature", tags: { nature: 2, food: 2, history: 2 }, durationMinutes: 480, price: 69, maxGroup: 8,
+        description: "Ceo dan: Novi Sad, Petrovaradin, Sremski Karlovci i degustacija vina. Uključeni prevoz od smeštaja, ulaznice i degustacija.",
+        descriptionEn: "Full day: Novi Sad, Petrovaradin, Sremski Karlovci and a wine tasting. Pick-up, tickets and tasting included.",
+        languages: "en", photos: "🍷,🏰,🌾", rating: 4.9, reviewCount: 2, views: 240, opens: 80, slotHours: [9],
+        reviews: [
+          { name: "Lena", country: "Nemačka", rating: 5, text: "Small group in a minivan, calm and well organised. Wine tasting was the highlight." },
+          { name: "James", country: "Velika Britanija", rating: 5, text: "Long day but relaxed pace, pick-up from the hotel made it easy." },
+        ],
+      },
+    ],
+    vouchers: [],
+  },
+  {
+    owner: "yugotour@demo.rs", ownerName: "Yugotour", name: "Yugotour", city: "Beograd", logo: "🚗",
+    licenseNo: "APR: organizator putovanja (demo)", status: "APPROVED", avgResponseMin: 70, commissionRate: 0.15, licenseKind: "ORGANIZER",
+    licenseExpiresInDays: 25, commissionFreeDays: 150,
+    description: "Privatne ture u starom Yugu. Kod agencije se plaća gotovinom vozaču ili karticom u kancelariji; preko nas karticom unapred. Jedan gost plaća višu cenu.",
+    tours: [
+      {
+        title: "Rise & Fall of a Nation", category: "history", tags: { history: 3, hidden: 1 }, durationMinutes: 240, price: 65, maxGroup: 3,
+        description: "Četiri sata vožnje u Yugu kroz istoriju Jugoslavije: Kuća cveća, Novi Beograd i Generalštab. Cena za jednog gosta je 95 €.",
+        descriptionEn: "Four hours in a Yugo through Yugoslav history. A single guest pays 95 €.",
+        languages: "en", photos: "🚗,☭,🏢", rating: 4.9, reviewCount: 2, views: 280, opens: 90, slotHours: [10],
+        reviews: [
+          { name: "Mark", country: "SAD", rating: 5, text: "Driving around in a Yugo with a guide who lived through it all. Personal, private, unforgettable." },
+          { name: "Anna", country: "Nemačka", rating: 5, text: "Private tour, so the pace was exactly what we wanted. Pricey for one person but worth it." },
+        ],
+      },
+      {
+        title: "Grand Yugotour", category: "history", tags: { history: 3, food: 1, hidden: 2 }, durationMinutes: 390, price: 100, maxGroup: 3,
+        description: "Šest do sedam sati: sve iz kraće ture plus ručak, Avala i skrivena mesta. Cena za jednog gosta je 150 €.",
+        descriptionEn: "Six to seven hours: everything from the short tour plus lunch, Avala and hidden spots. A single guest pays 150 €.",
+        languages: "en", photos: "🚗,🗼,🍽️", rating: 4.8, reviewCount: 1, views: 150, opens: 60, slotHours: [9],
+        reviews: [
+          { name: "Tom", country: "Velika Britanija", rating: 5, text: "Long but never boring. Lunch stop was great; the car is cramped for three adults." },
+        ],
+      },
+    ],
+    vouchers: [],
+  },
+  {
     owner: "dunav@demo.rs", ownerName: "Dunav Explorer", name: "Dunav Explorer", city: "Beograd", logo: "⛵",
-    licenseNo: "OTP 233/2023", status: "APPROVED", avgResponseMin: 180, commissionRate: 0.1,
+    licenseNo: "OTP 233/2023", status: "APPROVED", avgResponseMin: 180, commissionRate: 0.12, licenseKind: "INTERMEDIARY", licenseExpiresInDays: 200,
+    phone: "+381 11 000 2020", website: "dunavexplorer.example",
     description: "Izleti iz Beograda: Đerdap, Smederevo, Fruška gora i vinarije.",
     tours: [
       {
@@ -235,7 +330,8 @@ const AGENCIES: AgencySeed[] = [
   },
   {
     owner: "petrovaradin@demo.rs", ownerName: "Petrovaradin Tours", name: "Petrovaradin Tours", city: "Novi Sad", logo: "🏰",
-    licenseNo: "OTP 054/2024", status: "APPROVED", avgResponseMin: 50, commissionRate: 0.12,
+    licenseNo: "OTP 054/2024", status: "APPROVED", avgResponseMin: 50, commissionRate: 0.12, licenseKind: "ORGANIZER", licenseExpiresInDays: 500,
+    phone: "+381 21 000 3030", website: "petrovaradintours.example",
     description: "Novi Sad, Petrovaradin, fruškogorski manastiri i Sremski Karlovci.",
     tours: [
       {
@@ -255,7 +351,8 @@ const AGENCIES: AgencySeed[] = [
   },
   {
     owner: "nisheritage@demo.rs", ownerName: "Niš Heritage", name: "Niš Heritage Travel", city: "Niš", logo: "⚔️",
-    licenseNo: "OTP 078/2024", status: "APPROVED", avgResponseMin: 90, commissionRate: 0.12,
+    licenseNo: "OTP 078/2024", status: "APPROVED", avgResponseMin: 90, commissionRate: 0.12, licenseKind: "ORGANIZER", licenseExpiresInDays: 365,
+    phone: "+381 18 000 4040", website: "nisheritage.example",
     description: "Rimski Niš, Sićevačka klisura i Soko Banja.",
     tours: [
       {
@@ -269,7 +366,8 @@ const AGENCIES: AgencySeed[] = [
   },
   {
     owner: "savawalks@demo.rs", ownerName: "Sava Walks", name: "Sava Walks (licencirani vodič)", city: "Beograd", logo: "🚶",
-    licenseNo: "LV 3312/2025", status: "PENDING", avgResponseMin: 120, commissionRate: 0.12,
+    licenseNo: "LV 3312/2025", status: "PENDING", avgResponseMin: 120, commissionRate: 0.12, licenseKind: "GUIDE", licenseExpiresInDays: 700,
+    instagram: "@savawalks.demo",
     description: "Samostalna licencirana vodičica: Zemun i Gardoš na tri jezika. Čeka odobrenje licence.",
     tours: [
       {
@@ -308,10 +406,25 @@ const PENDING_SPOTS = [
     description: "Najbolja akcija u gradu, kupi dva pića a treće dobijaš. Piši mi na instagram @stefan.bg za listu. Radi do jutra." },
 ];
 
+/** Level 2 facts we keep (never the document): path, date, check ID, 18+, issuing country. */
+function verified(path: "A" | "B" | "DOC", daysAgo: number, docCountry: string) {
+  const when = at(daysAgo, 10);
+  return {
+    verificationPath: path,
+    verifiedAt: when,
+    verificationCheckId: path === "B" ? "team:admin@demo.rs" : `didit-sandbox-${Math.abs(daysAgo)}${docCountry}`,
+    ageOver18: true,
+    docCountry,
+  };
+}
+
 const COUNTRIES = ["Turska", "Nemačka", "Kina", "Velika Britanija", "SAD", "BiH", "Italija", "Francuska"];
 
 async function wipe() {
   // Order matters only for readability; relations cascade.
+  await db.vouch.deleteMany();
+  await db.savedTour.deleteMany();
+  await db.tourReview.deleteMany();
   await db.supportTicket.deleteMany();
   await db.redemption.deleteMany();
   await db.voucher.deleteMany();
@@ -360,7 +473,9 @@ async function main() {
         email: s.email, name: s.name, role: "INSIDER", city: s.city, passwordHash, neighborhood: s.neighborhood, gender: s.gender,
         bio: s.bio, languages: s.languages, profile: s.profile, availability: s.availability, phone: s.phone, avatar: s.avatar,
         verificationLevel: s.level, identityConsentAt: s.level >= 2 ? new Date(now.getTime() - 120 * DAY) : null,
+        ...(s.level >= 2 ? verified(s.founding ? "B" : "A", -120, "RS") : {}),
         foundingInsider: !!s.founding, acceptsNewExplorers: s.acceptsNew ?? true, videoIntroUrl: s.video ?? null,
+        acceptsDocOnly: s.email === "marko@demo.rs", freeThisWeekend: ["stefan@demo.rs", "jelena@demo.rs", "teodora@demo.rs"].includes(s.email),
         trustedContact: "Sestra, +381 6x xxx xxxx", dataConsent: true, createdAt: new Date(now.getTime() - 200 * DAY),
       },
     });
@@ -380,6 +495,8 @@ async function main() {
         languages: ["de,en", "tr,en", "zh,en", "en", "es,en", "it,en,fr"][i - 1],
         profile: prof({ food: 2, history: 2, art: 1, nightlife: 1 }, { styles: ["walk", "coffee"] }),
         verificationLevel: 2, identityConsentAt: new Date(now.getTime() - 90 * DAY), conductAcceptedAt: new Date(now.getTime() - 90 * DAY),
+        // Luca chose "document only": he may request only Ourbanites who accept that (Marko does)
+        ...verified(i === 6 ? "DOC" : "A", -90, ["DE", "TR", "CN", "GB", "ES", "IT"][i - 1]),
         avatar: ["👩", "🧑", "👨", "🧑‍🦰", "👩‍🦱", "🧔‍♂️"][i - 1], dataConsent: true,
       },
     });
@@ -490,17 +607,24 @@ async function main() {
       data: {
         ownerId: owner.id, name: a.name, city: a.city, logo: a.logo, licenseNo: a.licenseNo, status: a.status, description: a.description,
         avgResponseMin: a.avgResponseMin, commissionRate: a.commissionRate, approvedAt: a.status === "APPROVED" ? at(-180, 12) : null,
+        licenseKind: a.licenseKind ?? "ORGANIZER", licenseExpiresAt: a.licenseExpiresInDays ? at(a.licenseExpiresInDays, 0) : null,
+        phone: a.phone ?? null, website: a.website ?? null, instagram: a.instagram ?? null,
+        commissionFreeUntil: a.commissionFreeDays ? at(a.commissionFreeDays, 0) : null,
         vouchers: { create: a.vouchers },
       },
     });
     for (const t of a.tours) {
-      const { slotHours, tags, ...rest } = t;
+      const { slotHours, tags, weekdays, reviews, ...rest } = t;
       const tour = await db.tour.create({ data: { ...rest, agencyId: agency.id, city: a.city, tags: JSON.stringify(tags) } });
+      for (const [i, r] of (reviews ?? []).entries()) {
+        await db.tourReview.create({ data: { tourId: tour.id, authorName: r.name, country: r.country, rating: r.rating, text: r.text, source: r.source ?? "APP", createdAt: at(-5 - i * 6, 12) } });
+      }
       tourIds[t.title] = tour.id;
       slotIds[t.title] = [];
       for (let d = 0; d <= 9; d++) {
         for (const h of slotHours) {
           if (t.durationMinutes >= 1440 && d % 3 !== 1) continue;
+          if (weekdays && !weekdays.includes(at(d, h).getDay())) continue;
           const slot = await db.tourSlot.create({ data: { tourId: tour.id, startsAt: at(d, h), capacity: t.maxGroup } });
           slotIds[t.title].push(slot.id);
         }
@@ -517,7 +641,7 @@ async function main() {
   const emma = await db.user.create({
     data: {
       email: "emma@demo.com", name: "Emma", role: "EXPLORER", city: "Beograd", country: "Nemačka", gender: "F", passwordHash, avatar: "🎒",
-      languages: "en,de", tripStart: at(0, 0), tripEnd: at(4, 23), verificationLevel: 2, identityConsentAt: at(-1, 10),
+      languages: "en,de", tripStart: at(0, 0), tripEnd: at(4, 23), verificationLevel: 2, identityConsentAt: at(-1, 10), ...verified("A", -1, "DE"),
       phone: "+49 151 0000 1111", trustedContact: "Anna (sestra), +49 151 0000 2222", dataConsent: true,
       profile: prof({ food: 3, nightlife: 2, history: 2, hidden: 2, art: 1 }, { tempo: 3, timeOfDay: 4, budget: 2, classicHidden: 4, spontaneity: 3, styles: ["streetfood", "walk", "bar"], group: "solo" }),
     },
@@ -532,10 +656,24 @@ async function main() {
     data: {
       email: "sara@demo.com", name: "Sara", role: "EXPLORER", city: "Beograd", country: "SAD", gender: "F", passwordHash, avatar: "📸",
       languages: "en,fr", tripStart: at(-3, 0), tripEnd: at(3, 23), verificationLevel: 2, identityConsentAt: at(-4, 10), conductAcceptedAt: at(-4, 10),
-      phone: "+1 202 555 0147", trustedContact: "Mia (cimerka), +1 202 555 0199", passPlan: "week", passUntil: at(4, 23), dataConsent: true, linkedProfile: true,
+      ...verified("A", -4, "US"),
+      phone: "+1 202 555 0147", trustedContact: "Mia (cimerka), +1 202 555 0199", passPlan: "week", passUntil: at(4, 23), passPurchasedAt: at(-3, 9), dataConsent: true, linkedProfile: true,
       profile: prof({ art: 3, history: 2, food: 2, hidden: 3 }, { tempo: 2, timeOfDay: 3, budget: 2, classicHidden: 5, spontaneity: 3, styles: ["walk", "coffee"], group: "solo" }),
     },
   });
+
+  // Saved tours: Sara (City Pass) can run "Lični favorit" on 3 of them; Emma saved 2 (free: short review summary only)
+  for (const title of ["Gastro šetnja: od pijace do kafane", "Communist Tour", "Kalemegdan i Knez Mihailova", "Rise & Fall of a Nation"]) {
+    await db.savedTour.create({ data: { userId: sara.id, tourId: tourIds[title] } });
+  }
+  for (const title of ["Underground Secrets of Belgrade", "Gastro šetnja: od pijace do kafane"]) {
+    await db.savedTour.create({ data: { userId: emma.id, tourId: tourIds[title] } });
+  }
+
+  // Vouches ("poznajem ovu osobu") for new Ourbanites without reviews yet: from verified users with held meetups
+  await db.vouch.create({ data: { fromId: insiders["ana@demo.rs"].id, toId: insiders["vuk@demo.rs"].id, createdAt: at(-6, 12) } });
+  await db.vouch.create({ data: { fromId: insiders["marko@demo.rs"].id, toId: insiders["petar@demo.rs"].id, createdAt: at(-8, 12) } });
+  await db.vouch.create({ data: { fromId: insiders["jelena@demo.rs"].id, toId: insiders["petar@demo.rs"].id, createdAt: at(-7, 12) } });
 
   // Sara + Jelena: agreed meetup happening right now (Safe Meet: check-in, phone visible, SOS)
   const startNow = new Date(now.getTime() - 20 * 60_000);

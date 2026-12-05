@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { formatDateTime } from "@/i18n/format";
 import { BadgeChips, FoundingBadge, LevelBadge, Notice } from "@/components/ui";
 import { AvailabilityForm } from "./availability-form";
+import { ExchangeCard, hostedGuests } from "./rewards";
 
 function now() {
   return new Date();
@@ -16,7 +17,7 @@ function now() {
 export default async function InsiderDashboard() {
   const user = await requireUser("INSIDER");
   const { t, lang } = await getT();
-  const [stats, pendingCount, upcoming, board] = await Promise.all([
+  const [stats, pendingCount, upcoming, board, hosted] = await Promise.all([
     statsForOne(user.id, user.city),
     db.meetup.count({ where: { insiderId: user.id, status: "PENDING" } }),
     db.meetup.findMany({
@@ -26,6 +27,7 @@ export default async function InsiderDashboard() {
       take: 5,
     }),
     leaderboard(user.city, undefined, 50),
+    hostedGuests(user.id),
   ]);
   const lp = levelProgress(user.lifetimePoints);
   const rank = board.find((r) => r.user.id === user.id)?.rank ?? null;
@@ -60,13 +62,22 @@ export default async function InsiderDashboard() {
         </Notice>
       )}
 
+      {/* People and language first; reciprocity is the bonus (concept: 70% motivated by meeting people). */}
+      <section className="card space-y-1">
+        <h2 className="h2">🌍 {t("insider.dash.mission")}</h2>
+        <p className="text-sm">{t("insider.dash.missionHint")}</p>
+        <p className="text-xs text-muted">⚖️ {t("insider.dash.legal")}</p>
+      </section>
+
       <div className="grid gap-4 md:grid-cols-3">
         <Link href="/meetups" className={`card transition hover:shadow-md ${pendingCount > 0 ? "border-brand bg-brand-soft" : ""}`}>
           <div className="text-3xl font-bold">{pendingCount}</div>
           <div className="text-sm">{pendingCount > 0 ? t("insider.dash.pending", { n: pendingCount }) : t("insider.dash.noPending")}</div>
           <div className="mt-2 text-xs text-brand underline">{t("insider.dash.openMeetups")} →</div>
         </Link>
-        <div className="card md:col-span-2">
+        <div className="space-y-4 md:col-span-2">
+        <ExchangeCard hosted={hosted} t={t} compact />
+        <div className="card">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted">{t("insider.dash.levelTitle")}</span>
             <span className="text-xs text-muted">{t("insider.dash.pointsBalance", { n: user.points })}</span>
@@ -79,9 +90,11 @@ export default async function InsiderDashboard() {
             {lp.next ? t("insider.dash.toNext", { n: lp.meetupsToNext, level: t(`insider.levels.${lp.next.id}`) }) : t("insider.dash.maxLevel")}
           </p>
           <p className="mt-1 text-xs text-muted">
-            {lp.level.discount > 0 && <>{t("insider.dash.discount", { n: lp.level.discount })} · </>}
             {t(`insider.levels.reward.${lp.level.id}`)}
+            {lp.level.discount > 0 && <> · {t("insider.dash.discount", { n: lp.level.discount })}</>}
           </p>
+          <p className="mt-1 text-xs text-muted">{t("insider.dash.neverDrop")}</p>
+        </div>
         </div>
       </div>
 

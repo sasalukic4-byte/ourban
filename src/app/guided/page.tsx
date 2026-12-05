@@ -11,6 +11,16 @@ import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
 import { CityPicker } from "@/components/city-picker";
 import { ForYouBadge, Languages, Stars } from "@/components/ui";
 import type { TKey } from "@/i18n/dictionaries";
+import { toggleSaveTourId } from "../actions/favorite";
+
+const DAY = 86_400_000;
+
+/** Whole calendar days from today to the slot (0 = today). */
+function daysUntil(d: Date, now: Date) {
+  const a = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const b = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Math.round((b - a) / DAY);
+}
 
 const DURATIONS: DurationBucket[] = ["short", "half", "full", "multi"];
 const SORTS = ["recommended", "price", "rating"] as const;
@@ -41,6 +51,11 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
 
   const tours = await catalog(user.city, user.profile, filters);
   const pass = hasPass(user);
+  const savedIds =
+    user.role === "EXPLORER"
+      ? new Set((await db.savedTour.findMany({ where: { userId: user.id }, select: { tourId: true } })).map((x) => x.tourId))
+      : new Set<string>();
+  const now = new Date();
 
   // Catalog impressions for the Pro Guide dashboard, counted after the response is sent.
   const shownIds = tours.map((x) => x.id);
@@ -61,6 +76,11 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
           {user.role === "EXPLORER" && <CityPicker current={user.city} />}
           {user.role === "EXPLORER" && (
             <Link href="/bookings" className="text-sm text-muted underline">{t("guided.bookings.title")}</Link>
+          )}
+          {user.role === "EXPLORER" && (
+            <Link href="/guided/favorite" className="text-sm font-medium text-brand-dark underline">
+              {t("guided.save.link", { n: savedIds.size })}
+            </Link>
           )}
         </div>
       </div>
@@ -124,6 +144,8 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
         {tours.length === 0 && <p className="card text-muted">{t("guided.empty")}</p>}
         {tours.map((tour) => {
           const next = tour.freeSlots[0];
+          const inDays = next ? daysUntil(next.startsAt, now) : null;
+          const saved = savedIds.has(tour.id);
           return (
             <div key={tour.id} className="card flex flex-col gap-3 sm:flex-row">
               <Link href={`/guided/${tour.id}`} className="flex h-20 w-full shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-4xl sm:w-28">
@@ -150,7 +172,15 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
                   <Languages value={tour.languages} />
-                  <span>{next ? t("guided.nextSlot", { date: formatDateTime(next.startsAt, lang) }) : t("guided.noSlots")}</span>
+                  {next ? (
+                    <span className={inDays !== null && inDays > 1 ? "font-medium text-amber-800" : "font-medium text-ink"}>
+                      🗓 {t("guided.nextSlot", { date: formatDateTime(next.startsAt, lang) })} (
+                      {inDays === 0 ? t("guided.nextSlotToday") : t("guided.nextSlotIn", { n: inDays ?? 0 })})
+                    </span>
+                  ) : (
+                    <span>{t("guided.noSlots")}</span>
+                  )}
+                  {next && tour.freeSlots.length <= 2 && <span>{t("guided.rareSlots")}</span>}
                 </div>
               </div>
               <div className="flex flex-row items-center justify-between gap-2 sm:flex-col sm:items-end">
@@ -163,6 +193,16 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
                     <div className="text-xs font-semibold text-ok">⭐ {t("guided.passPrice", { price: formatEur(bookingQuote(tour.price, 1, 0, true).total) })}</div>
                   ) : null}
                 </div>
+                {user.role === "EXPLORER" && (
+                  // Inside the compare GET form, so the heart posts with formAction (forms cannot be nested)
+                  <button
+                    formAction={toggleSaveTourId.bind(null, tour.id)}
+                    aria-pressed={saved}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${saved ? "bg-brand-soft text-brand-dark" : "border border-line bg-white text-muted"}`}
+                  >
+                    {saved ? t("guided.save.saved") : t("guided.save.save")}
+                  </button>
+                )}
                 <label className="flex cursor-pointer items-center gap-1 text-xs text-muted">
                   <input type="checkbox" name="ids" value={tour.id} /> {t("guided.compareSelect")}
                 </label>

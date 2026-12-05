@@ -2,6 +2,7 @@
 const sr = {
   title: "Zbirni izveštaj za partnere",
   subtitle: "Šta turisti traže u gradu: interesovanja, zemlje porekla, termini i ture koje se gledaju a ne rezervišu. Partner agencije dobijaju ovaj izveštaj uz mesečnu pretplatu.",
+  launchNote: "Pun izveštaj prodajemo tek posle 6 meseci i 1.000+ korisnika: bez dovoljno podataka nema šta da se proda, a manji uzorak nosi rizik za privatnost. Do tada svaki {proGuide} u svom panelu dobija besplatan mesečni mini-izveštaj sa 3 uvida; pun izveštaj je 100 € mesečno. Ovo je pregled sa demo podacima.",
   rulesTitle: "Pravila privatnosti",
   rules: {
     r1: "Samo anonimni zbirni podaci: nikada ime, kontakt ili istorija pojedinca.",
@@ -36,6 +37,7 @@ const sr = {
 const en: typeof sr = {
   title: "Aggregate report for partners",
   subtitle: "What visitors look for in the city: interests, countries of origin, travel dates and tours that get viewed but not booked. Partner agencies get this report with a monthly subscription.",
+  launchNote: "We sell the full report only after 6 months and 1,000+ users: without enough data there is nothing to sell, and a small sample is a privacy risk. Until then every {proGuide} gets a free monthly mini-report with 3 insights in their panel; the full report is €100 a month. This is a preview with demo data.",
   rulesTitle: "Privacy rules",
   rules: {
     r1: "Anonymous aggregates only: never a name, contact or an individual's history.",

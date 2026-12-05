@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chatFilterActive, computeBadges, endCheckState, introValid, isLateCancel, levelProgress, meetupHourValid, phoneVisible, reviewsPublished, type InsiderStats } from "./rules";
+import { DUPLICATE_RADIUS_M, chatFilterActive, computeBadges, distanceMeters, endCheckState, introValid, isLateCancel, levelProgress, meetupHourValid, phoneVisible, reviewsPublished, type InsiderStats } from "./rules";
 
 const H = 3600_000;
 
@@ -80,4 +80,10 @@ test("badges follow the doc conditions", () => {
   };
   assert.deepEqual(computeBadges(s), ["gourmet", "nightOwl", "historian", "polyglot", "lightning", "reliable"]);
   assert.equal(computeBadges({ ...s, avgRating: 4.2, lateCancels: 1 }).includes("gourmet"), false);
+});
+
+test("duplicate check distance: ~100 m radius", () => {
+  const a = { lat: 44.8234, lng: 20.464 };
+  assert.ok(distanceMeters(a, { lat: 44.8238, lng: 20.4643 }) < DUPLICATE_RADIUS_M);
+  assert.ok(distanceMeters(a, { lat: 44.83, lng: 20.464 }) > DUPLICATE_RADIUS_M);
 });

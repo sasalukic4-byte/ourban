@@ -11,6 +11,9 @@ import { getT } from "@/i18n/server";
 import { formatDateTime, formatDuration, formatEur } from "@/i18n/format";
 import { CategoryChip, ForYouBadge, Languages, Stars } from "@/components/ui";
 import { recommendTour } from "../../actions/guided";
+import { toggleSaveTour } from "../../actions/favorite";
+import { ACTIVE_BOOKING_STATUSES } from "@/lib/booking-rules";
+import { visibleTourWhere } from "@/lib/guided";
 import { BookingForm } from "./booking-form";
 
 function now() {
@@ -24,19 +27,21 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
   const sp = await searchParams;
   const ref = typeof sp.ref === "string" ? sp.ref : undefined;
 
-  const tour = await db.tour.findUnique({
-    where: { id },
+  // Hidden when the agency is not approved or its license has expired (tours pause automatically)
+  const tour = await db.tour.findFirst({
+    where: { id, ...visibleTourWhere() },
     include: {
-      agency: { select: { name: true, logo: true, status: true, licenseNo: true, description: true } },
+      agency: { select: { name: true, logo: true, status: true, licenseNo: true, licenseKind: true, description: true } },
+      reviews: { orderBy: { createdAt: "desc" }, take: 20 },
       slots: {
         where: { startsAt: { gt: now() } },
         orderBy: { startsAt: "asc" },
-        include: { bookings: { where: { status: { not: "REJECTED" } }, select: { groupSize: true } } },
+        include: { bookings: { where: { status: { in: [...ACTIVE_BOOKING_STATUSES] } }, select: { groupSize: true } } },
       },
       _count: { select: { recommendations: true } },
     },
   });
-  if (!tour || !tour.active || tour.agency.status !== "APPROVED") notFound();
+  if (!tour) notFound();
 
   after(async () => {
     await db.tour.update({ where: { id: tour.id }, data: { opens: { increment: 1 } } });
@@ -56,6 +61,9 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
   const recommended =
     user.role === "INSIDER" &&
     (await db.tourRecommendation.count({ where: { insiderId: user.id, tourId: tour.id } })) > 0;
+  const saved =
+    user.role === "EXPLORER" &&
+    (await db.savedTour.findUnique({ where: { userId_tourId: { userId: user.id, tourId: tour.id } }, select: { id: true } })) !== null;
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
 
@@ -67,6 +75,14 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="h1">{tour.title}</h1>
             <ForYouBadge pct={match} />
+            {user.role === "EXPLORER" && (
+              <form action={toggleSaveTour}>
+                <input type="hidden" name="tourId" value={tour.id} />
+                <button className={`chip ${saved ? "" : "bg-white ring-1 ring-line"}`} aria-pressed={saved}>
+                  {saved ? t("guided.save.saved") : t("guided.save.save")}
+                </button>
+              </form>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             <CategoryChip category={tour.category} />
@@ -107,10 +123,35 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               <div className="text-xs text-muted">{t("guided.detail.by")}</div>
               <div className="font-semibold">{tour.agency.name}</div>
               <div className="text-xs font-medium text-ok">
-                ✔ {t("common.badge.licensed")} · {tour.agency.licenseNo} · {t("guided.detail.licensedNote")}
+                ✔ {t("common.badge.licensed")} · {t(`guided.detail.licenseKind.${tour.agency.licenseKind as "ORGANIZER" | "INTERMEDIARY" | "GUIDE"}`)} ·{" "}
+                {tour.agency.licenseNo} · {t("guided.detail.licensedNote")}
               </div>
               {tour.agency.description && <p className="text-sm text-muted">{tour.agency.description}</p>}
             </div>
+          </div>
+
+          <div className="card space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">{t("guided.reviews.title")}</h2>
+              <Stars avg={tour.rating} count={tour.reviewCount} />
+            </div>
+            {tour.reviews.length === 0 && <p className="text-sm text-muted">{t("guided.reviews.empty")}</p>}
+            <ul className="space-y-3">
+              {tour.reviews.map((r) => (
+                <li key={r.id} className="space-y-1 border-t border-line pt-3 first:border-0 first:pt-0">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-semibold">{r.authorName}</span>
+                    {r.country && <span className="text-muted">· {r.country}</span>}
+                    <span className="text-amber-500">{"★".repeat(r.rating)}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs ${r.source === "AGENCY" ? "bg-stone-100 text-stone-700" : "bg-green-50 text-green-800"}`}>
+                      {r.source === "AGENCY" ? t("guided.reviews.agency") : `✔ ${t("guided.reviews.app")}`}
+                    </span>
+                  </div>
+                  <p className="text-sm">{r.text}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted">{t("guided.reviews.note")}</p>
           </div>
         </div>
 
@@ -159,7 +200,17 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               )}
             </div>
           )}
-          <p className="text-xs text-muted">🛡️ {t("guided.detail.guarantee")}</p>
+          <div className="card space-y-2 border-green-200 bg-green-50/50">
+            <h2 className="font-semibold">{t("guided.guarantee.title")}</h2>
+            <ul className="space-y-1.5 text-sm">
+              <li>✅ {t("guided.guarantee.free")}</li>
+              <li>🌧️ {t("guided.guarantee.badDay")}</li>
+              <li>↩️ {t("guided.guarantee.refund")}</li>
+              <li>🔒 {t("guided.guarantee.escrow")}</li>
+              <li>💶 {t("guided.guarantee.price")}</li>
+              <li>⭐ {t("guided.guarantee.reviews")}</li>
+            </ul>
+          </div>
         </aside>
       </div>
     </div>

@@ -1,10 +1,11 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { LEVELS, POINTS, levelProgress } from "@/lib/rules";
+import { AGENCY_DISCOUNTS_SIGNED, LEVELS, POINTS, levelProgress } from "@/lib/rules";
 import { getT } from "@/i18n/server";
 import { formatDate } from "@/i18n/format";
 import type { TKey } from "@/i18n/dictionaries";
 import { RedeemButton } from "./redeem-button";
+import { ExchangeCard, OurRewards, hostedGuests } from "../rewards";
 
 const EARN: { key: "meetup" | "highRating" | "spot" | "spotSaves" | "questionnaire" | "tourReferral" | "fastReply" | "leaderboard"; pts: string }[] = [
   { key: "meetup", pts: `${POINTS.meetup}` },
@@ -20,7 +21,7 @@ const EARN: { key: "meetup" | "highRating" | "spot" | "spotSaves" | "questionnai
 export default async function PointsPage() {
   const user = await requireUser("INSIDER");
   const { t, lang } = await getT();
-  const [ledger, vouchers, redemptions] = await Promise.all([
+  const [ledger, vouchers, redemptions, hosted] = await Promise.all([
     db.pointsEntry.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.voucher.findMany({
       where: { active: true, agency: { status: "APPROVED" } },
@@ -28,6 +29,7 @@ export default async function PointsPage() {
       orderBy: { pointsCost: "asc" },
     }),
     db.redemption.findMany({ where: { userId: user.id }, include: { voucher: { include: { agency: { select: { name: true } } } } }, orderBy: { createdAt: "desc" } }),
+    hostedGuests(user.id),
   ]);
   const lp = levelProgress(user.lifetimePoints);
 
@@ -47,8 +49,16 @@ export default async function PointsPage() {
         </div>
       </div>
 
+      {/* Order per concept: exchange first, then our own rewards, then levels; agency offers last. */}
+      <ExchangeCard hosted={hosted} t={t} />
+      <OurRewards levelId={lp.level.id} held={hosted} t={t} />
+
       <section className="card overflow-x-auto">
-        <h2 className="h2 mb-3">{t("insider.points.levelsTitle")}</h2>
+        <h2 className="h2 mb-1">{t("insider.points.levelsTitle")}</h2>
+        <p className="mb-3 text-sm">
+          {lp.next ? t("insider.dash.toNext", { n: lp.meetupsToNext, level: t(`insider.levels.${lp.next.id}`) }) : t("insider.dash.maxLevel")}{" "}
+          <span className="text-xs text-muted">{t("insider.dash.neverDrop")}</span>
+        </p>
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-muted">
             <tr>
@@ -88,11 +98,15 @@ export default async function PointsPage() {
           ))}
         </ul>
         <p className="text-xs text-muted">{t("insider.points.antiAbuse")}</p>
+        <p className="text-xs text-muted">{t("insider.points.contentRule")}</p>
       </section>
 
       <section className="space-y-3">
         <div>
-          <h2 className="h2">{t("insider.points.vouchersTitle")}</h2>
+          <h2 className="h2">
+            {t("insider.points.vouchersTitle")}{" "}
+            {!AGENCY_DISCOUNTS_SIGNED && <span className="chip ml-1 align-middle text-xs">{t("insider.points.negotiating")}</span>}
+          </h2>
           <p className="text-sm text-muted">{t("insider.points.vouchersHint")}</p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">

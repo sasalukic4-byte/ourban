@@ -50,3 +50,9 @@ test("payout: short tours 24h after start, long tours 50/50", () => {
     [51, 50],
   );
 });
+
+test("responsiveness = average of speed and share of confirmed bookings", () => {
+  const base = { match: 60, rating: 4.5, reviewCount: 40, quality: 80, avgResponseMin: 30, price: 20, categoryAvgPrice: 20 };
+  assert.ok(recommendedScore({ ...base, confirmedShare: 1 }) > recommendedScore({ ...base, confirmedShare: 0.2 }));
+  assert.equal(recommendedScore({ ...base }), recommendedScore({ ...base, confirmedShare: null }));
+});
