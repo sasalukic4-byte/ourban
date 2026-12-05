@@ -13,7 +13,7 @@ export async function CityPicker({ current }: { current: string }) {
           <option key={c} value={c}>{c}</option>
         ))}
       </select>
-      <button className="btn-ghost py-1.5!">{t("common.changeCity")}</button>
+      <button className="btn-secondary h-11!">{t("common.changeCity")}</button>
     </form>
   );
 }

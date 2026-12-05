@@ -34,18 +34,20 @@ export default async function EditTourPage({ params }: PageProps<"/pro/tours/[id
   const q = listingQuality({ ...tour, slotCount: tour.slots.length });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <Link href="/pro" className="text-sm text-muted underline">{t("common.back")}</Link>
+    <div className="mx-auto max-w-2xl space-y-10">
+      <header className="appear space-y-3">
+      <Link href="/pro" className="inline-flex min-h-11 items-center text-sm text-muted underline">{t("common.back")}</Link>
       <h1 className="h1">{t("pro.form.titleEdit")}</h1>
-      <div className="card space-y-1">
+      <div className="max-w-xl space-y-2 pt-2">
         <div className="text-sm font-semibold">{t("pro.stats.quality")}: {qualityText(t, q)}</div>
         <div className="h-2 overflow-hidden rounded-full bg-line">
           <div className="h-full bg-brand" style={{ width: `${q.pct}%` }} />
         </div>
       </div>
+      </header>
       <TourForm initial={tour} />
 
-      <div className="card space-y-3">
+      <section className="appear max-w-xl space-y-4 border-t border-line pt-8">
         <h2 className="h2">{t("pro.slots.title")}</h2>
         {tour.slots.length === 0 && <p className="text-sm text-muted">{t("pro.slots.none")}</p>}
         <ul className="divide-y divide-line text-sm">
@@ -70,7 +72,7 @@ export default async function EditTourPage({ params }: PageProps<"/pro/tours/[id
           })}
         </ul>
         <SlotForm tourId={tour.id} defaultCapacity={tour.maxGroup} />
-      </div>
+      </section>
     </div>
   );
 }

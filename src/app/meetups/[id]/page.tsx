@@ -16,6 +16,7 @@ import { answerEndCheck, cancelMeetup, checkIn, confirmMeetup, declineMeetup, ex
 import { blockUser, triggerSos } from "@/app/actions/safety";
 import { ReportForm } from "../_components/report-form";
 import { ChatForm, ProposeForm, ReviewForm } from "./forms";
+import { Avatar } from "@/components/avatar";
 import type { TKey } from "@/i18n/dictionaries";
 import { FormMessage, FormOk } from "@/components/form-message";
 
@@ -102,21 +103,23 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid gap-10 lg:grid-cols-5">
       {live && <AutoRefresh />}
-      <div className="space-y-5 lg:col-span-3">
+      <div className="space-y-8 lg:col-span-3">
         <Link href="/meetups" className="text-sm text-muted underline">{t("common.back")}</Link>
 
         {/* Header */}
-        <div className="card flex items-start gap-4">
-          <span className="text-5xl">{other.avatar}</span>
-          <div className="min-w-0 flex-1 space-y-1">
+        <header className="appear flex items-start gap-5">
+          <Avatar src={other.avatar} name={other.name} size={96} />
+          <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              {isExplorer ? (
-                <Link href={`/insiders/${other.id}`} className="text-xl font-semibold hover:underline">{other.name}</Link>
-              ) : (
-                <span className="text-xl font-semibold">{other.name}</span>
-              )}
+              <h1 className="h1">
+                {isExplorer ? (
+                  <Link href={`/insiders/${other.id}`} className="hover:underline">{other.name}</Link>
+                ) : (
+                  other.name
+                )}
+              </h1>
               <MeetupStatusBadge status={m.status} />
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -138,18 +141,18 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
             </div>
           </div>
           {m.matchScore > 0 && <MatchBadge score={m.matchScore} />}
-        </div>
+        </header>
         {!isExplorer && (
-          <div className={`rounded-lg px-4 py-3 text-base font-bold ${m.groupSize > 1 ? "bg-brand-tint text-on-brand-tint" : "border border-line bg-raised text-ink"}`}>
+          <p className={`h3 ${m.groupSize > 1 ? "inline-block rounded-pill bg-brand-tint px-4 py-2 text-on-brand-tint" : "text-ink"}`}>
             {t("meetups.inbox.group", { n: m.groupSize })}
-          </div>
+          </p>
         )}
 
         {/* Steps */}
         {stepIdx >= 0 && (
           <ol className="flex gap-1 text-xs">
             {steps.map((s, i) => (
-              <li key={s} className={`flex-1 rounded-pill px-2 py-1.5 text-center font-semibold ${i <= stepIdx ? "bg-brand text-on-brand" : "border border-line bg-raised text-muted"}`}>
+              <li key={s} className={`flex-1 rounded-pill px-2 py-1.5 text-center font-semibold ${i <= stepIdx ? "bg-brand text-on-brand" : "bg-raised text-muted"}`}>
                 {i + 1}. {t(`meetups.steps.${s}`)}
               </li>
             ))}
@@ -163,10 +166,10 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
 
         {/* PENDING */}
         {m.status === "PENDING" && !isExplorer && (
-          <div className="card space-y-4">
+<section className="appear space-y-4 border-t border-line pt-8">
             <div>
               <h2 className="h2">{t("meetups.intro")}</h2>
-              <p className="mt-1 rounded-md bg-surface p-3 text-sm">“{m.message}”</p>
+              <p className="mt-3 border-l-2 border-brand pl-4 text-base">“{m.message}”</p>
               <p className="mt-2 text-xs text-muted">{t("meetups.respondIn")}</p>
               <p className="mt-1 text-xs text-muted">{t("meetups.inbox.askFirst")}</p>
             </div>
@@ -182,13 +185,13 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               <input type="hidden" name="meetupId" value={m.id} />
               <button className="min-h-11 cursor-pointer text-sm text-muted underline hover:text-ink">{t("meetups.propose.decline")}</button>
             </form>
-          </div>
+          </section>
         )}
         {m.status === "PENDING" && isExplorer && <Notice>{t("meetups.proposal.waitingInsider")}</Notice>}
 
         {/* PROPOSED */}
         {m.status === "PROPOSED" && m.startsAt && m.endsAt && (
-          <div className="card space-y-3">
+<section className="appear space-y-4 border-t border-line pt-8">
             <h2 className="h2">{t("meetups.proposal.title")}</h2>
             <p>
               <b className="tabular">{formatDateTime(m.startsAt, lang)}</b> – <span className="tabular">{formatTime(m.endsAt, lang)}</span>
@@ -227,12 +230,12 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
                 </details>
               </>
             )}
-          </div>
+          </section>
         )}
 
         {/* CONFIRMED: the deal + Safe Meet */}
         {confirmed && m.startsAt && m.endsAt && (
-          <div className="card space-y-3">
+<section className="appear space-y-4 border-t border-line pt-8">
             <h2 className="h2 flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-pill bg-success text-white">
                 <StatusIcon name="check" size={16} />
@@ -246,11 +249,11 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
             <p className="text-sm">
               {showPhone ? (other.phone ? <b>{t("meetups.deal.phone", { phone: other.phone })}</b> : t("meetups.deal.noPhone")) : <span className="text-muted">{t("meetups.deal.phoneHidden")}</span>}
             </p>
-          </div>
+          </section>
         )}
 
         {confirmed && m.startsAt && m.endsAt && (checkInWindow || sosVisible || canNoShow || endCheck !== "none") && (
-          <div className="card space-y-3">
+<section className="appear space-y-4 border-t border-line pt-8">
             <div className="flex items-center justify-between">
               <h2 className="h2">{t("meetups.safe.title")}</h2>
               {sosVisible && (
@@ -336,15 +339,15 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               </>
             )}
             {endCheck === "ok" && !helpIncident && <FormOk>{t("meetups.safe.okDone")}</FormOk>}
-          </div>
+          </section>
         )}
 
         {showUpsell && m.place && (
-          <div className="card space-y-2 bg-brand-tint">
+<section className="appear space-y-4 border-t border-line pt-8">
             <h2 className="h2">{t("meetups.upsell.title")}</h2>
-            <p className="text-sm">{t("meetups.upsell.text", { place: m.place.name })}</p>
+            <p className="text-sm text-muted">{t("meetups.upsell.text", { place: m.place.name })}</p>
             <Link href="/pass" className="btn-secondary">{t("meetups.upsell.cta")}</Link>
-          </div>
+          </section>
         )}
 
         {/* End states */}
@@ -371,18 +374,18 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
 
         {/* Reviews */}
         {canReview && (
-          <div className="card space-y-3">
+<section className="appear space-y-4 border-t border-line pt-8">
             <h2 className="h2">{t("meetups.review.title")}</h2>
             {otherReview && <p className="text-sm font-semibold text-brand">{t("meetups.review.otherWaiting")}</p>}
             <ReviewForm meetupId={m.id} />
-          </div>
+          </section>
         )}
         {myReview && !published && <Notice tone="ok">{t("meetups.review.waiting")}</Notice>}
         {published && m.reviews.length > 0 && (
-          <div className="card space-y-3">
+<section className="appear space-y-4 border-t border-line pt-8">
             <h2 className="h2">{t("meetups.review.published")}</h2>
             {[otherReview, myReview].filter((r): r is NonNullable<typeof r> => !!r).map((r) => (
-              <div key={r.id} className="space-y-1 border-t border-line pt-3 text-sm first:border-0 first:pt-0">
+              <div key={r.id} className="space-y-1 border-t border-line pt-4 text-sm first:border-0 first:pt-0">
                 <div className="flex items-center justify-between">
                   <b>{r.authorId === user.id ? t("meetups.review.yours") : t("meetups.review.from", { name: other.name })}</b>
                   <span className="tabular">★ {avgReview(r).toFixed(1)}</span>
@@ -397,7 +400,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
                 {r.comment && <p className="text-muted">{r.comment}</p>}
               </div>
             ))}
-          </div>
+          </section>
         )}
 
         {canCancel && (
@@ -421,10 +424,10 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
 
       {/* Chat */}
       <aside className="lg:col-span-2">
-        <div className="card sticky top-20 flex max-h-[80vh] flex-col gap-3">
+        <div className="appear sticky top-20 flex max-h-[80vh] flex-col gap-4 border-t border-line pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
           <h2 className="h2">{t("meetups.chat.title")}</h2>
           {chatFilterActive(m.status) && chatOpen && (
-            <p className="flex items-start gap-2 rounded-sm bg-surface p-2 text-xs text-ink">
+            <p className="flex items-start gap-2 text-xs text-ink">
               <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-info text-white">
                 <StatusIcon name="info" size={12} />
               </span>
@@ -437,7 +440,7 @@ export default async function MeetupPage({ params, searchParams }: PageProps<"/m
               const mine = msg.senderId === user.id;
               return (
                 <div key={msg.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
-                  <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${mine ? "bg-brand text-on-brand" : "bg-surface text-ink"}`}>{msg.body}</div>
+                  <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${mine ? "bg-brand text-on-brand" : "bg-raised text-ink"}`}>{msg.body}</div>
                   <div className="flex items-center gap-2 px-1 text-xs text-muted">
                     <span>
                       {mine ? t("meetups.chat.you") : other.name} · {formatTime(msg.createdAt, lang)}

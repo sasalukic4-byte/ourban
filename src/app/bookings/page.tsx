@@ -15,16 +15,18 @@ export default async function BookingsPage() {
   });
 
   return (
-    <div className="space-y-6">
-      <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
-      <h1 className="h1">{t("guided.bookings.title")}</h1>
-      {bookings.length === 0 && <p className="card text-muted">{t("guided.bookings.empty")}</p>}
-      <div className="space-y-3">
+    <div className="space-y-12">
+      <header className="appear space-y-2">
+        <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
+        <h1 className="h1">{t("guided.bookings.title")}</h1>
+      </header>
+      {bookings.length === 0 && <p className="appear text-muted">{t("guided.bookings.empty")}</p>}
+      <div className="appear space-y-3">
         {bookings.map((b) => (
-          <Link key={b.id} href={`/bookings/${b.id}`} className="card flex items-center gap-4 transition hover:border-brand">
+          <Link key={b.id} href={`/bookings/${b.id}`} className="card flex items-center gap-4 hover:bg-brand-tint">
             <span className="text-3xl">{b.tour.photos.split(",")[0] || b.tour.agency.logo}</span>
             <div className="min-w-0 flex-1">
-              <div className="font-semibold">{b.tour.title}</div>
+              <h3 className="h3">{b.tour.title}</h3>
               <div className="text-sm text-muted">
                 {formatDateTime(b.slot.startsAt, lang)} · {t("guided.bookings.group", { n: b.groupSize })} · {b.code}
               </div>

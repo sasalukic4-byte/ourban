@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useT } from "@/i18n/client";
+import { Avatar } from "@/components/avatar";
 import { CLUB_STYLE, type TravelProfile } from "@/lib/matching";
 
 /** Resolves a token such as "var(--brand-purple)" to its current value (canvas cannot read CSS variables). */
@@ -120,7 +121,7 @@ export function WrappedCards({
         <h2 className="text-3xl font-bold">{t("wrapped.twinTitle", { city })}</h2>
         {twin ? (
           <>
-            <div className="text-7xl">{twin.avatar}</div>
+            <Avatar src={twin.avatar} name={twin.name} size={112} className="mx-auto" />
             <p className="font-display text-4xl font-bold">
               {twin.name}, <span className="tabular">{twin.score}%</span>
             </p>
@@ -170,7 +171,7 @@ export function WrappedCards({
 
   const last = i === cards.length - 1;
   return (
-    <div className="mx-auto max-w-md">
+    <div className="appear mx-auto max-w-md">
       <div className="flex min-h-[560px] flex-col rounded-lg bg-brand p-6 text-on-brand shadow-raised transition-colors">
         <div className="mb-6 flex gap-1">
           {cards.map((_, k) => (

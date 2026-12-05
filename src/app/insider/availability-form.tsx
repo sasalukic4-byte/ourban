@@ -12,7 +12,7 @@ export function AvailabilityForm({ value }: { value: Availability }) {
   const { t } = useT();
   const [state, action, pending] = useActionState(saveAvailability, undefined);
   return (
-    <form action={action} className="card space-y-3">
+    <form action={action} className="max-w-xl space-y-5">
       <div>
         <h2 className="h2">{t("insider.avail.title")}</h2>
         <p className="text-xs text-muted">{t("insider.avail.hint")}</p>

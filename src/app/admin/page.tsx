@@ -7,6 +7,7 @@ import { getT, type T } from "@/i18n/server";
 import { formatDate, formatDateTime } from "@/i18n/format";
 import type { Lang } from "@/i18n/names";
 import type { TKey } from "@/i18n/dictionaries";
+import { Avatar } from "@/components/avatar";
 import { CategoryChip, Notice, StatusIcon } from "@/components/ui";
 import {
   decideAgency,
@@ -27,11 +28,11 @@ function escalateBefore() {
 
 function Section({ title, count, children, t }: { title: string; count: number; children: React.ReactNode; t: T }) {
   return (
-    <section className="space-y-3">
+    <section className="appear space-y-3">
       <h2 className="h2">
         {title} <span className="text-base font-normal text-muted">({count})</span>
       </h2>
-      {count === 0 ? <p className="card text-sm text-muted">{t("admin.empty")}</p> : children}
+      {count === 0 ? <p className="text-sm text-muted">{t("admin.empty")}</p> : <div className="divide-y divide-line border-y border-line">{children}</div>}
     </section>
   );
 }
@@ -118,13 +119,13 @@ export default async function AdminPage() {
   for (const r of reports) openByTarget.set(r.targetId, (openByTarget.get(r.targetId) ?? 0) + 1);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-12">
+      <header className="appear flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="h1">{t("admin.title")}</h1>
         </div>
         <Link href="/admin/metrics" className="btn-primary">{t("admin.metricsLink")}</Link>
-      </div>
+      </header>
 
       <Notice tone="danger">
         <section className="space-y-2">
@@ -139,7 +140,7 @@ export default async function AdminPage() {
 
       <Section title={`${t("admin.sections.incidents")}`} count={incidents.length + missed.length} t={t}>
         {incidents.map((i) => (
-          <div key={i.id} className="card flex flex-wrap items-center justify-between gap-3">
+          <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
             <div>
               <div className="flex items-center gap-2 font-semibold">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-error text-white">
@@ -148,7 +149,7 @@ export default async function AdminPage() {
                 {t(`admin.incidentKinds.${i.kind}` as TKey)}
               </div>
               <div className="text-sm text-muted">
-                {i.user.avatar} {i.user.name}
+                <span className="inline-flex items-center gap-1.5 align-middle"><Avatar src={i.user.avatar} name={i.user.name} size={24} />{i.user.name}</span>
                 {i.meetup && ` · ${t("admin.meetupBetween", { explorer: i.meetup.explorer.name, insider: i.meetup.insider.name })}`} · {formatDateTime(i.createdAt, lang)}
               </div>
             </div>
@@ -156,7 +157,7 @@ export default async function AdminPage() {
           </div>
         ))}
         {missed.map((m) => (
-          <div key={m.id} className="card flex flex-wrap items-center justify-between gap-3">
+          <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
             <div>
               <div className="flex items-center gap-2 font-semibold">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-pill bg-warning text-white">
@@ -175,9 +176,10 @@ export default async function AdminPage() {
 
       <Section title={`${t("admin.sections.reports")}`} count={reports.length} t={t}>
         {reports.map((r) => (
-          <div key={r.id} className="card space-y-2">
+          <div key={r.id} className="space-y-2 py-5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{t("admin.report", { reporter: r.reporter.name, target: `${r.target.avatar} ${r.target.name}` })}</span>
+              <Avatar src={r.target.avatar} name={r.target.name} size={32} />
+              <span className="font-semibold">{t("admin.report", { reporter: r.reporter.name, target: r.target.name })}</span>
               {isSuspended(r.target) && <span className="inline-flex items-center gap-1 rounded-pill bg-error px-2.5 py-1 text-xs leading-4 font-semibold text-white"><StatusIcon name="x" size={13} />{t("admin.suspended")}</span>}
             </div>
             <div className="text-sm">{t("admin.reportReason", { reason: r.reason })}</div>
@@ -204,7 +206,7 @@ export default async function AdminPage() {
 
       <Section title={`${t("admin.sections.reviews")}`} count={reviews.length} t={t}>
         {reviews.map((r) => (
-          <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3">
+          <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
             <div className="space-y-1">
               <div className="font-semibold">{t("admin.review", { author: r.author.name, target: r.target.name })}</div>
               <div className="text-sm">
@@ -219,7 +221,7 @@ export default async function AdminPage() {
 
       <Section title={`${t("admin.sections.licenses")}`} count={agencies.length} t={t}>
         {agencies.map((a) => (
-          <div key={a.id} className="card space-y-2">
+          <div key={a.id} className="space-y-2 py-5">
             <div className="font-semibold">
               {a.logo} {a.name} · {a.city}
             </div>
@@ -239,7 +241,7 @@ export default async function AdminPage() {
 
       <Section title={`${t("admin.sections.spots")}`} count={spots.length} t={t}>
         {spots.map((s) => (
-          <div key={s.id} className="card space-y-2">
+          <div key={s.id} className="space-y-2 py-5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-2xl">{s.photo}</span>
               <span className="font-semibold">{s.title}</span>
@@ -260,7 +262,7 @@ export default async function AdminPage() {
                   .join(", ")}
               </p>
             )}
-            <details className="rounded-md border border-line p-2 text-sm">
+            <details className="text-sm">
               <summary className="cursor-pointer font-semibold">{t("admin.edit")}</summary>
               <form action={editSpot} className="mt-2 space-y-2">
                 <input type="hidden" name="id" value={s.id} />
@@ -285,7 +287,7 @@ export default async function AdminPage() {
             /* broken JSON: show nothing */
           }
           return (
-            <div key={q.id} className="card space-y-2">
+            <div key={q.id} className="space-y-2 py-5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">
                   {def?.title[lang] ?? q.questionnaireId}
@@ -311,7 +313,7 @@ export default async function AdminPage() {
 
       <Section title={`${t("admin.sections.tickets")}`} count={tickets.length} t={t}>
         {tickets.map((tk) => (
-          <div key={tk.id} className="card flex flex-wrap items-center justify-between gap-3">
+          <div key={tk.id} className="flex flex-wrap items-center justify-between gap-3 py-5">
             <div>
               <div className="text-xs text-muted">
                 {t("admin.ticket", { name: tk.user.name, topic: tk.topic })} · {formatDateTime(tk.createdAt, lang)}

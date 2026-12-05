@@ -22,7 +22,7 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
   const lng = b.lngMin + (pt.x / 100) * (b.lngMax - b.lngMin);
 
   return (
-    <form id="add" action={action} className="card space-y-3">
+    <form id="add" action={action} className="space-y-4">
       <div>
         <h2 className="h2">{t("spots.add.title")}</h2>
         <p className="text-xs text-muted">{t("spots.add.hint")}</p>
@@ -62,7 +62,7 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
         <input type="hidden" name="photo" value={photo} />
         <div className="flex flex-wrap gap-1">
           {ICONS.map((i) => (
-            <button type="button" key={i} onClick={() => setPhoto(i)} aria-pressed={photo === i} className={`flex h-11 w-11 items-center justify-center rounded-sm border text-lg ${photo === i ? "border-brand bg-brand-tint" : "border-line bg-raised"}`}>
+            <button type="button" key={i} onClick={() => setPhoto(i)} aria-pressed={photo === i} className={`flex h-11 w-11 items-center justify-center rounded-sm text-lg transition-colors ${photo === i ? "bg-brand text-on-brand" : "bg-raised hover:bg-brand-tint"}`}>
               {i}
             </button>
           ))}
@@ -78,7 +78,7 @@ export function SpotForm({ city, areas }: { city: string; areas: string[] }) {
             const r = e.currentTarget.getBoundingClientRect();
             setPt({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
           }}
-          className="relative h-44 w-full cursor-crosshair overflow-hidden rounded-lg border border-line"
+          className="relative h-44 w-full cursor-crosshair overflow-hidden rounded-lg"
         >
           <CityBackdrop city={city} showLandmarks={false} />
           <span className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-2xl" style={{ left: `${pt.x}%`, top: `${pt.y}%` }}>

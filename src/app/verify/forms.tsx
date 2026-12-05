@@ -12,7 +12,7 @@ export function PhoneForm({ defaultPhone }: { defaultPhone: string }) {
   const [sent, setSent] = useState(false);
   const { t } = useT();
   return (
-    <form action={action} className="card space-y-3">
+    <form action={action} className="appear max-w-xl space-y-4 border-t border-line pt-8">
       <h2 className="h2">{t("verify.phoneTitle")}</h2>
       <div>
         <label className="label" htmlFor="phone">{t("verify.phoneLabel")}</label>
@@ -59,7 +59,7 @@ export function IdentityForm({ next }: { next: string }) {
   const [path, setPath] = useState<PathId>("A");
   const { t, lang } = useT();
   return (
-    <form action={action} className="card space-y-4">
+    <form action={action} className="appear max-w-xl space-y-5 border-t border-line pt-8">
       <input type="hidden" name="next" value={next} />
       <div>
         <h2 className="h2">{t("verify.identityTitle")}</h2>
@@ -73,7 +73,7 @@ export function IdentityForm({ next }: { next: string }) {
       <fieldset className="space-y-2">
         <legend className="h2">{t("verify.pathsTitle")}</legend>
         {PATHS.map((p) => (
-          <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm ${path === p.id ? "border-brand bg-brand-tint" : "border-line bg-raised"}`}>
+          <label key={p.id} className={`flex cursor-pointer items-start gap-3 rounded-lg p-4 text-sm transition-colors ${path === p.id ? "bg-brand-tint" : "bg-raised hover:bg-brand-tint"}`}>
             <input type="radio" name="path" value={p.id} checked={path === p.id} onChange={() => setPath(p.id)} className="mt-1" />
             <span className="space-y-0.5">
               <span className="flex flex-wrap items-center gap-2 font-semibold">
@@ -87,7 +87,7 @@ export function IdentityForm({ next }: { next: string }) {
       </fieldset>
 
       {path !== "B" ? (
-        <div className="space-y-3 rounded-md border border-dashed border-line p-3">
+        <div className="space-y-3">
           <div>
             <label className="label" htmlFor="docCountry">{t("verify.docCountry")}</label>
             <select id="docCountry" name="docCountry" required defaultValue="" className="input w-auto">

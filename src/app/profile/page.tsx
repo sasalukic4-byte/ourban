@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getT } from "@/i18n/server";
 import { FoundingBadge, Languages, VerifiedBadge } from "@/components/ui";
 import { ProfileForm } from "./profile-form";
+import { Avatar } from "@/components/avatar";
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -10,11 +11,11 @@ export default async function ProfilePage() {
   const canMeet = user.role === "EXPLORER" || user.role === "INSIDER";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="card flex flex-wrap items-center gap-4">
-        <span className="text-5xl">{user.avatar}</span>
-        <div className="flex-1 space-y-1">
-          <h1 className="h2">{user.name}</h1>
+    <div className="mx-auto max-w-2xl space-y-12">
+      <header className="appear flex flex-wrap items-center gap-6">
+        <Avatar src={user.avatar} name={user.name} size={104} />
+        <div className="flex-1 space-y-2">
+          <h1 className="h1">{user.name}</h1>
           <div className="text-sm text-muted">
             {t(`common.roles.${user.role as "EXPLORER"}`)} · {user.city}
             {user.neighborhood ? `, ${user.neighborhood}` : ""} · {user.email}
@@ -27,12 +28,13 @@ export default async function ProfilePage() {
         </div>
         {user.role === "INSIDER" && (
           <div className="text-right">
-            <div className="text-xs text-muted">{t("common.nav.points")}</div>
-            <div className="text-2xl font-bold text-brand">{user.points}</div>
+            <p className="font-display text-3xl font-bold tabular text-brand">{user.points}</p>
+            <p className="text-sm text-muted">{t("common.nav.points")}</p>
           </div>
         )}
-      </div>
+      </header>
 
+      <div className="appear">
       <ProfileForm
         role={user.role}
         values={{
@@ -49,23 +51,24 @@ export default async function ProfilePage() {
           linkedProfile: user.linkedProfile,
         }}
       />
+      </div>
 
-      <div className="card space-y-2">
-        <h2 className="font-semibold">{t("profile.links")}</h2>
+      <section className="appear space-y-4 border-t border-line pt-8">
+        <h2 className="h2">{t("profile.links")}</h2>
         <div className="flex flex-wrap gap-2">
           {canMeet && <Link href="/quiz" className="btn-ghost">{t("profile.retake")}</Link>}
           {canMeet && user.profile && <Link href="/wrapped" className="btn-ghost">{t("profile.wrapped")}</Link>}
           <Link href="/verify" className="btn-ghost">{t("profile.verification")}</Link>
         </div>
-      </div>
+      </section>
 
-      <div className="card space-y-1 text-xs text-muted">
-        <p className="font-semibold text-ink">{t("profile.dataTitle")}</p>
+      <section className="appear space-y-2 border-t border-line pt-8 text-sm text-muted">
+        <h2 className="h3 text-ink">{t("profile.dataTitle")}</h2>
         <p>{t("profile.dataPublic")}</p>
         <p>{t("profile.dataPrivate")}</p>
         <p>{t("profile.dataPartners")}</p>
         <p>{t("profile.dataNot")}</p>
-      </div>
+      </section>
     </div>
   );
 }

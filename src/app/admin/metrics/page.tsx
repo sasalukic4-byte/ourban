@@ -81,31 +81,33 @@ export default async function MetricsPage() {
   ];
 
   return (
-    <div className="space-y-8">
-      <Link href="/admin" className="text-sm text-muted underline">{t("admin.queuesLink")}</Link>
-      <h1 className="h1">{t("admin.metrics.title")}</h1>
+    <div className="space-y-12">
+      <header className="appear space-y-2">
+        <Link href="/admin" className="inline-flex min-h-11 items-center text-sm text-muted underline">{t("admin.queuesLink")}</Link>
+        <h1 className="h1">{t("admin.metrics.title")}</h1>
+      </header>
 
-      <div className="card space-y-3 border-brand bg-brand-tint">
-        <div className="text-sm font-semibold text-on-brand-tint">{t("admin.metrics.main")}</div>
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="tabular font-display text-6xl font-bold text-on-brand-tint">{main !== null ? `${main}%` : "—"}</div>
+      <section className="appear space-y-3">
+        <p className="text-sm font-semibold text-muted">{t("admin.metrics.main")}</p>
+        <div className="flex flex-wrap items-end gap-6">
+          <p className="tabular font-display text-7xl font-bold text-brand">{main !== null ? `${main}%` : "—"}</p>
           <div className="pb-2">
-            <div className="font-semibold">{t("admin.metrics.mainLabel")}</div>
-            <div className="text-sm text-muted">{t("admin.metrics.formula", { ok: success, total: matches })}</div>
+            <p className="font-semibold">{t("admin.metrics.mainLabel")}</p>
+            <p className="text-sm text-muted">{t("admin.metrics.formula", { ok: success, total: matches })}</p>
           </div>
         </div>
-        <p className="text-xs text-muted">{t("admin.metrics.formulaHint")}</p>
-      </div>
+        <p className="max-w-2xl text-xs text-muted">{t("admin.metrics.formulaHint")}</p>
+      </section>
 
-      <section className="space-y-3">
+      <section className="appear space-y-6 border-t border-line pt-8">
         <h2 className="h2">{t("admin.metrics.helpers")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {helpers.map((h) => (
-            <div key={h.label} className="card space-y-1">
-              <div className="text-sm text-muted">{h.label}</div>
-              <div className="tabular text-3xl font-bold">{h.value !== null ? `${h.value}${h.unit}` : t("admin.metrics.noData")}</div>
-              <div className="text-xs text-muted">{h.detail}</div>
-              <div className="text-xs font-semibold text-ink">{t("admin.metrics.target", { v: h.target })}</div>
+            <div key={h.label} className="space-y-1">
+              <p className="tabular font-display text-3xl font-bold">{h.value !== null ? `${h.value}${h.unit}` : t("admin.metrics.noData")}</p>
+              <p className="text-sm text-muted">{h.label}</p>
+              <p className="text-xs text-muted">{h.detail}</p>
+              <p className="text-xs font-semibold text-ink">{t("admin.metrics.target", { v: h.target })}</p>
             </div>
           ))}
         </div>

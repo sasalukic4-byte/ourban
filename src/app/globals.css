@@ -131,8 +131,9 @@ h3 {
 @utility btn-ok {
   @apply btn bg-success text-white hover:opacity-90;
 }
+/* Soft tile without a frame: only for things you tap (lists of people, tours, plans). Plain content sits on the page. */
 @utility card {
-  @apply rounded-lg border border-line bg-raised p-4 shadow-raised;
+  @apply rounded-lg bg-raised p-5 transition-colors;
 }
 @utility input {
   @apply min-h-11 w-full rounded-sm border border-line bg-raised px-3.5 py-2.5 text-sm text-ink outline-none focus:border-brand;
@@ -155,4 +156,60 @@ h3 {
 }
 @utility h3 {
   @apply font-display text-[17px] leading-6 font-semibold;
+}
+
+/* ---------------------------------------------------------------------------
+   Seamless navigation (React <ViewTransition> + View Transitions API).
+   Page content fades and rises slightly; the header stays put; avatars morph between list and profile.
+   --------------------------------------------------------------------------- */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page) {
+  animation: 140ms ease-in both ourban-fade-out;
+}
+::view-transition-new(.page) {
+  animation: 280ms cubic-bezier(0.2, 0.7, 0.2, 1) 60ms both ourban-rise-in;
+}
+::view-transition-group(.morph) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+@keyframes ourban-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ourban-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* Content blocks ease in on first paint. */
+@utility appear {
+  animation: ourban-rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  .appear {
+    animation: none;
+  }
 }

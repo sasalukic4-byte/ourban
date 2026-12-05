@@ -35,12 +35,12 @@ export function BookingForm({
   const q = bookingQuote(price, size, 0, withPass);
 
   if (slots.length === 0) {
-    return <p className="card text-sm text-muted">{t("guided.booking.noSlots")}</p>;
+    return <p className="border-t border-line pt-8 text-sm text-muted">{t("guided.booking.noSlots")}</p>;
   }
 
   return (
-    <form action={action} className="card space-y-3">
-      <h2 className="font-semibold">{t("guided.booking.title")}</h2>
+    <form action={action} className="space-y-4 border-t border-line pt-8">
+      <h2 className="h2">{t("guided.booking.title")}</h2>
       <input type="hidden" name="tourId" value={tourId} />
       {refId && <input type="hidden" name="ref" value={refId} />}
       <div>

@@ -6,6 +6,7 @@ import { getT } from "@/i18n/server";
 import { formatDate, formatDateTime } from "@/i18n/format";
 import { CategoryChip, Languages, MeetupStatusBadge, Notice, VerifiedBadge } from "@/components/ui";
 import { trustFields } from "@/lib/golocal";
+import { Avatar } from "@/components/avatar";
 import type { TKey } from "@/i18n/dictionaries";
 
 const ACTIVE = ["PENDING", "PROPOSED", "CONFIRMED"];
@@ -40,10 +41,11 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
     const other = isInsider ? m.explorer : m.insider;
     const s = isInsider ? explorerStats.get(m.explorerId) : null;
     return (
-      <Link key={m.id} href={`/meetups/${m.id}`} className="card flex flex-col gap-2 transition hover:border-brand">
+      <Link key={m.id} href={`/meetups/${m.id}`} className="card flex gap-4 hover:bg-brand-tint">
+        <Avatar src={other.avatar} name={other.name} size={52} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-2xl">{other.avatar}</span>
-          <b>{other.name}</b>
+          <h3 className="h3">{other.name}</h3>
           <MeetupStatusBadge status={m.status} />
           <VerifiedBadge level={other.verificationLevel} path={other.verificationPath} at={other.verifiedAt} />
           {isInsider && (
@@ -77,17 +79,20 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
             <p className="text-xs text-muted">{t("meetups.inbox.askFirst")}</p>
           </>
         )}
+        </div>
       </Link>
     );
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="h1">{isInsider ? t("meetups.insiderTitle") : t("meetups.title")}</h1>
+    <div className="space-y-12">
+      <header className="appear space-y-2">
+        <h1 className="h1">{isInsider ? t("meetups.insiderTitle") : t("meetups.title")}</h1>
+      </header>
       {sp.blocked === "1" && <Notice tone="ok">{t("meetups.block.done")}</Notice>}
       {visible.length === 0 && (
-        <div className="card space-y-3 text-muted">
-          <p>{t("meetups.empty")}</p>
+        <div className="appear space-y-4 py-6 text-muted">
+          <p className="display text-ink">{t("meetups.empty")}</p>
           {isInsider ? (
             <p>{t("meetups.emptyInsider")}</p>
           ) : (
@@ -99,13 +104,13 @@ export default async function MeetupsPage({ searchParams }: PageProps<"/meetups"
         </div>
       )}
       {active.length > 0 && (
-        <section className="space-y-3">
+        <section className="appear space-y-3">
           <h2 className="h2">{t("meetups.active")}</h2>
           {active.map(card)}
         </section>
       )}
       {past.length > 0 && (
-        <section className="space-y-3">
+        <section className="appear space-y-3">
           <h2 className="h2">{t("meetups.past")}</h2>
           {past.map(card)}
         </section>

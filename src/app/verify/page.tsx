@@ -19,13 +19,13 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
   const level = user.verificationLevel;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
+    <div className="mx-auto max-w-2xl space-y-12">
+      <header className="appear space-y-2">
         <h1 className="h1">{t("verify.title")}</h1>
         <p className="text-muted">{t("verify.subtitle")}</p>
-      </div>
+      </header>
 
-      <div className="card space-y-3">
+      <section className="appear space-y-3">
         <div className="flex items-center justify-between">
           <span className="font-semibold">{t("verify.current")}</span>
           <VerifiedBadge level={level} path={user.verificationPath} at={user.verifiedAt} />
@@ -47,14 +47,14 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
             </li>
           ))}
         </ol>
-      </div>
+      </section>
 
       {level < 1 && <PhoneForm defaultPhone={user.phone ?? ""} />}
 
       {level >= 1 && level < 2 && (user.role === "EXPLORER" || user.role === "INSIDER") && <IdentityForm next={next} />}
 
       {level >= 2 && user.role !== "PRO_GUIDE" && (
-        <div className="space-y-3">
+        <section className="appear space-y-3 border-t border-line pt-8">
           <Notice tone="ok">{t("verify.done")}</Notice>
           {user.verificationPath && user.verifiedAt && (
             <p className="text-xs text-muted">
@@ -72,15 +72,15 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
               <button className="btn-ghost">{t("verify.withdraw")}</button>
             </form>
           </div>
-        </div>
+        </section>
       )}
 
       {user.role === "PRO_GUIDE" && level >= 1 && (
-        <div className="card space-y-2">
+        <section className="appear space-y-3 border-t border-line pt-8">
           <h2 className="h2">{t("verify.proTitle")}</h2>
           <p className="text-sm text-muted">{t("verify.proText")}</p>
           <Link href="/pro" className="btn-primary">{t("verify.continue")} →</Link>
-        </div>
+        </section>
       )}
     </div>
   );

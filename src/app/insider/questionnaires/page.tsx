@@ -25,25 +25,25 @@ export default async function QuestionnairesPage() {
   const limitReached = used >= QUESTIONNAIRE_LIMIT;
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="space-y-12">
+      <header className="appear space-y-2">
         <h1 className="h1">{t("insider.q.title")}</h1>
         <p className="text-muted">{t("insider.q.subtitle")}</p>
-        <p className="mt-1 text-sm font-medium">{t("insider.q.limit", { used, max: QUESTIONNAIRE_LIMIT })}</p>
-      </div>
+        <p className="text-sm font-medium">{t("insider.q.limit", { used, max: QUESTIONNAIRE_LIMIT })}</p>
+      </header>
       {lockedUntil && <Notice tone="danger">{t("insider.q.locked", { date: formatDate(lockedUntil, lang) })}</Notice>}
       {!lockedUntil && limitReached && <Notice tone="warn">{t("insider.q.limitReached")}</Notice>}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="appear grid gap-4 md:grid-cols-3">
         {QUESTIONNAIRES.map((q) => {
           const mine = responses.find((r) => r.questionnaireId === q.id && r.city === user.city);
           const canFill = !mine && !limitReached && !lockedUntil;
           return (
-            <div key={q.id} className="card flex flex-col gap-2">
+            <div key={q.id} className="card flex flex-col gap-3">
               <div className="flex items-center justify-end">
                 <span className="chip">{t("insider.q.points", { n: q.points })}</span>
               </div>
-              <h2 className="font-semibold">{q.title[lang]}</h2>
+              <h2 className="h3">{q.title[lang]}</h2>
               <p className="flex-1 text-sm text-muted">{q.description[lang]}</p>
               {mine ? (
                 <div className="space-y-1">

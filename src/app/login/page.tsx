@@ -10,9 +10,9 @@ export default function LoginPage() {
   const [state, action, pending] = useActionState(login, undefined);
   const { t } = useT();
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="h1 mb-6">{t("auth.loginTitle")}</h1>
-      <form action={action} className="card space-y-4">
+    <div className="appear mx-auto max-w-sm space-y-8 pt-6">
+      <h1 className="h1">{t("auth.loginTitle")}</h1>
+      <form action={action} className="space-y-5">
         <div>
           <label className="label" htmlFor="email">{t("auth.email")}</label>
           <input id="email" name="email" type="email" required className="input" autoComplete="email" />

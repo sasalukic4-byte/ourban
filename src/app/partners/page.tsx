@@ -77,15 +77,14 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
   const catLabel = (d: string) => t(`common.cat.${d}` as TKey);
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="space-y-12">
+      <header className="appear space-y-3">
         <h1 className="h1">{t("partners.title")}</h1>
         <p className="text-muted">{t("partners.subtitle")}</p>
-        <div className="mt-2">
-          <Notice tone="warn">{t("partners.launchNote")}</Notice>
-        </div>
-      </div>
+        <Notice tone="warn">{t("partners.launchNote")}</Notice>
+      </header>
 
+      <section className="appear max-w-3xl">
       <Notice tone="info">
         <div className="space-y-2">
           <h2 className="h2">{t("partners.rulesTitle")}</h2>
@@ -97,7 +96,9 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
           </ul>
         </div>
       </Notice>
+      </section>
 
+      <section className="appear space-y-3 border-t border-line pt-8">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="label mb-0 mr-1">{t("partners.cityLabel")}:</span>
         {CITIES.map((c) => (
@@ -113,8 +114,10 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
 
       <p className="text-sm text-muted">{enough ? t("partners.sample", { n: explorers.length }) : t("partners.hidden", { n: MIN_GROUP_SIZE })}</p>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <section className="card space-y-2">
+      </section>
+
+      <div className="appear grid gap-x-10 gap-y-10 md:grid-cols-3">
+        <section className="space-y-3">
           <h2 className="h2">{t("partners.interests")}</h2>
           {!enough || interests.every((i) => i.avg === null)
             ? hidden
@@ -134,7 +137,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
                 ))}
         </section>
 
-        <section className="card space-y-2">
+        <section className="space-y-3">
           <h2 className="h2">{t("partners.countries")}</h2>
           {countries.length === 0
             ? hidden
@@ -146,7 +149,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
               ))}
         </section>
 
-        <section className="card space-y-2">
+        <section className="space-y-3">
           <h2 className="h2">{t("partners.months")}</h2>
           {months.length === 0
             ? hidden
@@ -159,7 +162,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
         </section>
       </div>
 
-      <section className="card space-y-3">
+      <section className="appear space-y-4 border-t border-line pt-8">
         <h2 className="h2">{t("partners.guidedTitle")}</h2>
         {guided.length === 0 ? (
           <p className="text-sm text-muted">{t("partners.noData")}</p>
@@ -195,7 +198,7 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
         <p className="text-xs text-muted">{t("partners.guidedHint")}</p>
       </section>
 
-      <section className="card space-y-2">
+      <section className="appear space-y-4 border-t border-line pt-8">
         <h2 className="h2">{t("partners.spotsTitle")}</h2>
         {spotsByCat.length === 0 ? (
           <p className="text-sm text-muted">{t("partners.noData")}</p>
@@ -211,11 +214,11 @@ export default async function PartnersPage({ searchParams }: PageProps<"/partner
         <p className="text-xs text-muted">{t("partners.spotsTotal", { n: spotsTotal })}</p>
       </section>
 
-      <section className="card space-y-4">
+      <section className="appear space-y-6 border-t border-line pt-8">
         <h2 className="h2">{t("partners.questionnairesTitle")}</h2>
         {questionnaires.length === 0 && <p className="text-sm text-muted">{t("partners.noData")}</p>}
         {questionnaires.map(({ q, n, stats }) => (
-          <div key={q.id} className="space-y-2 border-b border-line pb-3 last:border-0">
+          <div key={q.id} className="space-y-2 border-b border-line pb-6 last:border-0">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-semibold">
                 {q.title[lang]}

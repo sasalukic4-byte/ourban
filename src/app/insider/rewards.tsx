@@ -17,9 +17,9 @@ export async function hostedGuests(userId: string) {
 export function ExchangeCard({ hosted, t, compact = false }: { hosted: number; t: T; compact?: boolean }) {
   const left = Math.max(0, RECIPROCITY_MIN_HOSTED - hosted);
   return (
-    <section className="card space-y-2 border-brand bg-brand-tint">
-      <h2 className={compact ? "font-semibold" : "h2"}>{t("insider.exchange.title")}</h2>
-      <p className="text-sm">{t("insider.exchange.text")}</p>
+    <section className="space-y-3">
+      <h2 className={compact ? "h3" : "h2"}>{t("insider.exchange.title")}</h2>
+      <p className="text-sm text-muted">{t("insider.exchange.text")}</p>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="chip">{t("insider.exchange.hosted", { n: hosted })}</span>
         {left === 0 ? (
@@ -32,7 +32,7 @@ export function ExchangeCard({ hosted, t, compact = false }: { hosted: number; t
         )}
       </div>
       {compact && (
-        <Link href="/insider/points" className="text-xs text-brand underline">
+        <Link href="/insider/points" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">
           {t("insider.dash.rewardsLink")}
         </Link>
       )}
@@ -52,11 +52,11 @@ export function OurRewards({ levelId, held, t }: { levelId: LevelId; held: numbe
     { key: "meetup", ok: true },
   ];
   return (
-    <section className="card space-y-2">
+    <section className="space-y-4">
       <h2 className="h2">{t("insider.ours.title")}</h2>
-      <ul className="space-y-1 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {items.map((i) => (
-          <li key={i.key} className="flex items-start justify-between gap-3 border-b border-line py-1 last:border-0">
+          <li key={i.key} className="flex items-center justify-between gap-3 py-3">
             <span>{t(`insider.ours.${i.key}`)}</span>
             {i.ok ? (
               <span className="inline-flex items-center gap-1 rounded-pill bg-success px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap text-white">

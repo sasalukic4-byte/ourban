@@ -471,7 +471,7 @@ async function main() {
     const u = await db.user.create({
       data: {
         email: s.email, name: s.name, role: "INSIDER", city: s.city, passwordHash, neighborhood: s.neighborhood, gender: s.gender,
-        bio: s.bio, languages: s.languages, profile: s.profile, availability: s.availability, phone: s.phone, avatar: s.avatar,
+        bio: s.bio, languages: s.languages, profile: s.profile, availability: s.availability, phone: s.phone, avatar: `/avatars/${s.email.split("@")[0]}.jpg`, // AI-generated faces of people who do not exist (demo)
         verificationLevel: s.level, identityConsentAt: s.level >= 2 ? new Date(now.getTime() - 120 * DAY) : null,
         ...(s.level >= 2 ? verified(s.founding ? "B" : "A", -120, "RS") : {}),
         foundingInsider: !!s.founding, acceptsNewExplorers: s.acceptsNew ?? true, videoIntroUrl: s.video ?? null,

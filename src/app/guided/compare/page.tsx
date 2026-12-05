@@ -16,26 +16,28 @@ export default async function ComparePage({ searchParams }: PageProps<"/guided/c
   const tours = ids.map((id) => all.find((x) => x.id === id)).filter((x): x is (typeof all)[number] => !!x);
 
   return (
-    <div className="space-y-6">
-      <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
-      <h1 className="h1">{t("guided.compareTitle")}</h1>
+    <div className="space-y-10">
+      <header className="appear space-y-3">
+        <Link href="/guided" className="inline-flex min-h-11 items-center text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
+        <h1 className="h1">{t("guided.compareTitle")}</h1>
+      </header>
       {tours.length < 2 ? (
-        <p className="card text-muted">{t("guided.compareEmpty")}</p>
+        <p className="appear text-muted">{t("guided.compareEmpty")}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="card w-full border-separate border-spacing-0 p-0 text-sm">
+        <div className="appear overflow-x-auto">
+          <table className="w-full border-separate border-spacing-0 text-sm">
             <thead>
               <tr>
-                <th className="w-36 p-3" />
+                <th className="w-36 py-3 pr-3" />
                 {tours.map((tour) => (
                   <th key={tour.id} className="p-3 text-left align-top">
-                    <div className="text-3xl">{tour.photos.split(",")[0] || tour.agency.logo}</div>
-                    <Link href={`/guided/${tour.id}`} className="font-semibold hover:underline">{tour.title}</Link>
+                    <div className="text-4xl" aria-hidden>{tour.photos.split(",")[0] || tour.agency.logo}</div>
+                    <Link href={`/guided/${tour.id}`} className="h3 hover:underline">{tour.title}</Link>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="[&_td]:border-t [&_td]:border-line [&_td]:p-3 [&_th]:border-t [&_th]:border-line [&_th]:p-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted">
+            <tbody className="[&_td]:border-t [&_td]:border-line [&_td]:p-3 [&_th]:border-t [&_th]:border-line [&_th]:py-3 [&_th]:pr-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-muted">
               <tr>
                 <th>{t("guided.compareRows.match")}</th>
                 {tours.map((x) => <td key={x.id}><ForYouBadge pct={x.match} /></td>)}

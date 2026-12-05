@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { cookies } from "next/headers";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
@@ -7,6 +8,7 @@ import { getCurrentUser, homeFor } from "@/lib/auth";
 import { logout } from "./actions/auth";
 import { setLanguage, setTheme } from "./actions/profile";
 import { Logo } from "@/components/logo";
+import { Avatar } from "@/components/avatar";
 import { hasPass } from "@/lib/pass";
 import { isSuspended } from "@/lib/rules";
 import { getT } from "@/i18n/server";
@@ -61,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={lang} data-theme={theme} className={`h-full antialiased ${grotesk.variable} ${jakarta.variable}`}>
       <body className="flex min-h-full flex-col">
         <I18nProvider lang={lang}>
-          <header className="sticky top-0 z-20 border-b border-line bg-surface">
+          <header className="sticky top-0 z-20 bg-surface" style={{ viewTransitionName: "site-header" }}>
             <nav className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
               <Link href={user ? homeFor(user.role) : "/"} className="shrink-0 py-2" aria-label={NAMES[lang].app}>
                 <Logo width={96} title={NAMES[lang].app} />
@@ -107,7 +109,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               {user ? (
                 <div className="flex items-center gap-2">
                   <Link href="/profile" className="flex min-h-11 items-center gap-1.5 rounded-pill border border-line bg-raised px-3 text-sm">
-                    <span>{user.avatar}</span>
+                    <Avatar src={user.avatar} name={user.name} size={28} />
                     <span className="hidden sm:inline">{user.name}</span>
                   </Link>
                   <form action={logout}>
@@ -125,7 +127,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {user && isSuspended(user) && (
             <div role="alert" className="bg-error px-4 py-2 text-center text-sm font-semibold text-white">✕ {t("common.suspended")}</div>
           )}
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
+            {/* Every navigation is a transition: the page content crossfades and rises (see globals.css). */}
+            <ViewTransition default="page">{children}</ViewTransition>
+          </main>
           {user && user.role !== "ADMIN" && (
             <Link
               href="/assistant"
@@ -134,7 +139,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               {t("common.nav.assistant")}
             </Link>
           )}
-          <footer className="border-t border-line py-6 text-center text-xs text-muted">
+          <footer className="py-8 text-center text-xs text-muted">
             {t("common.footer")} · <Link href="/safety" className="underline">{t("common.nav.safety")}</Link> ·{" "}
             <Link href="/partners" className="underline">{t("common.nav.partners")}</Link>
           </footer>

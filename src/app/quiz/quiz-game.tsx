@@ -196,24 +196,24 @@ export function QuizGame({ role, areas, initial }: { role: "EXPLORER" | "INSIDER
   const last = step === cards.length - 1;
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <div>
+    <div className="mx-auto max-w-xl space-y-10">
+      <header className="appear space-y-2">
         <h1 className="h1">{t("quiz.title")}</h1>
         <p className="text-muted">{t("quiz.subtitle")}</p>
-      </div>
+      </header>
       <div className="h-1.5 overflow-hidden rounded-full bg-line">
         <div className="h-full bg-brand transition-all" style={{ width: `${((step + 1) / cards.length) * 100}%` }} />
       </div>
-      <form action={action} className="card space-y-5" key={step}>
+      <form action={action} className="appear space-y-6" key={step}>
         <input type="hidden" name="payload" value={payload} />
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-xl font-bold">{card.title}</h2>
+          <h2 className="h2">{card.title}</h2>
           <span className="text-xs text-muted">{t("quiz.card", { n: step + 1, total: cards.length })}</span>
         </div>
         {card.hint && <p className="-mt-3 text-sm text-muted">{card.hint}</p>}
         {card.body}
         {state?.error && <FormError>{state.error}</FormError>}
-        <div className="flex justify-between pt-2">
+        <div className="flex justify-between border-t border-line pt-6">
           <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
             {t("quiz.back")}
           </button>

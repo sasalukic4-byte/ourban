@@ -9,9 +9,9 @@ export function ContactsForm({ phone, website, instagram }: { phone: string; web
   const { t } = useT();
   const [state, action, pending] = useActionState(saveContacts, undefined);
   return (
-    <form action={action} className="card space-y-3">
-      <h2 className="font-semibold">{t("pro.contacts.title")}</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+    <form action={action} className="appear space-y-4 border-t border-line pt-8">
+      <h2 className="h2">{t("pro.contacts.title")}</h2>
+      <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label className="label" htmlFor="phone">{t("pro.contacts.phone")}</label>
           <input id="phone" name="phone" defaultValue={phone} className="input" inputMode="tel" placeholder="+381 11 123 4567" />

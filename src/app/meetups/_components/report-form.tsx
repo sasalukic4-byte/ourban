@@ -17,7 +17,7 @@ export function ReportForm({ targetId, meetupId, messageId, compact = false }: {
       {state?.ok ? (
         <FormOk className="mt-2">{t("meetups.report.done")}</FormOk>
       ) : (
-        <form action={action} className="mt-2 space-y-2 rounded-lg border border-line bg-raised p-3">
+        <form action={action} className="mt-3 w-full max-w-sm space-y-3">
           <input type="hidden" name="targetId" value={targetId} />
           {meetupId && <input type="hidden" name="meetupId" value={meetupId} />}
           {messageId && <input type="hidden" name="messageId" value={messageId} />}

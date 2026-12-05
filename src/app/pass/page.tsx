@@ -36,18 +36,19 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
     : 0;
 
   return (
-    <div className="space-y-8">
-      <div>
+    <div className="space-y-12">
+      <header className="appear space-y-2">
         <h1 className="h1">{t("pass.title")}</h1>
         <p className="text-muted">{t("pass.subtitle")}</p>
-      </div>
+      </header>
 
       {ok && active && <Notice tone="ok">{t("pass.okBanner")}</Notice>}
       {refund === "ok" && <Notice tone="ok">{t("pass.refundOk")}</Notice>}
       {refund === "no" && <Notice tone="warn">{t("pass.refundNo")}</Notice>}
       {active && user.passPlan && (
-        <div className="card flex flex-wrap items-center justify-between gap-3 bg-brand-tint">
-          <span className="font-semibold">
+        <div className="appear flex flex-wrap items-center justify-between gap-3">
+          <span className="flex items-center gap-2 font-semibold">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-pill bg-brand" aria-hidden />
             {t("pass.active", { plan: t(`pass.plans.${user.passPlan as "week"}.name`), date: formatDate(user.passUntil!, lang) })}
           </span>
           {refundable && (
@@ -58,40 +59,42 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section className="appear space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {PASS_PLANS.map((p) => (
-          <form key={p.id} action={buyPass} className={`card flex flex-col gap-2 ${p.id === "weekend" ? "border-brand" : ""}`}>
+          <form key={p.id} action={buyPass} className={`card flex flex-col gap-2 p-6 ${p.id === "weekend" ? "bg-brand-tint" : ""}`}>
             <input type="hidden" name="plan" value={p.id} />
-            <div className="font-bold">{t(`pass.plans.${p.id}.name`)}</div>
-            <div className="tabular font-display text-3xl font-bold text-brand">{formatEur(p.price)}</div>
+            <h3 className="h3">{t(`pass.plans.${p.id}.name`)}</h3>
+            <div className="tabular font-display text-3xl font-bold">{formatEur(p.price)}</div>
             <div className="text-sm font-medium">{t(`pass.plans.${p.id}.days`)}</div>
             <p className="flex-1 text-xs text-muted">{t(`pass.plans.${p.id}.for`)}</p>
             <button className={p.id === "weekend" ? "btn-primary" : "btn-secondary"}>{active ? t("pass.extend") : t("pass.buy")}</button>
           </form>
         ))}
       </div>
-      <div className="-mt-4 space-y-1 text-xs text-muted">
+      <div className="space-y-1 text-xs text-muted">
         <p>{t("pass.groupNote")}</p>
         <p>{t("pass.simulated")}</p>
       </div>
+      </section>
 
       <SavingsCalculator />
 
-      <section className="card space-y-2">
+      <section className="appear space-y-4 border-t border-line pt-8">
         <h2 className="h2">{t("pass.rules.title")}</h2>
-        <ul className="list-disc space-y-1 pl-5 text-sm">
+        <ul className="list-disc space-y-2 pl-5">
           {RULES.map((r) => (
             <li key={r}>{t(`pass.rules.${r}`)}</li>
           ))}
         </ul>
       </section>
 
-      <section className="card overflow-x-auto">
-        <h2 className="h2 mb-3">{t("pass.compareTitle")}</h2>
+      <section className="appear overflow-x-auto border-t border-line pt-8">
+        <h2 className="h2 mb-4">{t("pass.compareTitle")}</h2>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left">
-              <th className="py-2 pr-4" />
+              <th className="py-3 pr-4" />
               <th className="py-2 pr-4">{t("pass.free")}</th>
               <th className="py-2 text-brand">{t("pass.title")}</th>
             </tr>
@@ -108,24 +111,26 @@ export default async function PassPage({ searchParams }: PageProps<"/pass">) {
         </table>
       </section>
 
-      <section className="space-y-3">
+      <section className="appear space-y-4 border-t border-line pt-8">
         <h2 className="h2">{t("pass.perksTitle")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+        <ul className="divide-y divide-line">
           {PARTNER_PERKS.map((perk) => (
-            <div key={perk.id} className="card flex items-center gap-3">
-              <div className="flex-1">
+            <li key={perk.id} className="flex min-h-14 items-center gap-3 py-3">
+              <div className="flex flex-1 flex-wrap items-center gap-3">
                 <div className="font-semibold">{t(`pass.perks.${perk.id}`)}</div>
-                <div className="mt-1 inline-block rounded-pill bg-lime px-2.5 py-0.5 text-sm font-semibold text-on-lime">{perk.discount}</div>
+                <div className="inline-block rounded-pill bg-lime px-2.5 py-0.5 text-sm font-semibold text-on-lime">{perk.discount}</div>
               </div>
-              {active ? <code className="rounded-sm bg-surface px-2 py-1 text-xs font-bold">{perk.code}</code> : <span className="text-xl">🔒</span>}
-            </div>
+              {active ? <code className="rounded-sm bg-surface px-2 py-1 text-xs font-bold">{perk.code}</code> : <span className="text-xl" aria-hidden>🔒</span>}
+            </li>
           ))}
-        </div>
+        </ul>
         {!active && <p className="text-sm text-muted">{t("pass.perksLocked")}</p>}
         <p className="text-xs text-muted">{t("pass.partnerNote")}</p>
       </section>
 
-      <Notice tone="ok">{t("pass.guarantee")}</Notice>
+      <div className="appear">
+        <Notice tone="ok">{t("pass.guarantee")}</Notice>
+      </div>
 
     </div>
   );

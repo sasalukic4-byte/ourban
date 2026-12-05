@@ -12,13 +12,15 @@ export default async function QuestionnairePage({ params }: PageProps<"/insider/
   if (!q) notFound();
   const { t, lang } = await getT();
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <Link href="/insider/questionnaires" className="text-sm text-muted underline">{t("insider.q.back")}</Link>
-      <div>
+    <div className="mx-auto max-w-xl space-y-10">
+      <header className="appear space-y-2">
+        <Link href="/insider/questionnaires" className="text-sm text-muted underline">{t("insider.q.back")}</Link>
         <h1 className="h1">{q.title[lang]}</h1>
         <p className="text-muted">{q.description[lang]}</p>
+      </header>
+      <div className="appear">
+        <QuestionnaireForm questionnaire={q} />
       </div>
-      <QuestionnaireForm questionnaire={q} />
     </div>
   );
 }

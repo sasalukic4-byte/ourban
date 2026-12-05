@@ -19,9 +19,9 @@ export function FavoritePicker({ tours }: { tours: { id: string; title: string }
   }
 
   return (
-    <div className="space-y-4">
-      <form action={action} className="card space-y-3">
-        <h2 className="font-semibold">{t("guided.favorite.pick")}</h2>
+    <div className="appear space-y-8 border-t border-line pt-8">
+      <form action={action} className="space-y-4">
+        <h2 className="h2">{t("guided.favorite.pick")}</h2>
         <ul className="space-y-1">
           {tours.map((x) => (
             <li key={x.id}>
@@ -41,7 +41,7 @@ export function FavoritePicker({ tours }: { tours: { id: string; title: string }
 
       {state && !state.ok && <Notice tone="danger">{state.error}</Notice>}
       {state?.ok && (
-        <div className="card space-y-3 border-brand">
+        <div className="appear space-y-3 border-t border-line pt-8">
           <h2 className="h2">
             {t("guided.favorite.resultTitle")}{" "}
             <Link href={`/guided/${state.tourId}`} className="underline">{state.title}</Link>

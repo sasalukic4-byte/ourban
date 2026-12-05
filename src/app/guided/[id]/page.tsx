@@ -69,17 +69,18 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host") ?? "localhost:3000"}`;
 
   return (
-    <div className="space-y-6">
-      <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="space-y-4 md:col-span-2">
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-8">
+      <Link href="/guided" className="inline-flex min-h-11 items-center text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
+      <div className="grid gap-12 md:grid-cols-3">
+        <div className="space-y-10 md:col-span-2">
+          <header className="appear space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="h1">{tour.title}</h1>
             <ForYouBadge pct={match} />
             {user.role === "EXPLORER" && (
               <form action={toggleSaveTour}>
                 <input type="hidden" name="tourId" value={tour.id} />
-                <button className={`chip min-h-11 px-3 text-sm ${saved ? "border-brand-tint bg-brand-tint text-on-brand-tint" : "bg-raised"}`} aria-pressed={saved}>
+                <button className={`chip min-h-11 px-3 text-sm ${saved ? "border-brand bg-brand text-on-brand" : "bg-raised"}`} aria-pressed={saved}>
                   {saved ? t("guided.save.saved") : t("guided.save.save")}
                 </button>
               </form>
@@ -95,16 +96,17 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
 
           <div className="flex gap-2">
             {(tour.photos ? tour.photos.split(",") : [tour.agency.logo]).map((p, i) => (
-              <div key={i} className="flex h-20 w-20 items-center justify-center rounded-lg bg-brand-tint text-4xl">{p}</div>
+              <div key={i} className="flex h-24 w-24 items-center justify-center rounded-lg bg-brand-tint text-5xl" aria-hidden>{p}</div>
             ))}
           </div>
+          </header>
 
-          <div className="card space-y-2">
-            <p className="whitespace-pre-line text-sm leading-relaxed">{description}</p>
-          </div>
+          <section className="appear">
+            <p className="whitespace-pre-line leading-relaxed">{description}</p>
+          </section>
 
-          <div className="card space-y-2">
-            <h2 className="font-semibold">{t("guided.detail.tags")}</h2>
+          <section className="appear space-y-3 border-t border-line pt-8">
+            <h2 className="h2">{t("guided.detail.tags")}</h2>
             <div className="flex flex-wrap gap-2">
               {DIMENSIONS.filter((d) => tags[d] > 0).map((d) => (
                 <span key={d} className="chip">
@@ -116,13 +118,13 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               <span className="font-semibold">{t("guided.detail.languages")}: </span>
               <Languages value={tour.languages} />
             </div>
-          </div>
+          </section>
 
-          <div className="card flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand-tint text-2xl">{tour.agency.logo}</div>
+          <section className="appear flex items-start gap-4 border-t border-line pt-8">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-3xl" aria-hidden>{tour.agency.logo}</div>
             <div className="space-y-1">
               <div className="text-xs text-muted">{t("guided.detail.by")}</div>
-              <div className="font-semibold">{tour.agency.name}</div>
+              <h2 className="h3">{tour.agency.name}</h2>
               <div className="flex items-start gap-1.5 text-xs text-ink">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-success text-white">
                   <StatusIcon name="check" size={12} />
@@ -134,17 +136,17 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               </div>
               {tour.agency.description && <p className="text-sm text-muted">{tour.agency.description}</p>}
             </div>
-          </div>
+          </section>
 
-          <div className="card space-y-3">
+          <section className="appear space-y-4 border-t border-line pt-8">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-semibold">{t("guided.reviews.title")}</h2>
+              <h2 className="h2">{t("guided.reviews.title")}</h2>
               <Stars avg={tour.rating} count={tour.reviewCount} />
             </div>
             {tour.reviews.length === 0 && <p className="text-sm text-muted">{t("guided.reviews.empty")}</p>}
-            <ul className="space-y-3">
+            <ul className="divide-y divide-line">
               {tour.reviews.map((r) => (
-                <li key={r.id} className="space-y-1 border-t border-line pt-3 first:border-0 first:pt-0">
+                <li key={r.id} className="space-y-1 py-4 first:pt-0">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-semibold">{r.authorName}</span>
                     {r.country && <span className="text-muted">· {r.country}</span>}
@@ -162,26 +164,26 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         </div>
 
-        <aside className="space-y-4">
-          <div className="card space-y-3">
-            <div className="tabular text-2xl font-bold">
+        <aside className="appear space-y-10">
+          <section className="space-y-3">
+            <div className="tabular font-display text-3xl font-bold">
               {formatEur(tour.price)}
               <span className="text-sm font-normal text-muted">{t("common.perPerson")}</span>
             </div>
-            <h2 className="font-semibold">{t("guided.detail.slots")}</h2>
-            <ul className="space-y-1 text-sm">
+            <h2 className="h3">{t("guided.detail.slots")}</h2>
+            <ul className="divide-y divide-line text-sm">
               {slots.slice(0, 6).map((s) => (
-                <li key={s.id} className="flex justify-between gap-2">
+                <li key={s.id} className="flex justify-between gap-2 py-2">
                   <span className="tabular">{formatDateTime(s.startsAt, lang)}</span>
                   <span className="text-muted">{t("guided.detail.seatsFree", { n: s.free })}</span>
                 </li>
               ))}
               {slots.length === 0 && <li className="text-muted">{t("guided.noSlots")}</li>}
             </ul>
-          </div>
+          </section>
 
           {user.role === "EXPLORER" ? (
             <BookingForm
@@ -193,8 +195,8 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
               slots={slots.map((s) => ({ id: s.id, label: formatDateTime(s.startsAt, lang), free: s.free }))}
             />
           ) : (
-            <div className="card space-y-3">
-              <h2 className="font-semibold">{t("guided.recommend.title")}</h2>
+            <section className="space-y-3 border-t border-line pt-8">
+              <h2 className="h2">{t("guided.recommend.title")}</h2>
               <p className="text-xs text-muted">{t("guided.recommendations", { n: tour._count.recommendations })}</p>
               {recommended ? (
                 <>
@@ -208,18 +210,17 @@ export default async function TourPage({ params, searchParams }: PageProps<"/gui
                   <button className="btn-primary w-full">{t("guided.recommend.button")}</button>
                 </form>
               )}
-            </div>
+            </section>
           )}
-          <div className="card space-y-2">
-            <h2 className="font-semibold">{t("guided.guarantee.title")}</h2>
+          <section className="space-y-3 border-t border-line pt-8">
+            <h2 className="h3">{t("guided.guarantee.title")}</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
               <li>{t("guided.guarantee.free")}</li>
               <li>{t("guided.guarantee.refund")}</li>
               <li>{t("guided.guarantee.escrow")}</li>
               <li>{t("guided.guarantee.badDay")}</li>
             </ul>
-
-          </div>
+          </section>
         </aside>
       </div>
     </div>

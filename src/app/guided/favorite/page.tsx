@@ -31,24 +31,24 @@ export default async function FavoritePage() {
   });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <Link href="/guided" className="text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
-      <div>
+    <div className="mx-auto max-w-2xl space-y-12">
+      <header className="appear space-y-3">
+        <Link href="/guided" className="inline-flex min-h-11 items-center text-sm text-muted underline">{t("guided.backToCatalog")}</Link>
         <h1 className="h1">{t("guided.favorite.title")}</h1>
         <p className="text-muted">{t("guided.favorite.subtitle")}</p>
-      </div>
+      </header>
 
-      {saved.length === 0 && <p className="card text-muted">{t("guided.favorite.empty")}</p>}
+      {saved.length === 0 && <p className="appear text-muted">{t("guided.favorite.empty")}</p>}
 
-      <ul className="space-y-3">
+      <ul className="appear divide-y divide-line">
         {saved.map(({ tour }) => {
           const s = reviewSummary(tour.reviews);
           return (
-            <li key={tour.id} className="card flex items-start gap-4">
-              <span className="text-3xl">{tour.photos.split(",")[0] || tour.agency.logo}</span>
+            <li key={tour.id} className="flex items-start gap-4 py-5 first:pt-0">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-3xl" aria-hidden>{tour.photos.split(",")[0] || tour.agency.logo}</span>
               <div className="min-w-0 flex-1 space-y-1">
-                <Link href={`/guided/${tour.id}`} className="font-semibold hover:underline">{tour.title}</Link>
-                <div className="text-xs text-muted">
+                <Link href={`/guided/${tour.id}`} className="h3 hover:underline">{tour.title}</Link>
+                <div className="text-sm text-muted">
                   {tour.agency.name} · {formatDuration(tour.durationMinutes, lang)} · {formatEur(tour.price)}
                 </div>
                 {/* Free for everyone: a short review summary per tour */}
@@ -77,8 +77,8 @@ export default async function FavoritePage() {
         (pass ? (
           <FavoritePicker tours={saved.map(({ tour }) => ({ id: tour.id, title: tour.title }))} />
         ) : (
-          <div className="card space-y-2 bg-brand-tint">
-            <p className="text-sm">{t("guided.favorite.upsell")}</p>
+          <div className="appear space-y-3 border-t border-line pt-8">
+            <p>{t("guided.favorite.upsell")}</p>
             <Link href="/pass" className="btn-primary">{t("guided.favorite.upsellButton")}</Link>
           </div>
         ))}

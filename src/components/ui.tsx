@@ -193,8 +193,8 @@ export function BookingStatusBadge({ status }: { status: string }) {
 }
 
 /**
- * Notice box. Status colors are never text on the light background, so the box is a raised card
- * with ink text and a filled status icon. tone: info | ok | warn | danger
+ * Notice: no box, just a filled status icon and ink text on the page
+ * (status colors are never text on the light background). tone: info | ok | warn | danger
  */
 export function Notice({ tone = "info", children }: { tone?: "info" | "ok" | "warn" | "danger"; children: ReactNode }) {
   const s = {
@@ -204,7 +204,7 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "ok" | "wa
     danger: { bg: "bg-error", icon: "x" as const },
   }[tone];
   return (
-    <div role={tone === "danger" ? "alert" : undefined} className="flex items-start gap-3 rounded-lg border border-line bg-raised p-4 text-sm text-ink">
+    <div role={tone === "danger" ? "alert" : undefined} className="flex items-start gap-3 py-1 text-sm text-ink">
       <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-pill text-white ${s.bg}`}>
         <StatusIcon name={s.icon} size={14} />
       </span>

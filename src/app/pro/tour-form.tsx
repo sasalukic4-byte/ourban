@@ -30,7 +30,7 @@ export function TourForm({ initial }: { initial: TourInitial }) {
   const durationValue = isDays ? initial.durationMinutes / 1440 : initial.durationMinutes / 60;
 
   return (
-    <form action={action} className="card space-y-4">
+    <form action={action} className="appear max-w-xl space-y-6">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
       <div>
         <label className="label" htmlFor="title">{t("pro.form.name")}</label>
@@ -76,9 +76,9 @@ export function TourForm({ initial }: { initial: TourInitial }) {
       <fieldset className="space-y-2">
         <legend className="label">{t("pro.form.tags")}</legend>
         <p className="text-xs text-muted">{t("pro.form.tagsHint")}</p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-x-6 sm:grid-cols-2">
           {DIMENSIONS.map((d) => (
-            <label key={d} className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-line px-3 py-1.5 text-sm">
+            <label key={d} className="flex min-h-11 items-center justify-between gap-2 border-b border-line py-1.5 text-sm">
               <span>{t(`common.cat.${d}`)}</span>
               <select name={`tag_${d}`} defaultValue={tags[d]} className="min-h-9 rounded-sm border border-line bg-raised px-2 py-1 text-ink">
                 {[0, 1, 2, 3].map((n) => (
@@ -94,7 +94,7 @@ export function TourForm({ initial }: { initial: TourInitial }) {
         <legend className="label">{t("pro.form.languages")}</legend>
         <div className="flex flex-wrap gap-2">
           {LANGUAGES.map((l) => (
-            <label key={l} className="flex min-h-11 items-center gap-1 rounded-pill border border-line bg-raised px-4 text-sm">
+            <label key={l} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-pill bg-raised px-4 text-sm transition-colors hover:bg-brand-tint">
               <input type="checkbox" name="languages" value={l} defaultChecked={langs.includes(l)} /> {t(`common.lang.${l}`)}
             </label>
           ))}

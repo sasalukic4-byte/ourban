@@ -22,14 +22,14 @@ export default async function AssistantPage() {
   const context = await screenContext();
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div>
+    <div className="mx-auto max-w-2xl space-y-8">
+      <header className="appear space-y-3">
         <h1 className="h1">{t("assistant.title")}</h1>
         <p className="text-muted">{t("assistant.subtitle")}</p>
-      </div>
-      <Notice tone="danger">
-        <p className="font-semibold">{t("assistant.emergency")}</p>
-      </Notice>
+        <Notice tone="danger">
+          <p className="font-semibold">{t("assistant.emergency")}</p>
+        </Notice>
+      </header>
       <AssistantChat context={context} />
       <p className="text-xs text-muted">{t("assistant.privacy")}</p>
     </div>

@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { leaderboard } from "@/lib/queries";
 import { areasFor } from "@/lib/cities";
 import { getT } from "@/i18n/server";
+import { Avatar } from "@/components/avatar";
 import { FoundingBadge } from "@/components/ui";
 
 export default async function LeaderboardPage({ searchParams }: PageProps<"/leaderboard">) {
@@ -14,11 +15,12 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
   const rows = await leaderboard(user.city, area, 20);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div>
+    <div className="mx-auto max-w-2xl space-y-10">
+      <header className="appear space-y-2">
         <h1 className="h1">{t("insider.lb.title", { city: user.city })}</h1>
         <p className="text-muted">{t("insider.lb.subtitle")}</p>
-      </div>
+      </header>
+      <section className="appear space-y-6">
       <div className="flex flex-wrap gap-1.5">
         <Link href="/leaderboard" className={`inline-flex min-h-11 items-center rounded-pill border px-4 text-sm ${!area ? "border-brand bg-brand-tint font-semibold text-on-brand-tint" : "border-line bg-raised text-ink"}`}>
           {t("insider.lb.allAreas")}
@@ -33,14 +35,14 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
           </Link>
         ))}
       </div>
-      <div className="card divide-y divide-line p-0">
-        {rows.length === 0 && <p className="p-5 text-sm text-muted">{t("insider.lb.empty")}</p>}
+      <div className="divide-y divide-line">
+        {rows.length === 0 && <p className="py-5 text-sm text-muted">{t("insider.lb.empty")}</p>}
         {rows.map((r) => {
           const me = r.user.id === user.id;
           return (
-            <div key={r.user.id} className={`flex items-center gap-3 px-5 py-3 ${me ? "bg-brand-tint" : ""}`}>
+            <div key={r.user.id} className={`flex items-center gap-4 py-4 ${me ? "-mx-4 rounded-md bg-brand-tint px-4" : ""}`}>
               <span className="tabular w-8 text-center text-lg font-bold">{r.rank}</span>
-              <span className="text-2xl">{r.user.avatar}</span>
+              <Avatar src={r.user.avatar} name={r.user.name} size={48} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 font-semibold">
                   {r.user.name}
@@ -57,6 +59,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
           );
         })}
       </div>
+      </section>
     </div>
   );
 }

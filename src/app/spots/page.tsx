@@ -8,6 +8,7 @@ import type { TKey } from "@/i18n/dictionaries";
 import { CategoryChip, FoundingBadge, Notice, StatusIcon } from "@/components/ui";
 import { SchematicMap } from "@/components/schematic-map";
 import { CityPicker } from "@/components/city-picker";
+import { Avatar } from "@/components/avatar";
 import { toggleSave } from "../actions/spots";
 import { SpotForm } from "./spot-form";
 import { contentLockedUntil } from "@/app/insider/content-lock";
@@ -40,39 +41,44 @@ export default async function SpotsPage() {
   const lockedUntil = user.role === "INSIDER" ? await contentLockedUntil(user.id) : null;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+    <div className="space-y-12">
+      <header className="appear flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
           <h1 className="h1">{t("spots.title", { city: user.city })}</h1>
           <p className="text-muted">{t("spots.subtitle")}</p>
         </div>
         {isExplorer && <CityPicker current={user.city} />}
-      </div>
+      </header>
 
+      <div className="appear">
       <SchematicMap
         city={user.city}
         height={300}
         points={visible.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, label: s.title, emoji: s.photo }))}
       />
+      </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="space-y-3 md:col-span-2">
-          {all.length === 0 && <p className="card text-muted">{t("spots.empty")}</p>}
+      <div className="appear grid gap-10 md:grid-cols-3">
+        <div className="md:col-span-2">
+          {all.length === 0 && <p className="text-muted">{t("spots.empty")}</p>}
+          <ul className="divide-y divide-line">
           {visible.map((s) => {
             const saved = "saves" in s && Array.isArray(s.saves) && s.saves.length > 0;
             return (
-              <div key={s.id} className="card space-y-2">
+              <li key={s.id} className="flex gap-4 py-6 first:pt-0">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-3xl" aria-hidden>{s.photo}</span>
+                <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-2xl">{s.photo}</span>
                   <CategoryChip category={s.category} />
                   <span className="text-xs text-muted">{s.area}</span>
                   <span className="ml-auto text-xs text-muted">{t("spots.saves", { n: s._count.saves })}</span>
                 </div>
-                <h2 className="font-semibold">{s.title}</h2>
+                <h2 className="h3">{s.title}</h2>
                 <p className="text-sm text-muted">{s.description}</p>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link href={`/insiders/${s.author.id}`} className="flex items-center gap-1.5 text-xs text-muted hover:underline">
-                    {s.author.avatar} {t("spots.by", { name: s.author.name })}
+                  <Link href={`/insiders/${s.author.id}`} className="flex min-h-11 items-center gap-2 text-sm text-muted hover:underline">
+                    <Avatar src={s.author.avatar} name={s.author.name} size={28} />
+                    {t("spots.by", { name: s.author.name })}
                     {s.author.foundingInsider && <FoundingBadge short />}
                   </Link>
                   {isExplorer && (
@@ -82,11 +88,13 @@ export default async function SpotsPage() {
                     </form>
                   )}
                 </div>
-              </div>
+                </div>
+              </li>
             );
           })}
+          </ul>
           {lockedCount > 0 && (
-            <div className="card relative overflow-hidden border-dashed border-brand text-center">
+            <div className="relative overflow-hidden border-t border-line pt-8 text-center">
               <div className="pointer-events-none space-y-2 opacity-30 blur-[2px]" aria-hidden>
                 {all.slice(FREE_HIDDEN_SPOTS, FREE_HIDDEN_SPOTS + 2).map((s) => (
                   <div key={s.id} className="text-left">
@@ -95,8 +103,8 @@ export default async function SpotsPage() {
                   </div>
                 ))}
               </div>
-              <div className="mt-3 space-y-2">
-                <p className="font-semibold">🔒 {t("spots.lockedTitle", { n: lockedCount })}</p>
+              <div className="mt-4 space-y-3">
+                <p className="h3">🔒 {t("spots.lockedTitle", { n: lockedCount })}</p>
                 <p className="text-sm text-muted">{t("spots.lockedHint")}</p>
                 <Link href="/pass" className="btn-primary">{t("spots.unlock")}</Link>
               </div>
@@ -105,17 +113,17 @@ export default async function SpotsPage() {
         </div>
 
         {user.role === "INSIDER" && (
-          <aside className="space-y-4">
+          <aside className="space-y-10">
             {lockedUntil ? (
               <Notice tone="danger">{t("spots.add.lockedNow", { date: formatDate(lockedUntil, lang) })}</Notice>
             ) : (
               <SpotForm city={user.city} areas={areasFor(user.city)} />
             )}
-            <div className="card space-y-2">
+            <section className="space-y-3 border-t border-line pt-8">
               <h2 className="h2">{t("spots.mine.title")}</h2>
               {mine.length === 0 && <p className="text-sm text-muted">{t("spots.mine.empty")}</p>}
               {mine.map((s) => (
-                <div key={s.id} className="space-y-1 border-b border-line pb-2 text-sm last:border-0">
+                <div key={s.id} className="space-y-1 border-b border-line py-3 text-sm last:border-0">
                   <div className="flex items-center justify-between gap-2">
                     <span>{s.photo} {s.title}</span>
                     <span className={`inline-flex items-center gap-1 rounded-pill px-2.5 py-1 text-xs leading-4 font-semibold whitespace-nowrap text-white ${STATUS_STYLE[s.status]?.cls ?? "bg-warning"}`}>
@@ -126,7 +134,7 @@ export default async function SpotsPage() {
                   {s.status === "REJECTED" && s.rejectReason && <p className="text-xs text-ink">{t("spots.mine.reason", { r: s.rejectReason })}</p>}
                 </div>
               ))}
-            </div>
+            </section>
           </aside>
         )}
       </div>

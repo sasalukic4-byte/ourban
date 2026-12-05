@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -22,6 +23,7 @@ import { formatMinutes } from "@/app/go-local/format";
 import { RequestForm } from "./request-form";
 import { maxGroupFor } from "@/lib/golocal";
 import { FormOk } from "@/components/form-message";
+import { Avatar } from "@/components/avatar";
 
 function isoDay(d: Date) {
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
@@ -73,14 +75,19 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
   const maxDate = viewer.tripEnd ? isoDay(viewer.tripEnd) : undefined;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
-      <div className="space-y-6 lg:col-span-3">
-        {viewer.role === "EXPLORER" && <Link href="/go-local" className="text-sm text-muted underline">{t("common.back")}</Link>}
-        <div className="card space-y-3">
-          <div className="flex items-start gap-4">
-            <span className="text-6xl">{insider.avatar}</span>
-            <div className="min-w-0 flex-1 space-y-1">
-              <h1 className="h1">{insider.name}</h1>
+    <div className="grid gap-12 lg:grid-cols-5">
+      <div className="space-y-12 lg:col-span-3">
+        <header className="appear space-y-5">
+          {viewer.role === "EXPLORER" && (
+            <Link href="/go-local" className="inline-flex min-h-11 items-center text-sm text-muted underline">{t("common.back")}</Link>
+          )}
+          <div className="flex flex-wrap items-start gap-6">
+            {/* Same name as the photo in the Go Local list: the photo flies from the list into the profile. */}
+            <ViewTransition name={`avatar-${insider.id}`} share="morph" default="none">
+              <Avatar src={insider.avatar} name={insider.name} size={112} />
+            </ViewTransition>
+            <div className="min-w-0 flex-1 space-y-2">
+              <h1 className="display">{insider.name}</h1>
               <div className="flex flex-wrap items-center gap-2">
                 <VerifiedBadge level={insider.verificationLevel} path={insider.verificationPath} at={insider.verifiedAt} />
                 {insider.foundingInsider && <FoundingBadge />}
@@ -94,20 +101,35 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
             </div>
             {m && <MatchBadge score={m.score} size="lg" />}
           </div>
-          <p>{insider.bio}</p>
+          <p className="text-lg">{insider.bio}</p>
           <BadgeChips badges={stats.badges} />
           {insider.videoIntroUrl && (
-            <a href={insider.videoIntroUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-block text-sm font-semibold text-brand underline">
+            <a href={insider.videoIntroUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">
               {t("golocal.profile.video")}
             </a>
           )}
           {!insider.acceptsNewExplorers && <p className="text-xs text-muted">{t("golocal.profile.notAccepting")}</p>}
           <p className="text-xs text-muted">{t("golocal.profile.hostNote")}</p>
+        </header>
+
+        <div className="appear grid grid-cols-3 gap-6">
+          <div>
+            <p className="tabular font-display text-3xl font-bold">{stats.held}</p>
+            <p className="text-sm text-muted">{t("golocal.profile.held")}</p>
+          </div>
+          <div>
+            <p className="tabular font-display text-3xl font-bold">{response ?? t("golocal.profile.none")}</p>
+            <p className="text-sm text-muted">{t("golocal.profile.response")}</p>
+          </div>
+          <div>
+            <p className="tabular font-display text-3xl font-bold">{stats.reliability === null ? t("golocal.profile.none") : `${Math.round(stats.reliability * 100)}%`}</p>
+            <p className="text-sm text-muted">{t("golocal.profile.reliability")}</p>
+          </div>
         </div>
 
         {/* Trust before the first reviews: vouches are shown only while there are no published reviews */}
         {published.length === 0 && (vouches.count > 0 || vouches.canVouch || vouches.already) && (
-          <div className="card space-y-2">
+          <section className="appear space-y-3 border-t border-line pt-8">
             <h2 className="h2">{t("golocal.profile.vouchTitle")}</h2>
             {vouches.count > 0 && (
               <p className="text-sm">{t("golocal.profile.vouchList", { list: vouches.names.slice(0, 3).join(", "), n: vouches.count })}</p>
@@ -120,31 +142,16 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                 <button className="btn-ghost">{t("golocal.profile.vouchButton")}</button>
               </form>
             )}
-          </div>
+          </section>
         )}
 
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="card p-3!">
-            <div className="tabular text-2xl font-bold">{stats.held}</div>
-            <div className="text-xs text-muted">{t("golocal.profile.held")}</div>
-          </div>
-          <div className="card p-3!">
-            <div className="tabular text-2xl font-bold">{response ?? t("golocal.profile.none")}</div>
-            <div className="text-xs text-muted">{t("golocal.profile.response")}</div>
-          </div>
-          <div className="card p-3!">
-            <div className="tabular text-2xl font-bold">{stats.reliability === null ? t("golocal.profile.none") : `${Math.round(stats.reliability * 100)}%`}</div>
-            <div className="text-xs text-muted">{t("golocal.profile.reliability")}</div>
-          </div>
-        </div>
-
         {theirProfile && (
-          <div className="card space-y-3">
+          <section className="appear space-y-4 border-t border-line pt-8">
             <h2 className="h2">{t("golocal.profile.interests")}</h2>
             {m && m.topShared.length > 0 && (
               <p className="text-sm font-semibold text-ink">{t("golocal.shared", { list: m.topShared.map((d) => t(`common.cat.${d}` as TKey)).join(" · ") })}</p>
             )}
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
               {DIMENSIONS.filter((d) => theirProfile.interests[d] > 0)
                 .sort((a, b) => theirProfile.interests[b] - theirProfile.interests[a])
                 .map((d) => (
@@ -161,59 +168,65 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                 <span key={s} className="chip">{t(`common.style.${s}`)}</span>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
         {availability && (
-          <div className="card space-y-1 text-sm">
+          <section className="appear space-y-2 border-t border-line pt-8 text-sm">
             <h2 className="h2">{t("golocal.profile.availability")}</h2>
             <p>
               {availability.days.map((d) => t(`golocal.profile.days.${d}` as TKey)).join(", ")} ·{" "}
               {availability.times.map((x) => t(`golocal.profile.times.${x}`)).join(", ")}
             </p>
             <p className="text-muted">{t("golocal.profile.maxPerWeek", { n: availability.maxPerWeek })}</p>
-          </div>
+          </section>
         )}
 
-        <div className="card space-y-3">
+        <section className="appear space-y-3 border-t border-line pt-8">
           <h2 className="h2">{t("golocal.profile.spots")}</h2>
           {spots.length === 0 && <p className="text-sm text-muted">{t("golocal.profile.noSpots")}</p>}
-          <div className="grid gap-2 sm:grid-cols-2">
-            {spots.map((s) => (
-              <div key={s.id} className="rounded-md border border-line p-3">
-                <div className="font-medium">{s.title}</div>
-                <div className="mt-1 flex items-center gap-2 text-xs text-muted">
-                  <CategoryChip category={s.category} /> {s.area}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          {spots.length > 0 && (
+            <ul className="divide-y divide-line">
+              {spots.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <span className="font-medium">{s.title}</span>
+                  <span className="flex items-center gap-2 text-xs text-muted">
+                    <CategoryChip category={s.category} /> {s.area}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-        <div className="card space-y-3">
+        <section className="appear space-y-3 border-t border-line pt-8">
           <div className="flex items-center justify-between">
             <h2 className="h2">{t("golocal.profile.reviews")}</h2>
             <Stars avg={stats.avgRating} count={stats.reviewCount} />
           </div>
           {published.length === 0 && <p className="text-sm text-muted">{t("golocal.profile.noReviews")}</p>}
-          {published.map((r) => (
-            <div key={r.id} className="border-t border-line pt-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span>{r.author.avatar}</span>
-                <b>{r.author.name}</b>
-                {r.author.country && <span className="text-xs text-muted">{r.author.country}</span>}
-                <span className="ml-auto">
-                  <span className="tabular">★ {avgReview(r).toFixed(1)}</span>
-                </span>
-                <span className="text-xs text-muted">{formatDate(r.createdAt, lang)}</span>
-              </div>
-              {r.comment && <p className="mt-1 text-muted">{r.comment}</p>}
-            </div>
-          ))}
-        </div>
+          {published.length > 0 && (
+            <ul className="divide-y divide-line">
+              {published.map((r) => (
+                <li key={r.id} className="py-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Avatar src={r.author.avatar} name={r.author.name} size={32} />
+                    <b>{r.author.name}</b>
+                    {r.author.country && <span className="text-xs text-muted">{r.author.country}</span>}
+                    <span className="ml-auto">
+                      <span className="tabular">★ {avgReview(r).toFixed(1)}</span>
+                    </span>
+                    <span className="text-xs text-muted">{formatDate(r.createdAt, lang)}</span>
+                  </div>
+                  {r.comment && <p className="mt-2 text-muted">{r.comment}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {viewer.id !== insider.id && (
-          <div className="flex flex-wrap items-start gap-6">
+          <div className="flex flex-wrap items-start gap-6 border-t border-line pt-8">
             <ReportForm targetId={insider.id} />
             <form action={blockUser}>
               <input type="hidden" name="targetId" value={insider.id} />
@@ -226,8 +239,9 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
       </div>
 
       {viewer.role === "EXPLORER" && gate && (
-        <aside className="lg:col-span-2">
-          <div className="card sticky top-20 space-y-4">
+        <aside className="appear lg:col-span-2">
+          {/* The request form sits on the page, set off only by a thin line (left on desktop, top on mobile). */}
+          <div className="sticky top-20 space-y-4 border-t border-line pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
             <h2 className="h2">{t("golocal.request.title")}</h2>
             {gate.ok ? (
               <RequestForm

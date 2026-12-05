@@ -13,25 +13,25 @@ const PRIVACY = ["min", "kyc", "partners", "ai", "law"] as const;
 export default async function SafetyPage() {
   const { t } = await getT();
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
-      <div>
+    <div className="mx-auto max-w-3xl space-y-12">
+      <header className="appear space-y-2">
         <h1 className="h1">{t("safety.title")}</h1>
         <p className="text-muted">{t("safety.subtitle")}</p>
-      </div>
+      </header>
 
-      <ol className="space-y-3">
+      <ol className="appear grid gap-x-10 gap-y-8 sm:grid-cols-2">
         {RULES.map((r, i) => (
-          <li key={r} className="card flex gap-4">
+          <li key={r} className="flex gap-4">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-brand font-bold text-on-brand">{i + 1}</span>
             <div>
-              <h2 className="font-semibold">{t(`safety.rules.${r}.t`)}</h2>
+              <h2 className="h3">{t(`safety.rules.${r}.t`)}</h2>
               <p className="text-sm text-muted">{t(`safety.rules.${r}.d`)}</p>
             </div>
           </li>
         ))}
       </ol>
 
-      <section id="verify" className="card space-y-2">
+      <section id="verify" className="appear space-y-3 border-t border-line pt-8">
         <h2 className="h2">{t("safety.verifyTitle")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {VERIFY.map((k) => (
@@ -40,7 +40,7 @@ export default async function SafetyPage() {
         </ul>
       </section>
 
-      <section className="card space-y-2">
+      <section className="appear space-y-3 border-t border-line pt-8">
         <h2 className="h2">{t("safety.trustTitle")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {TRUST.map((k) => (
@@ -49,7 +49,7 @@ export default async function SafetyPage() {
         </ul>
       </section>
 
-      <section className="card space-y-2">
+      <section className="appear space-y-3 border-t border-line pt-8">
         <h2 className="h2">{t("safety.wandererTitle")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {WANDERER.map((k) => (
@@ -58,12 +58,12 @@ export default async function SafetyPage() {
         </ul>
       </section>
 
-      <section className="card space-y-2 bg-brand-tint">
+      <section className="appear space-y-3 border-t border-line pt-8">
         <h2 className="h2">{t("safety.guaranteeTitle")}</h2>
         <p className="text-sm">{t("safety.guarantee")}</p>
       </section>
 
-      <section id="conduct" className="card space-y-2">
+      <section id="conduct" className="appear space-y-3 border-t border-line pt-8">
         <h2 className="h2">{t("safety.conductTitle")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {CONDUCT.map((k) => (
@@ -73,7 +73,7 @@ export default async function SafetyPage() {
         <FormError className="font-semibold">{t("safety.conductBreach")}</FormError>
       </section>
 
-      <section id="incident" className="card space-y-2">
+      <section id="incident" className="appear space-y-3 border-t border-line pt-8">
         <h2 className="h2">{t("safety.incidentTitle")}</h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           {INCIDENT.map((k) => (
@@ -82,7 +82,7 @@ export default async function SafetyPage() {
         </ol>
       </section>
 
-      <section id="privacy" className="card space-y-2">
+      <section id="privacy" className="appear space-y-3 border-t border-line pt-8">
         <h2 className="h2">{t("safety.privacyTitle")}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
           {PRIVACY.map((k) => (

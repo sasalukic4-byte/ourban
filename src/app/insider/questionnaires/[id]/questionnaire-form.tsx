@@ -13,7 +13,7 @@ export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questio
 
   if (state?.ok) {
     return (
-      <div className="card space-y-3">
+      <div className="space-y-4">
         <FormOk>{t("insider.q.sent")}</FormOk>
         <Link href="/insider/questionnaires" className="btn-ghost">{t("insider.q.back")}</Link>
       </div>
@@ -21,7 +21,7 @@ export function QuestionnaireForm({ questionnaire: q }: { questionnaire: Questio
   }
 
   return (
-    <form action={action} className="card space-y-5">
+    <form action={action} className="space-y-8">
       <input type="hidden" name="questionnaireId" value={q.id} />
       {q.questions.map((question) => (
         <div key={question.id} className="space-y-2">

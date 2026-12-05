@@ -13,7 +13,7 @@ export function SavingsCalculator() {
   const r = passSavings(plan, uses);
 
   return (
-    <section className="card space-y-4">
+    <section className="appear space-y-5 border-t border-line pt-8">
       <div>
         <h2 className="h2">{t("pass.calc.title")}</h2>
         <p className="text-sm text-muted">{t("pass.calc.subtitle")}</p>
@@ -48,18 +48,18 @@ export function SavingsCalculator() {
           </label>
         ))}
       </div>
-      <div className="grid gap-2 rounded-lg border border-line bg-surface p-4 sm:grid-cols-3">
+      <div className="grid gap-6 pt-2 sm:grid-cols-3">
         <div>
-          <div className="text-xs text-muted">{t("pass.calc.saved")}</div>
-          <div className="tabular text-2xl font-bold text-ink">{formatEur(r.saved)}</div>
+          <div className="tabular font-display text-3xl font-bold text-ink">{formatEur(r.saved)}</div>
+          <div className="text-sm text-muted">{t("pass.calc.saved")}</div>
         </div>
         <div>
-          <div className="text-xs text-muted">{t("pass.calc.price")}</div>
-          <div className="tabular text-2xl font-bold">{formatEur(r.price)}</div>
+          <div className="tabular font-display text-3xl font-bold">{formatEur(r.price)}</div>
+          <div className="text-sm text-muted">{t("pass.calc.price")}</div>
         </div>
         <div>
-          <div className="text-xs text-muted">{r.paysOff ? t("pass.calc.net") : t("pass.calc.loss")}</div>
-          <div className={`tabular text-2xl font-bold ${r.paysOff ? "text-ink" : "text-muted"}`}>{formatEur(Math.abs(r.net))}</div>
+          <div className={`tabular font-display text-3xl font-bold ${r.paysOff ? "text-ink" : "text-muted"}`}>{formatEur(Math.abs(r.net))}</div>
+          <div className="text-sm text-muted">{r.paysOff ? t("pass.calc.net") : t("pass.calc.loss")}</div>
         </div>
         {r.paysOff && (
           <div className="sm:col-span-3">

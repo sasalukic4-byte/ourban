@@ -66,9 +66,9 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+    <div className="space-y-12">
+      <header className="appear flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
           <h1 className="h1">{t("guided.title", { city: user.city })}</h1>
           <p className="text-muted">{t("guided.subtitle")}</p>
         </div>
@@ -83,9 +83,9 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
             </Link>
           )}
         </div>
-      </div>
+      </header>
 
-      <form method="get" className="card grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <form method="get" className="appear grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <div>
           <label className="label" htmlFor="date">{t("guided.filters.date")}</label>
           <input id="date" name="date" type="date" defaultValue={filters.date ?? ""} className="input" />
@@ -136,24 +136,24 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
         </div>
       </form>
 
-      <form action="/guided/compare" method="get" className="space-y-4">
+      <form action="/guided/compare" method="get" className="appear space-y-3 border-t border-line pt-8">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">{t("guided.count", { n: tours.length })}</span>
-          {tours.length > 1 && <button className="btn-ghost py-1.5!">{t("guided.compareButton")}</button>}
+          {tours.length > 1 && <button className="btn-secondary h-11!">{t("guided.compareButton")}</button>}
         </div>
-        {tours.length === 0 && <p className="card text-muted">{t("guided.empty")}</p>}
+        {tours.length === 0 && <p className="text-muted">{t("guided.empty")}</p>}
         {tours.map((tour) => {
           const next = tour.freeSlots[0];
           const inDays = next ? daysUntil(next.startsAt, now) : null;
           const saved = savedIds.has(tour.id);
           return (
-            <div key={tour.id} className="card flex flex-col gap-3 sm:flex-row">
-              <Link href={`/guided/${tour.id}`} className="flex h-20 w-full shrink-0 items-center justify-center rounded-lg bg-brand-tint text-4xl sm:w-28">
+            <div key={tour.id} className="card flex flex-col gap-5 p-6 hover:bg-brand-tint sm:flex-row">
+              <Link href={`/guided/${tour.id}`} className="flex h-24 w-full shrink-0 items-center justify-center rounded-md bg-surface text-5xl sm:w-32">
                 {tour.photos.split(",")[0] || tour.agency.logo}
               </Link>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link href={`/guided/${tour.id}`} className="text-lg font-semibold hover:underline">{tour.title}</Link>
+                  <h3 className="h3"><Link href={`/guided/${tour.id}`} className="hover:underline">{tour.title}</Link></h3>
                   <ForYouBadge pct={tour.match} />
                 </div>
                 <div className="text-sm text-muted">
@@ -188,7 +188,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
               </div>
               <div className="flex flex-row items-center justify-between gap-2 sm:flex-col sm:items-end">
                 <div className="text-right">
-                  <div className="tabular text-xl font-bold">
+                  <div className="tabular font-display text-2xl font-bold">
                     {formatEur(tour.price)}
                     <span className="text-xs font-normal text-muted">{t("common.perPerson")}</span>
                   </div>
@@ -201,7 +201,7 @@ export default async function GuidedPage({ searchParams }: PageProps<"/guided">)
                   <button
                     formAction={toggleSaveTourId.bind(null, tour.id)}
                     aria-pressed={saved}
-                    className={`min-h-11 rounded-pill px-3 py-1 text-sm font-semibold ${saved ? "bg-brand-tint text-on-brand-tint" : "border border-line bg-raised text-muted"}`}
+                    className={`min-h-11 rounded-pill px-3 py-1 text-sm font-semibold ${saved ? "bg-brand text-on-brand" : "bg-surface text-ink"}`}
                   >
                     {saved ? t("guided.save.saved") : t("guided.save.save")}
                   </button>

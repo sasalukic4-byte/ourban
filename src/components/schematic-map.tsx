@@ -48,7 +48,7 @@ export function SchematicMap({
   return (
     <div className="space-y-2">
       <div
-        className="relative w-full overflow-hidden rounded-lg border border-line"
+        className="relative w-full overflow-hidden rounded-lg"
         style={{ height }}
       >
         <CityBackdrop city={city} />
@@ -80,7 +80,8 @@ export function SchematicMap({
                 type="button"
                 key={p.id}
                 onClick={() => setSelected(p.id)}
-                className={`inline-flex min-h-11 items-center rounded-pill border px-3 text-xs ${p.id === selected ? "border-brand bg-brand-tint font-semibold text-on-brand-tint" : "border-line bg-raised text-ink"}`}
+                aria-pressed={p.id === selected}
+                className={`inline-flex min-h-11 items-center rounded-pill px-3 text-xs transition-colors ${p.id === selected ? "bg-brand font-semibold text-on-brand" : "bg-raised text-ink hover:bg-brand-tint"}`}
               >
                 {p.emoji} {p.label}
                 {p.highlight && (

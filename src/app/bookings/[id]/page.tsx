@@ -78,7 +78,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
   const amount = formatEur(b.totalPrice);
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="mx-auto max-w-xl space-y-12">
+      <div className="space-y-4">
       <Link href="/bookings" className="text-sm text-muted underline">{t("guided.bookings.all")}</Link>
 
       {m === "cancelled" && <Notice tone="ok">{t("guided.bookings.cancelled", { amount: formatEur(b.refundAmount) })}</Notice>}
@@ -86,15 +87,16 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
       {m === "badDayMoved" && <Notice tone="ok">{t("guided.bookings.movedBadDay")}</Notice>}
       {m === "reviewed" && <Notice tone="ok">{t("guided.bookings.reviewDone")}</Notice>}
       {err && <Notice tone="danger">{t(err as TKey)}</Notice>}
+      </div>
 
-      <div className="card space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h1 className="h2">{t("guided.bookings.detailTitle", { code: b.code })}</h1>
+      <section className="appear space-y-6">
+        <header className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="h1">{t("guided.bookings.detailTitle", { code: b.code })}</h1>
             <Link href={`/guided/${b.tourId}`} className="text-sm text-muted hover:underline">{b.tour.title}</Link>
           </div>
           <BookingStatusBadge status={b.status} />
-        </div>
+        </header>
 
         {b.status === "PENDING" && <Notice tone="info">{t("guided.bookings.pending")}</Notice>}
         {b.status === "CONFIRMED" && <Notice tone="ok">{t("guided.bookings.confirmed")}</Notice>}
@@ -106,12 +108,12 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
         )}
         {b.badDay && b.status !== "CANCELLED" && m !== "badDayMoved" && <Notice tone="info">{t("guided.bookings.movedBadDay")}</Notice>}
 
-        <div className="rounded-lg bg-brand-tint p-4 text-center text-on-brand-tint">
-          <div className="text-xs">{t("guided.bookings.code")}</div>
-          <div className="font-mono text-2xl font-bold tracking-widest">{b.code}</div>
+        <div>
+          <p className="font-mono font-display text-3xl font-bold tracking-widest tabular">{b.code}</p>
+          <p className="text-sm text-muted">{t("guided.bookings.code")}</p>
         </div>
 
-        <dl className="grid grid-cols-2 gap-2 text-sm">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           <dt className="text-muted">{t("guided.bookings.when")}</dt>
           <dd>{formatDateTime(b.slot.startsAt, lang)} · {formatDuration(b.tour.durationMinutes, lang)}</dd>
           <dt className="text-muted">{t("guided.booking.group")}</dt>
@@ -127,11 +129,11 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           </dd>
         </dl>
         {paid && <p className="text-xs text-muted">{t("guided.bookings.escrow")}</p>}
-      </div>
+      </section>
 
       {paid && (
-        <div className="card space-y-2">
-          <h2 className="font-semibold">{t("guided.bookings.contactsTitle")}</h2>
+        <section className="appear space-y-3 border-t border-line pt-8">
+          <h2 className="h2">{t("guided.bookings.contactsTitle")}</h2>
           {contacts.length === 0 && <p className="text-sm text-muted">{t("guided.bookings.contactsNone")}</p>}
           <ul className="space-y-1 text-sm">
             {contacts.map((c) => (
@@ -144,13 +146,13 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
             ))}
           </ul>
           <p className="text-xs text-muted">{t("guided.bookings.contactsNote")}</p>
-        </div>
+        </section>
       )}
 
       {paid && now < b.slot.startsAt && (
-        <div className="card space-y-4">
-          <div className="space-y-2">
-            <h2 className="font-semibold">{t("guided.bookings.cancelTitle")}</h2>
+        <section className="appear space-y-8 border-t border-line pt-8">
+          <div className="space-y-3">
+            <h2 className="h2">{t("guided.bookings.cancelTitle")}</h2>
             {freeCancel ? (
               <form action={cancelBooking} className="space-y-1">
                 <input type="hidden" name="bookingId" value={b.id} />
@@ -163,8 +165,8 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
           </div>
 
           {!freeCancel && (
-            <div className="space-y-2 border-t border-line pt-4">
-              <h2 className="font-semibold">{t("guided.bookings.badDayTitle")}</h2>
+            <div className="space-y-3">
+              <h2 className="h2">{t("guided.bookings.badDayTitle")}</h2>
               <p className="text-sm text-muted">{t("guided.bookings.badDayHint")}</p>
               {badDay.ok ? (
                 <>
@@ -204,12 +206,12 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
               )}
             </div>
           )}
-        </div>
+        </section>
       )}
 
       {(reportable || b.problemReportedAt) && (
-        <div className="card space-y-2">
-          <h2 className="font-semibold">{t("guided.bookings.problemTitle")}</h2>
+        <section className="appear space-y-3 border-t border-line pt-8">
+          <h2 className="h2">{t("guided.bookings.problemTitle")}</h2>
           {b.problemReportedAt ? (
             <Notice tone="info">{t("guided.bookings.problemReported", { amount })}</Notice>
           ) : (
@@ -220,12 +222,12 @@ export default async function BookingPage({ params, searchParams }: PageProps<"/
               <button className="btn-ghost">{t("guided.bookings.problemSend")}</button>
             </form>
           )}
-        </div>
+        </section>
       )}
 
       {reviewable && (
-        <form action={reviewTour} className="card space-y-2">
-          <h2 className="font-semibold">{t("guided.bookings.reviewTitle")}</h2>
+        <form action={reviewTour} className="appear space-y-3 border-t border-line pt-8">
+          <h2 className="h2">{t("guided.bookings.reviewTitle")}</h2>
           <input type="hidden" name="bookingId" value={b.id} />
           <label className="block text-sm">
             <span className="mb-1 block">{t("guided.bookings.reviewRating")}</span>

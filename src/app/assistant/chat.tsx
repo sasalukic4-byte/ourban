@@ -47,8 +47,8 @@ export function AssistantChat({ context }: { context?: string }) {
   const suggestions: TKey[] = ["assistant.suggestions.s1", "assistant.suggestions.s2", "assistant.suggestions.s3", "assistant.suggestions.s4"];
 
   return (
-    <div className="card flex flex-col gap-3 p-0">
-      <div className="max-h-[55vh] min-h-64 space-y-3 overflow-y-auto p-5" aria-live="polite">
+    <div className="appear flex flex-col gap-4">
+      <div className="max-h-[55vh] min-h-64 space-y-3 overflow-y-auto py-2" aria-live="polite">
         <Bubble role="assistant" text={t("assistant.hello")} />
         {turns.map((x, i) => (
           <Bubble key={i} role={x.role} text={x.text} source={x.source} label={x.source && SOURCE_KEY[x.source] ? t(SOURCE_KEY[x.source]!) : undefined} />
@@ -57,7 +57,7 @@ export function AssistantChat({ context }: { context?: string }) {
         <div ref={endRef} />
       </div>
       {turns.length === 0 && (
-        <div className="flex flex-wrap gap-1.5 px-5">
+        <div className="flex flex-wrap gap-1.5">
           {suggestions.map((k) => (
             <button key={k} type="button" onClick={() => send(t(k))} className="min-h-11 rounded-pill border border-line bg-raised px-3 py-1 text-sm text-ink hover:border-brand">
               {t(k)}
@@ -66,7 +66,7 @@ export function AssistantChat({ context }: { context?: string }) {
         </div>
       )}
       <form
-        className="flex gap-2 border-t border-line p-4"
+        className="flex gap-2 border-t border-line pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           send(draft);

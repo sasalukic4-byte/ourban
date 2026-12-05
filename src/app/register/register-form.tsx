@@ -19,9 +19,9 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
   const { t } = useT();
 
   return (
-    <div className="mx-auto max-w-lg">
-      <h1 className="h1 mb-6">{t("auth.registerTitle")}</h1>
-      <form action={action} className="card space-y-4">
+    <div className="appear mx-auto max-w-xl space-y-8 pt-6">
+      <h1 className="h1">{t("auth.registerTitle")}</h1>
+      <form action={action} className="space-y-5">
         <input type="hidden" name="role" value={role} />
         <div>
           <span className="label">{t("auth.iAm")}</span>
@@ -31,10 +31,11 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
                 type="button"
                 key={o.v}
                 onClick={() => setRole(o.v)}
-                className={`min-h-11 cursor-pointer rounded-md border-2 p-3 text-left transition ${role === o.v ? "border-brand bg-brand-tint" : "border-line bg-raised"}`}
+                aria-pressed={role === o.v}
+                className={`min-h-11 cursor-pointer rounded-lg p-3 text-left transition-colors ${role === o.v ? "bg-brand text-on-brand" : "bg-raised hover:bg-brand-tint"}`}
               >
                 <div className="font-semibold">{t(`common.roles.${o.v}`)}</div>
-                <div className="text-xs text-muted">{t(`common.roleHint.${o.v}`)}</div>
+                <div className={`text-xs ${role === o.v ? "text-on-brand" : "text-muted"}`}>{t(`common.roleHint.${o.v}`)}</div>
               </button>
             ))}
           </div>
@@ -45,7 +46,7 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
           <p className="mt-1 text-xs text-muted">{t("auth.nameHint")}</p>
         </div>
         {role === "PRO_GUIDE" && (
-          <div className="grid gap-3 rounded-md bg-surface p-3 sm:grid-cols-2">
+          <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="agencyName">{t("auth.agencyName")}</label>
               <input id="agencyName" name="agencyName" required className="input" />

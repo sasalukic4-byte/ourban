@@ -25,7 +25,7 @@ export function ProfileForm({ role, values }: { role: string; values: Values }) 
   const meets = role === "EXPLORER" || role === "INSIDER";
 
   return (
-    <form action={action} className="card space-y-4">
+    <form action={action} className="max-w-xl space-y-5">
       <div>
         <label className="label" htmlFor="bio">{t("profile.bio")}</label>
         <textarea id="bio" name="bio" defaultValue={values.bio} maxLength={400} className="input min-h-24" />

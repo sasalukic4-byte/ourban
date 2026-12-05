@@ -9,6 +9,7 @@ import { formatDateTime } from "@/i18n/format";
 import { BadgeChips, FoundingBadge, LevelBadge, Notice } from "@/components/ui";
 import { AvailabilityForm } from "./availability-form";
 import { ExchangeCard, hostedGuests } from "./rewards";
+import { Avatar } from "@/components/avatar";
 
 function now() {
   return new Date();
@@ -36,19 +37,19 @@ export default async function InsiderDashboard() {
   const respText = resp === null ? "–" : resp < 60 ? t("insider.dash.minutes", { n: resp }) : t("insider.dash.hours", { n: Math.round((resp / 60) * 10) / 10 });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-5xl">{user.avatar}</span>
-        <div className="flex-1">
+    <div className="space-y-12">
+      <header className="appear flex flex-wrap items-center gap-6">
+        <Avatar src={user.avatar} name={user.name} size={104} />
+        <div className="flex-1 space-y-2">
           <h1 className="h1">{t("insider.dash.title", { name: user.name })}</h1>
           <p className="text-muted">{t("insider.dash.subtitle", { city: user.neighborhood ? `${user.neighborhood}, ${user.city}` : user.city })}</p>
           <p className="text-xs text-muted">{t("insider.dash.legal")}</p>
-          <div className="mt-1 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <LevelBadge level={user.verificationLevel} />
             {user.foundingInsider && <FoundingBadge />}
           </div>
         </div>
-      </div>
+      </header>
 
       {user.verificationLevel < 2 && (
         <Notice tone="warn">
@@ -63,20 +64,20 @@ export default async function InsiderDashboard() {
         </Notice>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Link href="/meetups" className={`card transition hover:border-brand ${pendingCount > 0 ? "border-brand bg-brand-tint" : ""}`}>
-          <div className="tabular text-3xl font-bold">{pendingCount}</div>
+      <div className="appear grid gap-10 md:grid-cols-3">
+        <Link href="/meetups" className={`card hover:bg-brand-tint ${pendingCount > 0 ? "bg-brand-tint" : ""}`}>
+          <div className="font-display text-3xl font-bold tabular">{pendingCount}</div>
           <div className="text-sm">{pendingCount > 0 ? t("insider.dash.pending", { n: pendingCount }) : t("insider.dash.noPending")}</div>
-          <div className="mt-2 text-xs text-brand underline">{t("insider.dash.openMeetups")} →</div>
+          <div className="mt-2 text-sm font-semibold text-brand">{t("insider.dash.openMeetups")} →</div>
         </Link>
-        <div className="space-y-4 md:col-span-2">
+        <div className="space-y-10 md:col-span-2">
         <ExchangeCard hosted={hosted} t={t} compact />
-        <div className="card">
+        <div className="space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted">{t("insider.dash.levelTitle")}</span>
             <span className="text-xs text-muted">{t("insider.dash.pointsBalance", { n: user.points })}</span>
           </div>
-          <div className="text-2xl font-bold text-brand">{t(`insider.levels.${lp.level.id}`)}</div>
+          <div className="font-display text-3xl font-bold text-brand">{t(`insider.levels.${lp.level.id}`)}</div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-line">
             <div className="h-full bg-brand" style={{ width: `${lp.pct}%` }} />
           </div>
@@ -92,21 +93,21 @@ export default async function InsiderDashboard() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="card space-y-3">
+      <div className="grid gap-12 border-t border-line pt-8 md:grid-cols-2">
+        <section className="appear space-y-5">
           <h2 className="h2">{t("insider.dash.statsTitle")}</h2>
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-3 gap-4">
             <div>
-              <div className="tabular text-2xl font-bold">{stats.held}</div>
-              <div className="text-xs text-muted">{t("insider.dash.held")}</div>
+              <p className="font-display text-3xl font-bold tabular">{stats.held}</p>
+              <p className="text-sm text-muted">{t("insider.dash.held")}</p>
             </div>
             <div>
-              <div className="tabular text-2xl font-bold">{respText}</div>
-              <div className="text-xs text-muted">{t("insider.dash.responseTime")}</div>
+              <p className="font-display text-3xl font-bold tabular">{respText}</p>
+              <p className="text-sm text-muted">{t("insider.dash.responseTime")}</p>
             </div>
             <div>
-              <div className="tabular text-2xl font-bold">{stats.reliability === null ? "–" : `${Math.round(stats.reliability * 100)}%`}</div>
-              <div className="text-xs text-muted">{t("insider.dash.reliability")}</div>
+              <p className="font-display text-3xl font-bold tabular">{stats.reliability === null ? "–" : `${Math.round(stats.reliability * 100)}%`}</p>
+              <p className="text-sm text-muted">{t("insider.dash.reliability")}</p>
             </div>
           </div>
           <div>
@@ -117,36 +118,38 @@ export default async function InsiderDashboard() {
             {rank ? t("insider.dash.rank", { n: rank }) : t("insider.dash.noRank")}{" "}
             <Link href="/leaderboard" className="text-brand underline">{t("insider.dash.leaderboardLink")}</Link>
           </p>
-        </div>
+        </section>
 
-        <div className="card space-y-2">
+        <section className="appear space-y-4">
           <h2 className="h2">{t("insider.dash.upcoming")}</h2>
           {upcoming.length === 0 && <p className="text-sm text-muted">{t("insider.dash.noUpcoming")}</p>}
           {upcoming.map((m) => (
-            <Link key={m.id} href={`/meetups/${m.id}`} className="flex items-center gap-3 rounded-md border border-line p-3 hover:border-brand">
-              <span className="text-2xl">{m.explorer.avatar}</span>
-              <div className="min-w-0 flex-1 text-sm">
-                <div className="font-semibold">{m.explorer.name}{m.explorer.country ? ` · ${m.explorer.country}` : ""}</div>
-                <div className="text-xs text-muted">
+            <Link key={m.id} href={`/meetups/${m.id}`} className="-mx-3 flex items-center gap-4 rounded-md px-3 py-3 transition-colors hover:bg-brand-tint">
+              <Avatar src={m.explorer.avatar} name={m.explorer.name} size={48} />
+              <div className="min-w-0 flex-1">
+                <h3 className="h3">{m.explorer.name}{m.explorer.country ? ` · ${m.explorer.country}` : ""}</h3>
+                <div className="text-sm text-muted">
                   {m.startsAt ? formatDateTime(m.startsAt, lang) : "–"}
                   {m.place ? ` · ${m.place.name}` : ""}
                 </div>
               </div>
             </Link>
           ))}
-          <div className="border-t border-line pt-3">
+          <div className="space-y-2 pt-4">
             <div className="label">{t("insider.dash.quick")}</div>
             <div className="flex flex-wrap gap-2">
-              <Link href="/spots#add" className="btn-ghost py-1.5!">{t("insider.dash.addSpot")}</Link>
-              <Link href="/insider/questionnaires" className="btn-ghost py-1.5!">{t("insider.dash.fillQuestionnaire")}</Link>
-              <Link href="/insider/points" className="btn-ghost py-1.5!">{t("insider.dash.viewPoints")}</Link>
-              <Link href="/insider/certificate" className="btn-ghost py-1.5!">{t("insider.dash.certificate")}</Link>
+              <Link href="/spots#add" className="btn-ghost">{t("insider.dash.addSpot")}</Link>
+              <Link href="/insider/questionnaires" className="btn-ghost">{t("insider.dash.fillQuestionnaire")}</Link>
+              <Link href="/insider/points" className="btn-ghost">{t("insider.dash.viewPoints")}</Link>
+              <Link href="/insider/certificate" className="btn-ghost">{t("insider.dash.certificate")}</Link>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      <AvailabilityForm value={avail} />
+      <div className="appear border-t border-line pt-8">
+        <AvailabilityForm value={avail} />
+      </div>
     </div>
   );
 }

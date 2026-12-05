@@ -20,7 +20,7 @@ export default async function ProDashboard() {
   const user = await requireUser("PRO_GUIDE");
   const { t, lang } = await getT();
   const agency = await agencyOf(user);
-  if (!agency) return <p className="card text-muted">{t("pro.noAgency")}</p>;
+  if (!agency) return <p className="appear text-muted">{t("pro.noAgency")}</p>;
 
   const n = now();
   const daysLeft = agency.licenseExpiresAt ? Math.ceil((agency.licenseExpiresAt.getTime() - n.getTime()) / DAY) : null;
@@ -39,12 +39,12 @@ export default async function ProDashboard() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
+      <header className="appear space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="h1">
-            {agency.logo} {agency.name}
-          </h1>
+        <div className="flex items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-3xl" aria-hidden>{agency.logo}</span>
+          <h1 className="h1">{agency.name}</h1>
         </div>
         <div className="flex gap-2">
           <Link href="/pro/bookings" className="btn-ghost">{t("pro.bookings.title")}</Link>
@@ -52,11 +52,12 @@ export default async function ProDashboard() {
         </div>
       </div>
       <LicenseBanner t={t} status={agency.status} license={agency.licenseNo} />
+      </header>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="card space-y-2">
+      <div className="appear grid gap-10 md:grid-cols-2">
+        <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-semibold">{t("pro.license.title")}</h2>
+            <h2 className="h2">{t("pro.license.title")}</h2>
             {paused && (
               <span className="inline-flex items-center gap-1 rounded-pill bg-error px-2.5 py-1 text-xs leading-4 font-semibold text-white">
                 <StatusIcon name="x" size={13} />
@@ -64,7 +65,7 @@ export default async function ProDashboard() {
               </span>
             )}
           </div>
-          <dl className="grid grid-cols-2 gap-1 text-sm">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
             <dt className="text-muted">{t("pro.license.kind")}</dt>
             <dd>{t(`pro.license.kinds.${agency.licenseKind}` as TKey)}</dd>
             <dt className="text-muted">{t("pro.license.number")}</dt>
@@ -79,31 +80,31 @@ export default async function ProDashboard() {
             <Notice tone="warn">{t("pro.license.soon", { n: daysLeft })}</Notice>
           )}
           <p className="text-xs text-muted">{t("pro.license.ok")}</p>
-        </div>
+        </section>
 
-        <div className="card space-y-2">
-          <h2 className="font-semibold">{t("pro.commission.title")}</h2>
+        <section className="space-y-3">
+          <h2 className="h2">{t("pro.commission.title")}</h2>
           {commissionFree ? (
             <>
               <p className="inline-block rounded-pill bg-lime px-3 py-1 text-lg font-bold text-on-lime">{t("pro.commission.free", { date: formatDate(commissionFree, lang) })}</p>
               <p className="text-xs text-muted">{t("pro.commission.freeHint", { rate })}</p>
             </>
           ) : (
-            <p className="text-lg font-bold">{t("pro.commission.rate", { rate })}</p>
+            <p className="font-display text-3xl font-bold tabular">{t("pro.commission.rate", { rate })}</p>
           )}
           <p className="text-xs text-muted">{t("pro.commission.rateHint")}</p>
-        </div>
+        </section>
       </div>
 
-      <div className="card space-y-3">
-        <div>
-          <h2 className="font-semibold">{t("pro.insights.title")}</h2>
-          <p className="text-xs text-muted">{t("pro.insights.subtitle", { city: agency.city, min: insights.min })}</p>
+      <section className="appear space-y-4 border-t border-line pt-8">
+        <div className="space-y-1">
+          <h2 className="h2">{t("pro.insights.title")}</h2>
+          <p className="text-sm text-muted">{t("pro.insights.subtitle", { city: agency.city, min: insights.min })}</p>
         </div>
         {!insights.enough ? (
           <p className="text-sm text-muted">{t("pro.insights.tooSmall", { min: insights.min })}</p>
         ) : (
-          <div className="grid gap-4 text-sm md:grid-cols-3">
+          <div className="grid gap-8 text-sm md:grid-cols-3">
             <div className="space-y-1">
               <div className="font-semibold">{t("pro.insights.interestsTitle")}</div>
               {insights.interests.length === 0 && <p className="text-muted">{t("pro.insights.tooSmall", { min: insights.min })}</p>}
@@ -133,44 +134,45 @@ export default async function ProDashboard() {
           </div>
         )}
         <p className="text-xs text-muted">{t("pro.insights.full")}</p>
-      </div>
+      </section>
 
       <ContactsForm phone={agency.phone ?? ""} website={agency.website ?? ""} instagram={agency.instagram ?? ""} />
 
-      {tours.length === 0 && <p className="card text-muted">{t("pro.noTours")}</p>}
-      <div className="space-y-4">
+      <section className="appear space-y-4 border-t border-line pt-8">
+      {tours.length === 0 && <p className="text-muted">{t("pro.noTours")}</p>}
+      <div className="space-y-3">
         {tours.map((tour) => {
           const q = listingQuality({ ...tour, slotCount: tour.slots.length });
           const bookings = tour._count.bookings;
           const conversion = tour.views > 0 ? ((100 * bookings) / tour.views).toFixed(1) : "0";
           return (
-            <div key={tour.id} className="card space-y-3">
+            <div key={tour.id} className="card space-y-5 p-6">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-2xl">{tour.photos.split(",")[0] || agency.logo}</span>
-                <span className="text-lg font-semibold">{tour.title}</span>
+                <span className="text-2xl" aria-hidden>{tour.photos.split(",")[0] || agency.logo}</span>
+                <h3 className="h3">{tour.title}</h3>
                 <CategoryChip category={tour.category} />
                 {!tour.active && <span className="chip">{t("pro.inactive")}</span>}
                 <span className="ml-auto text-sm text-muted">
                   <span className="tabular">{formatEur(tour.price)}</span>
                   {t("common.perPerson")} · {formatDuration(tour.durationMinutes, lang)}
                 </span>
-                <Link href={`/pro/tours/${tour.id}`} className="btn-ghost py-1.5!">{t("pro.edit")}</Link>
+                <Link href={`/pro/tours/${tour.id}`} className="btn-secondary h-11!">{t("pro.edit")}</Link>
               </div>
-              <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
                 {[
                   { k: t("pro.stats.views"), v: tour.views },
                   { k: t("pro.stats.opens"), v: tour.opens },
                   { k: t("pro.stats.bookings"), v: bookings },
                   { k: t("pro.stats.conversion"), v: `${conversion}%` },
                 ].map((s) => (
-                  <div key={s.k} className="rounded-md bg-surface p-2">
-                    <div className="tabular text-xl font-bold">{s.v}</div>
-                    <div className="text-xs text-muted">{s.k}</div>
+                  <div key={s.k}>
+                    <div className="tabular font-display text-3xl font-bold">{s.v}</div>
+                    <div className="text-sm text-muted">{s.k}</div>
                   </div>
                 ))}
-                <div className="rounded-md bg-surface p-2">
-                  <div className="pt-1"><Stars avg={tour.rating} count={tour.reviewCount} /></div>
-                  <div className="text-xs text-muted">{t("pro.stats.rating")}</div>
+                <div>
+                  <div className="flex h-9 items-center"><Stars avg={tour.rating} count={tour.reviewCount} /></div>
+                  <div className="text-sm text-muted">{t("pro.stats.rating")}</div>
                 </div>
               </div>
               <div className="space-y-1">
@@ -186,6 +188,7 @@ export default async function ProDashboard() {
           );
         })}
       </div>
+      </section>
     </div>
   );
 }

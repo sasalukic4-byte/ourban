@@ -49,6 +49,8 @@ Bez prijave: `/partners` (pregled zbirnog izveštaja) i `/safety` (sva pravila).
 
 Belgrade Walking Tours i Yugotour su prikazani pod pravim imenima sa cenama sa njihovih sajtova (5. 12. 2026), ali **još nisu partneri**: to je demo, a razgovor sa receptivnim agencijama je sledeći korak.
 
+Profilne slike Ourbanite-a (`public/avatars`) su AI-generisana lica ljudi koji ne postoje (StyleGAN, thispersondoesnotexist.com). Služe samo za demo; pravi korisnici postavljaju svoje slike.
+
 **Više strana uživo u istom browseru:** jedna osoba na `http://localhost:3000`, druga na `http://127.0.0.1:3000` (ili u incognito prozoru).
 Sesija ide preko kolačića, pa su to odvojene prijave.
 

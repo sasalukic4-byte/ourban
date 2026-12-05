@@ -20,33 +20,33 @@ export default async function CertificatePage() {
   const svg = await qrSvg(url);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="appear mx-auto max-w-2xl space-y-6">
       <div className="flex justify-end">
         <PrintButton />
       </div>
-      <article className="card space-y-5 border-2 p-8">
+      <article className="space-y-8 rounded-lg bg-raised p-8 sm:p-10">
         <div className="flex items-center justify-between">
           <span className="text-lg font-bold"><span className="text-brand">●</span> {NAMES[lang].app}</span>
           <span className="text-xs text-muted">{t("insider.cert.since")}: {formatDate(new Date(user.createdAt), lang)}</span>
         </div>
         <h1 className="h1 text-center">{t("insider.cert.title")}</h1>
         <p className="text-center">{t("insider.cert.intro", { name: user.name, city: user.city })}</p>
-        <dl className="grid grid-cols-2 gap-4 text-center">
-          <div className="rounded-md bg-surface p-3">
-            <dt className="text-xs text-muted">{t("insider.cert.hosted")}</dt>
-            <dd className="text-3xl font-bold tabular">{facts.explorers}</dd>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-6 text-center">
+          <div className="flex flex-col-reverse">
+            <dt className="text-sm text-muted">{t("insider.cert.hosted")}</dt>
+            <dd className="font-display text-3xl font-bold tabular">{facts.explorers}</dd>
           </div>
-          <div className="rounded-md bg-surface p-3">
-            <dt className="text-xs text-muted">{t("insider.cert.hours")}</dt>
-            <dd className="text-3xl font-bold tabular">{facts.hours}</dd>
+          <div className="flex flex-col-reverse">
+            <dt className="text-sm text-muted">{t("insider.cert.hours")}</dt>
+            <dd className="font-display text-3xl font-bold tabular">{facts.hours}</dd>
           </div>
-          <div className="rounded-md bg-surface p-3">
-            <dt className="text-xs text-muted">{t("insider.cert.languages")}</dt>
-            <dd className="font-semibold">{parseLanguages(user.languages).map((l) => t(`common.lang.${l}` as TKey)).join(", ")}</dd>
+          <div className="flex flex-col-reverse">
+            <dt className="text-sm text-muted">{t("insider.cert.languages")}</dt>
+            <dd className="font-display text-xl leading-9 font-bold">{parseLanguages(user.languages).map((l) => t(`common.lang.${l}` as TKey)).join(", ")}</dd>
           </div>
-          <div className="rounded-md bg-surface p-3">
-            <dt className="text-xs text-muted">{t("insider.cert.rating")}</dt>
-            <dd className="text-3xl font-bold tabular">{facts.rating === null ? "–" : facts.rating.toFixed(1)}</dd>
+          <div className="flex flex-col-reverse">
+            <dt className="text-sm text-muted">{t("insider.cert.rating")}</dt>
+            <dd className="font-display text-3xl font-bold tabular">{facts.rating === null ? "–" : facts.rating.toFixed(1)}</dd>
           </div>
         </dl>
         {facts.badges.length > 0 && (
