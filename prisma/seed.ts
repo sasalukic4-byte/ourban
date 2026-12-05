@@ -7,61 +7,13 @@
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import type { Interests, Profile, MeetupStyle, GroupSize } from "../src/lib/matching";
+import { H, DAY, now, at, prof, avail, ALL_DAYS, verified, type InsiderSeed } from "./seed-helpers";
+import { addExtraDemo } from "./demo-extra";
+import type { Interests } from "../src/lib/matching";
 import { bookingQuote } from "../src/lib/pass";
 
 const db = new PrismaClient();
 const PASSWORD = "demo1234";
-const H = 3600_000;
-const DAY = 24 * H;
-const now = new Date();
-
-function at(daysFromNow: number, hour: number, minute = 0) {
-  const d = new Date(now.getTime() + daysFromNow * DAY);
-  d.setHours(hour, minute, 0, 0);
-  return d;
-}
-
-function prof(
-  i: Partial<Interests>,
-  s: { tempo?: number; timeOfDay?: number; budget?: number; classicHidden?: number; spontaneity?: number; styles: MeetupStyle[]; group?: GroupSize },
-): string {
-  const interests: Interests = { food: 0, nightlife: 0, history: 0, art: 0, nature: 0, sport: 0, shopping: 0, hidden: 0, ...i };
-  const p: Profile = {
-    interests,
-    tempo: s.tempo ?? 3,
-    timeOfDay: s.timeOfDay ?? 3,
-    budget: s.budget ?? 2,
-    classicHidden: s.classicHidden ?? 3,
-    spontaneity: s.spontaneity ?? 3,
-    styles: s.styles,
-    group: s.group ?? "solo",
-  };
-  return JSON.stringify(p);
-}
-
-const avail = (days: number[], times: string[], maxPerWeek = 3) => JSON.stringify({ days, times, maxPerWeek });
-const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
-
-type InsiderSeed = {
-  email: string;
-  name: string;
-  avatar: string;
-  city: string;
-  neighborhood: string;
-  gender: string;
-  bio: string;
-  languages: string;
-  level: number;
-  founding?: boolean;
-  acceptsNew?: boolean;
-  video?: string;
-  phone: string;
-  profile: string;
-  availability: string;
-  /** points earned before the demo history (older than 90 days) */
-  pastPoints: number;
-};
 
 const INSIDERS: InsiderSeed[] = [
   // ---- Beograd ----
@@ -405,18 +357,6 @@ const PENDING_SPOTS = [
   { author: "stefan@demo.rs", city: "Beograd", area: "Savamala", title: "Klub sa najjeftinijim pićem", category: "nightlife", photo: "🍹", lat: 44.8090, lng: 20.4470, autoFlags: "advertising,contact",
     description: "Najbolja akcija u gradu, kupi dva pića a treće dobijaš. Piši mi na instagram @stefan.bg za listu. Radi do jutra." },
 ];
-
-/** Level 2 facts we keep (never the document): path, date, check ID, 18+, issuing country. */
-function verified(path: "A" | "B" | "DOC", daysAgo: number, docCountry: string) {
-  const when = at(daysAgo, 10);
-  return {
-    verificationPath: path,
-    verifiedAt: when,
-    verificationCheckId: path === "B" ? "team:admin@demo.rs" : `didit-sandbox-${Math.abs(daysAgo)}${docCountry}`,
-    ageOver18: true,
-    docCountry,
-  };
-}
 
 const COUNTRIES = ["Turska", "Nemačka", "Kina", "Velika Britanija", "SAD", "BiH", "Italija", "Francuska"];
 
@@ -769,6 +709,9 @@ async function main() {
   await db.redemption.create({ data: { voucherId: v.id, userId: insiders["jelena@demo.rs"].id, code: "LOK-DEMO0001", pointsSpent: 30 } });
   await db.user.update({ where: { id: insiders["jelena@demo.rs"].id }, data: { points: { decrement: 30 } } });
   await db.pointsEntry.create({ data: { userId: insiders["jelena@demo.rs"].id, amount: -30, reason: "VOUCHER", refId: v.id, createdAt: at(-5, 12) } });
+
+  // ---- Extra synthetic Ourbanites and hidden spots for every city (idempotent, also: npm run db:extra) ----
+  await addExtraDemo(db, passwordHash);
 
   const counts = {
     users: await db.user.count(),

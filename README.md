@@ -25,6 +25,8 @@ Ostale komande:
 
 - `npm test`: unit testovi.
 - `npm run db:reset`: briše bazu i vraća demo podatke na početak.
+- Treća sesija sa odvojenim kolačićima: `http://demo.localhost:3000` (ili bilo koje `ime.localhost`).
+- `npm run db:extra`: samo dodaje sintetičke podatke (7 dostupnih Ourbanite-a i 20 skrivenih mesta po gradu), ništa ne briše. Bezbedno je pokrenuti ga više puta.
 - `npm run build`: produkcijski build.
 
 Opciono: `ANTHROPIC_API_KEY` u `.env` uključuje AI (Claude Haiku) za asistenta i za Lični favorit. Bez ključa oba rade sa ugrađenim pravilima.
@@ -38,6 +40,7 @@ Opciono: `ANTHROPIC_API_KEY` u `.env` uključuje AI (Claude Haiku) za asistenta 
 | Wanderer | `sara@demo.com` | Week Pass, 4 sačuvane ture (Lični favorit). Susret sa Jelenom traje upravo sada (Safe Meet, SOS, telefon vidljiv). Jučerašnji susret sa Stefanom čeka njenu ocenu. |
 | Ourbanite | `marko@demo.rs` | Founding (proveren video-pozivom), prima „Dokument proveren“ goste, zahtev za 2 osobe čeka odgovor |
 | Ourbanite | `jelena@demo.rs` | nivo Ambassador, slobodna ovog vikenda, upitnik čeka moderaciju |
+| Ourbanite + Wanderer | `nina@demo.rs` | obe uloge na jednom nalogu: Ourbanite u Novom Sadu, Wanderer u Beogradu (prekidač ispod menija) |
 | Ourbanite | `petar@demo.rs`, `vuk@demo.rs` | nivo 1, bez recenzija, sa preporukama poznanika |
 | Pathmaker | `bwt@demo.rs` | Belgrade Walking Tours: stvarne ture i cene iz dokumenta, prvih 6 meseci bez provizije |
 | Pathmaker | `yugotour@demo.rs` | Yugotour: privatne ture, licenca ističe za 25 dana (upozorenje) |

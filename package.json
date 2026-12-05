@@ -9,8 +9,9 @@
     "lint": "eslint",
     "setup": "node scripts/setup.mjs && prisma db push && npm run db:seed",
     "db:seed": "tsx prisma/seed.ts",
+    "db:extra": "tsx prisma/seed-extra.ts",
     "db:reset": "prisma db push --force-reset && npm run db:seed",
-    "test": "node --import tsx --test src/lib/matching.test.ts src/lib/rules.test.ts src/lib/catalog.test.ts src/lib/privacy.test.ts src/lib/insights.test.ts src/lib/pass.test.ts src/lib/chat.test.ts src/lib/booking-rules.test.ts src/lib/favorite.test.ts src/i18n/format.test.ts"
+    "test": "node --import tsx --test src/lib/matching.test.ts src/lib/rules.test.ts src/lib/catalog.test.ts src/lib/privacy.test.ts src/lib/insights.test.ts src/lib/pass.test.ts src/lib/chat.test.ts src/lib/booking-rules.test.ts src/lib/favorite.test.ts src/lib/roles.test.ts src/i18n/format.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

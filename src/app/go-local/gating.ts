@@ -1,4 +1,5 @@
 import "server-only";
+import { hasRole } from "@/lib/roles";
 import { db } from "@/lib/db";
 import { FREE_REQUESTS_PER_TRIP, hasPass } from "@/lib/pass";
 import { isSuspended } from "@/lib/rules";
@@ -32,6 +33,7 @@ type ExplorerLike = {
 type InsiderLike = {
   id: string;
   role: string;
+  roles?: string | null;
   verificationLevel: number;
   suspendedUntil: Date | null;
   acceptsNewExplorers: boolean;
@@ -57,7 +59,7 @@ export async function requestGate(
 ): Promise<{ ok: true } | { ok: false; reason: GateReason; meetupId?: string }> {
   if (!explorer.profile) return { ok: false, reason: "noProfile" };
   if (isSuspended(explorer)) return { ok: false, reason: "suspended" };
-  if (insider.role !== "INSIDER" || insider.verificationLevel < 2 || isSuspended(insider)) return { ok: false, reason: "insiderUnavailable" };
+  if (!hasRole(insider, "INSIDER") || insider.verificationLevel < 2 || isSuspended(insider)) return { ok: false, reason: "insiderUnavailable" };
   if (await isBlockedBetween(explorer.id, insider.id)) return { ok: false, reason: "blocked" };
   const open = await db.meetup.findFirst({
     where: { explorerId: explorer.id, insiderId: insider.id, status: { in: ["PENDING", "PROPOSED", "CONFIRMED"] } },

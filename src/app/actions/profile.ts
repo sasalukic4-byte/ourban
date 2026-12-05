@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getCurrentUser, nextStepFor, requireUser } from "@/lib/auth";
+import { getCurrentUser, homeFor, nextStepFor, requireUser } from "@/lib/auth";
+import { citySwap, hasRole, isMeetRole } from "@/lib/roles";
 import { isCity } from "@/lib/cities";
 import { isLang } from "@/i18n/names";
 import { getT, LANG_COOKIE } from "@/i18n/server";
@@ -174,4 +175,38 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   });
   revalidatePath("/profile");
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Wanderer + Ourbanite on one account
+// ---------------------------------------------------------------------------
+
+/** Where to go after switching: the one missing piece of that mode first (trip dates / neighbourhood), else its home. */
+function afterSwitch(u: { role: string; tripStart: Date | null; neighborhood: string | null }) {
+  if (u.role === "EXPLORER" && !u.tripStart) return "/quiz";
+  if (u.role === "INSIDER" && !u.neighborhood) return "/quiz";
+  return homeFor(u.role);
+}
+
+/** Switch the active mode of a dual account. */
+export async function switchMode(formData: FormData) {
+  const user = await requireUser("EXPLORER", "INSIDER");
+  const to = formData.get("to");
+  if (!isMeetRole(to) || to === user.role || !hasRole(user, to)) redirect(homeFor(user.role));
+  const updated = await db.user.update({ where: { id: user.id }, data: { role: to, ...citySwap(user, to) } });
+  revalidatePath("/", "layout");
+  redirect(afterSwitch(updated));
+}
+
+/** "Become an Ourbanite too" / "be a Wanderer when I travel": add the other role and switch to it. */
+export async function addRole(formData: FormData) {
+  const user = await requireUser("EXPLORER", "INSIDER");
+  const to = formData.get("to");
+  if (!isMeetRole(to) || hasRole(user, to)) redirect(homeFor(user.role));
+  const updated = await db.user.update({
+    where: { id: user.id },
+    data: { roles: "EXPLORER,INSIDER", role: to, ...citySwap(user, to) },
+  });
+  revalidatePath("/", "layout");
+  redirect(afterSwitch(updated));
 }

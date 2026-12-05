@@ -61,8 +61,11 @@ export async function rankInsiders(explorer: CurrentUser, filters: GoLocalFilter
   const [candidates, blocked, myHeld] = await Promise.all([
     db.user.findMany({
       where: {
-        role: "INSIDER",
-        city: explorer.city,
+        // Ourbanites of this city, including dual accounts that are in Wanderer mode right now (their home city is parked)
+        OR: [
+          { role: "INSIDER", city: explorer.city },
+          { role: "EXPLORER", roles: { contains: "INSIDER" }, homeCity: explorer.city },
+        ],
         verificationLevel: { gte: 2 },
         profile: { not: null },
         id: { not: explorer.id },

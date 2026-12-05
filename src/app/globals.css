@@ -334,3 +334,8 @@ h3 {
 body {
   overflow-x: clip;
 }
+
+/* Date and time fields open their calendar from anywhere in the field (see picker-opener.tsx). */
+input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]):not(:disabled) {
+  cursor: pointer;
+}

@@ -1,3 +1,6 @@
+import { PickerOpener } from "@/components/picker-opener";
+import { isDual, MEET_ROLES } from "@/lib/roles";
+import { db } from "@/lib/db";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ViewTransition } from "react";
@@ -6,7 +9,7 @@ import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser, homeFor } from "@/lib/auth";
 import { logout } from "./actions/auth";
-import { setLanguage, setTheme } from "./actions/profile";
+import { setLanguage, setTheme, switchMode } from "./actions/profile";
 import { Logo } from "@/components/logo";
 import { Avatar } from "@/components/avatar";
 import { hasPass } from "@/lib/pass";
@@ -55,6 +58,9 @@ const NAV: Record<string, { href: string; key: TKey }[]> = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
+  // Dual accounts in Wanderer mode still hear about new requests to their Ourbanite side
+  const waitingAsInsider =
+    user && isDual(user) && user.role === "EXPLORER" ? await db.meetup.count({ where: { insiderId: user.id, status: "PENDING" } }) : 0;
   const { t, lang } = await getT();
   const links = user ? (NAV[user.role] ?? []) : [];
   const theme = (await cookies()).get("theme")?.value === "dark" ? "dark" : "light";
@@ -63,6 +69,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={lang} data-theme={theme} className={`h-full antialiased ${grotesk.variable} ${jakarta.variable}`}>
       <body className="flex min-h-full flex-col">
         <div className="scroll-progress" aria-hidden />
+        <PickerOpener />
         <I18nProvider lang={lang}>
           <header className="header-lift sticky top-0 z-20 bg-surface" style={{ viewTransitionName: "site-header" }}>
             <nav className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
@@ -124,6 +131,33 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 </div>
               )}
             </nav>
+            {user && isDual(user) && (
+              /* Dual accounts: one tap between Wanderer and Ourbanite mode. */
+              <div className="mx-auto flex max-w-5xl items-center justify-end gap-2 px-4 pb-2 text-xs">
+                <span className="text-muted">{t("common.mode")}</span>
+                <div className="flex rounded-pill bg-raised p-0.5">
+                  {MEET_ROLES.map((r) =>
+                    r === user.role ? (
+                      <span key={r} className="flex min-h-8 items-center rounded-pill bg-brand px-3 font-semibold text-on-brand" aria-current="true">
+                        {t(`common.roles.${r}`)}
+                      </span>
+                    ) : (
+                      <form key={r} action={switchMode}>
+                        <input type="hidden" name="to" value={r} />
+                        <button className="flex min-h-8 cursor-pointer items-center gap-1.5 rounded-pill px-3 font-semibold text-muted hover:text-ink">
+                          {t(`common.roles.${r}`)}
+                          {r === "INSIDER" && waitingAsInsider > 0 && (
+                            <span className="tabular flex h-5 min-w-5 items-center justify-center rounded-pill bg-coral px-1 text-on-brand" title={t("common.waitingRequests", { n: waitingAsInsider })}>
+                              {waitingAsInsider}
+                            </span>
+                          )}
+                        </button>
+                      </form>
+                    ),
+                  )}
+                </div>
+              </div>
+            )}
           </header>
           {user && isSuspended(user) && (
             <div role="alert" className="bg-error px-4 py-2 text-center text-sm font-semibold text-white">✕ {t("common.suspended")}</div>

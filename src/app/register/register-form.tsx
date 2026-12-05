@@ -15,6 +15,8 @@ const ROLES: { v: Role }[] = [{ v: "EXPLORER" }, { v: "INSIDER" }, { v: "PRO_GUI
 export function RegisterForm({ initialRole }: { initialRole: Role }) {
   const [state, action, pending] = useActionState(register, undefined);
   const [role, setRole] = useState<Role>(initialRole);
+  const [both, setBoth] = useState(false);
+  const dual = both && role !== "PRO_GUIDE";
   const [licenseKind, setLicenseKind] = useState<LicenseKind>("ORGANIZER");
   const { t } = useT();
 
@@ -39,6 +41,15 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
               </button>
             ))}
           </div>
+          {role !== "PRO_GUIDE" && (
+            <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+              <input type="checkbox" name="alsoOther" checked={both} onChange={(e) => setBoth(e.target.checked)} className="mt-1" />
+              <span>
+                <span className="font-semibold">{t(role === "EXPLORER" ? "auth.alsoInsider" : "auth.alsoExplorer")}</span>
+                <span className="block text-xs text-muted">{t("auth.alsoHint")}</span>
+              </span>
+            </label>
+          )}
         </div>
         <div>
           <label className="label" htmlFor="name">{t("auth.name")}</label>
@@ -93,6 +104,16 @@ export function RegisterForm({ initialRole }: { initialRole: Role }) {
             ))}
           </select>
         </div>
+        {dual && (
+          <div>
+            <label className="label" htmlFor="otherCity">{t(role === "EXPLORER" ? "auth.otherCityInsider" : "auth.otherCityExplorer")}</label>
+            <select id="otherCity" name="otherCity" className="input" defaultValue="Beograd">
+              {CITIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label className="label" htmlFor="email">{t("auth.email")}</label>
           <input id="email" name="email" type="email" required className="input" autoComplete="email" />

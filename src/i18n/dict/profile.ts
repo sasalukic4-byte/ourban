@@ -1,5 +1,13 @@
 const sr = {
   title: "Profil i podešavanja",
+  becomeInsiderTitle: "Živiš u nekom od naših gradova?",
+  becomeInsiderText: "Postani i {insider}. Isti nalog, ista provera, samo dodaješ kvart i kad si slobodan.",
+  becomeExplorerTitle: "I ti putuješ?",
+  becomeExplorerText: "Budi i {explorer} kad odeš u drugi grad. Tvoj profil {insider}a ostaje kakav jeste.",
+  dualTitle: "Imaš obe uloge",
+  dualText: "Između uloga {explorer} i {insider} prelaziš ovde ili gore, ispod menija.",
+  becomeCta: "Postani i {role}",
+  switchTo: "Pređi na {role}",
   bio: "O meni",
   phone: "Telefon (privatno)",
   phoneHint: "Vidi se samo od 2 sata pre do 24 sata posle dogovorenog susreta.",
@@ -35,6 +43,14 @@ const sr = {
 
 const en: typeof sr = {
   title: "Profile and settings",
+  becomeInsiderTitle: "Live in one of our cities?",
+  becomeInsiderText: "Become an {insider} too. Same account, same check, you just add your area and when you are free.",
+  becomeExplorerTitle: "Travelling too?",
+  becomeExplorerText: "Be a {explorer} when you visit another city. Your {insider} profile stays as it is.",
+  dualTitle: "You have both roles",
+  dualText: "Switch between {explorer} and {insider} here or at the top, below the menu.",
+  becomeCta: "Add the {role} role",
+  switchTo: "Switch to {role}",
   bio: "About me",
   phone: "Phone (private)",
   phoneHint: "Visible only from 2 hours before to 24 hours after an agreed meetup.",

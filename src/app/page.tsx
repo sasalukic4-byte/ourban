@@ -9,6 +9,7 @@ const DEMO = [
   ["sara@demo.com", "Wanderer · City Pass · susret u toku"],
   ["marko@demo.rs", "Ourbanite · Founding · Beograd"],
   ["jelena@demo.rs", "Ourbanite · susret u toku"],
+  ["nina@demo.rs", "Ourbanite u Novom Sadu + Wanderer u Beogradu"],
   ["beogradske@demo.rs", "Pathmaker"],
   ["bwt@demo.rs", "Pathmaker · Belgrade Walking Tours"],
   ["admin@demo.rs", "Admin"],

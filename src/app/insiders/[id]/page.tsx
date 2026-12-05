@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasRole, ourbaniteCity } from "@/lib/roles";
 import { ViewTransition } from "react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -39,7 +40,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
   const { t, lang } = await getT();
 
   const insider = await db.user.findUnique({ where: { id }, select: { ...publicUserFields, ...trustFields } });
-  if (!insider || insider.role !== "INSIDER") notFound();
+  if (!insider || !hasRole(insider, "INSIDER")) notFound();
   if (viewer.id !== insider.id) {
     if (await isBlockedBetween(viewer.id, insider.id)) notFound();
     // Without level 2 an Insider is not shown to Explorers at all.
@@ -47,7 +48,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
   }
 
   const [stats, spots, reviews, vouches] = await Promise.all([
-    statsForOne(insider.id, insider.city),
+    statsForOne(insider.id, ourbaniteCity(insider)),
     db.hiddenSpot.findMany({ where: { authorId: insider.id, status: "APPROVED" }, orderBy: { createdAt: "desc" }, take: 6 }),
     db.review.findMany({
       where: { targetId: insider.id },
@@ -94,7 +95,7 @@ export default async function InsiderProfilePage({ params }: PageProps<"/insider
                 {insider.freeThisWeekend && <span className="rounded-pill bg-brand-tint px-2.5 py-1 text-xs leading-4 font-semibold text-on-brand-tint">{t("golocal.weekend")}</span>}
               </div>
               <div className="text-sm text-muted">
-                {insider.city}
+                {ourbaniteCity(insider)}
                 {insider.neighborhood ? `, ${insider.neighborhood}` : ""}
               </div>
               <Languages value={insider.languages} />

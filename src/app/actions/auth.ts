@@ -21,6 +21,9 @@ const RegisterSchema = z.object({
   // Data minimisation: only what matching and trust need. No address, no birth date, no ID number.
   country: z.string().trim().max(40).optional(),
   city: z.enum(CITIES),
+  // Wanderer + Ourbanite on one account: the other role and the city that goes with it
+  alsoOther: z.literal("on").optional(),
+  otherCity: z.enum(CITIES).optional(),
   // Pro Guide: business name and license / APR registration number (checked by an admin -> level 3)
   agencyName: z.string().trim().max(80).optional(),
   licenseNo: z.string().trim().max(40).optional(),
@@ -58,8 +61,15 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
   const exists = await db.user.findUnique({ where: { email: d.email } });
   if (exists) return { error: t("auth.errExists") };
 
+  const dual = d.alsoOther === "on" && d.role !== "PRO_GUIDE";
   const user = await db.user.create({
     data: {
+      ...(dual
+        ? {
+            roles: "EXPLORER,INSIDER",
+            ...(d.role === "INSIDER" ? { tripCity: d.otherCity ?? d.city } : { homeCity: d.otherCity ?? d.city }),
+          }
+        : {}),
       name: d.name,
       email: d.email,
       role: d.role,

@@ -24,6 +24,13 @@ model User {
   name                String
   /// "EXPLORER" | "INSIDER" | "PRO_GUIDE" | "ADMIN"
   role                String
+  /// Meetup roles this person holds, comma-separated ("EXPLORER,INSIDER"). Empty = only `role`.
+  /// `role` is the ACTIVE mode; a person with both switches between Wanderer and Ourbanite.
+  roles               String    @default("")
+  /// Dual-role people: the city they live in as an Ourbanite, and the city they travel to as a Wanderer.
+  /// `city` always holds the one of the active mode; the other is parked here while switched away.
+  homeCity            String?
+  tripCity            String?
   /// Insider: city they live in. Explorer: city they are travelling to.
   city                String    @default("Beograd")
   /// Insider: neighbourhood (for leaderboard and "Top Insider kvarta")

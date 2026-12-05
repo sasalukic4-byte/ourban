@@ -4,11 +4,14 @@ import { getT } from "@/i18n/server";
 import { FoundingBadge, Languages, VerifiedBadge } from "@/components/ui";
 import { ProfileForm } from "./profile-form";
 import { Avatar } from "@/components/avatar";
+import { addRole, switchMode } from "../actions/profile";
+import { isDual, otherRole, type MeetRole } from "@/lib/roles";
 
 export default async function ProfilePage() {
   const user = await requireUser();
   const { t } = await getT();
   const canMeet = user.role === "EXPLORER" || user.role === "INSIDER";
+  const dual = isDual(user);
 
   return (
     <div className="mx-auto max-w-2xl space-y-12">
@@ -33,6 +36,22 @@ export default async function ProfilePage() {
           </div>
         )}
       </header>
+
+      {canMeet && (
+        /* One account, two roles: become the other one, or see that you already are both. */
+        <section className="appear flex flex-wrap items-center justify-between gap-4 border-y border-line py-6">
+          <div className="max-w-md space-y-1">
+            <h2 className="h3">{t(dual ? "profile.dualTitle" : user.role === "EXPLORER" ? "profile.becomeInsiderTitle" : "profile.becomeExplorerTitle")}</h2>
+            <p className="text-sm text-muted">{t(dual ? "profile.dualText" : user.role === "EXPLORER" ? "profile.becomeInsiderText" : "profile.becomeExplorerText")}</p>
+          </div>
+          <form action={dual ? switchMode : addRole}>
+            <input type="hidden" name="to" value={otherRole(user.role as MeetRole)} />
+            <button className="btn-secondary">
+              {t(dual ? "profile.switchTo" : "profile.becomeCta", { role: t(`common.roles.${otherRole(user.role as MeetRole)}`) })}
+            </button>
+          </form>
+        </section>
+      )}
 
       <div className="appear">
       <ProfileForm
